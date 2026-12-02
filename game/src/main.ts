@@ -5,7 +5,7 @@ import { InputManager, type ActionName } from './core/InputManager';
 import { AssetManager, type CharacterId } from './core/AssetManager';
 import { SaveSystem, DEFAULT_SETTINGS, type SaveDataV3 } from './core/SaveSystem';
 import { Terrain } from './world/Terrain';
-import { WorldBuilder, type HerbSpawn } from './world/WorldBuilder';
+import { WorldBuilder, type EnemySpawnType, type HerbSpawn } from './world/WorldBuilder';
 import { DayNight } from './world/DayNight';
 import { Weather } from './world/Weather';
 import { Player } from './entities/Player';
@@ -131,6 +131,12 @@ class Game {
   private waypointArrow: THREE.Mesh | null = null;
   private telegraphs: Record<'slash' | 'sweep' | 'slam', THREE.Mesh> | null = null;
   private waypointPhase = 0;
+  /** Snow ritual: three cultists at the north cairn, once per session. */
+  private ritual: { started: boolean; done: boolean; ids: Set<string> } = {
+    started: false,
+    done: false,
+    ids: new Set(),
+  };
   private questLogUI!: QuestLogUI;
   private menu!: MainMenu;
   private loading!: LoadingScreen;
@@ -347,6 +353,7 @@ class Game {
     this.bus.on('enemy:killed', (p) => {
       this.killedEnemyIds.add(p.id);
       if (p.type === 'warden') this.world.unlockArenaChest();
+      this.checkRitualProgress(p.id);
       this.player?.addXp(p.xp);
       const drops = DROPS[p.type] ?? [];
       for (const drop of drops) {
@@ -564,75 +571,101 @@ class Game {
   private spawnEnemies(): void {
     for (const spawn of this.world.enemySpawns) {
       if (this.killedEnemyIds.has(spawn.id)) continue;
-      const def = this.enemyDefs[spawn.type];
-      if (!def) continue;
-      const characterId: CharacterId =
-        spawn.type === 'hound'
-          ? 'hound'
-          : spawn.type === 'warden'
-            ? 'warden'
-            : spawn.type === 'archer'
-              ? 'archer'
-              : spawn.type === 'brute'
-                ? 'goblin'
-                : spawn.type === 'alpha'
-                  ? 'hound'
-                  : spawn.type === 'bog'
-                    ? 'bog'
-                    : spawn.type === 'cultist'
-                      ? 'cultist'
-                      : spawn.type === 'choir'
-                        ? 'choir'
-                        : 'goblin';
-      const asset = this.assets.createCharacter(characterId);
-      const enemy = new Enemy(
-        asset,
-        {
-          id: spawn.id,
-          type: spawn.type,
-          stats: {
-            hp: def.hp,
-            damage: def.damage,
-            speed: def.speed,
-            xp: def.xp,
-            attackRange: def.attackRange,
-            attackCooldown: def.attackCooldown,
-            windup: def.windup,
-            volley: def.volley,
-            resist: def.resist,
-          },
-          patrolRadius: spawn.patrolRadius,
-          boss: spawn.boss === true,
-          ranged: def.ranged === true,
-          elite: def.elite === true,
-          arena: spawn.arena,
-        },
-        {
-          audio: this.audio,
-          terrain: this.terrain,
-          world: this.world,
-          bus: this.bus,
-          onHitPlayer: (damage, fromX, fromZ, attacker) => {
-            if (!this.player) return;
-            const result = this.player.takeDamage(damage, fromX, fromZ, attacker);
-            if (result === 'hit' || result === 'dead') {
-              this.combat.damagePlayer();
-              this.hud.flashDamage();
-            } else if (result === 'blocked') {
-              this.combat.damagePlayer();
-            }
-          },
-          spawnProjectile: (origin, direction, damage, speed) => {
-            this.combat.fireProjectile(origin, direction, damage, speed);
-          },
-        },
-      );
-      enemy.setPosition(spawn.position.x, spawn.position.y, spawn.position.z);
-      enemy.setPatrolCenter(spawn.position.x, spawn.position.z);
-      this.engine.scene.add(enemy.root);
-      this.enemies.push(enemy);
+      this.addEnemy(spawn.id, spawn.type, spawn.position.x, spawn.position.y, spawn.position.z, {
+        patrolRadius: spawn.patrolRadius,
+        boss: spawn.boss === true,
+        arena: spawn.arena,
+      });
     }
   }
+
+  /**
+   * Builds one enemy and adds it to the world. Spawn tables use it at boot; the
+   * snow ritual uses it at runtime.
+   */
+  private addEnemy(
+    id: string,
+    type: EnemySpawnType,
+    x: number,
+    y: number,
+    z: number,
+    options: {
+      patrolRadius?: number;
+      boss?: boolean;
+      arena?: { x: number; z: number; r: number };
+    } = {},
+  ): Enemy | null {
+    const def = this.enemyDefs[type];
+    if (!def) return null;
+    const characterId: CharacterId =
+      type === 'hound'
+        ? 'hound'
+        : type === 'warden'
+          ? 'warden'
+          : type === 'archer'
+            ? 'archer'
+            : type === 'brute'
+              ? 'goblin'
+              : type === 'alpha'
+                ? 'hound'
+                : type === 'bog'
+                  ? 'bog'
+                  : type === 'cultist'
+                    ? 'cultist'
+                    : type === 'choir'
+                      ? 'choir'
+                      : 'goblin';
+    const asset = this.assets.createCharacter(characterId);
+    const enemy = new Enemy(
+      asset,
+      {
+        id,
+        type,
+        stats: {
+          hp: def.hp,
+          damage: def.damage,
+          speed: def.speed,
+          xp: def.xp,
+          attackRange: def.attackRange,
+          attackCooldown: def.attackCooldown,
+          windup: def.windup,
+          volley: def.volley,
+          resist: def.resist,
+        },
+        patrolRadius: options.patrolRadius ?? 6,
+        boss: options.boss === true,
+        ranged: def.ranged === true,
+        elite: def.elite === true,
+        arena: options.arena,
+      },
+      {
+        audio: this.audio,
+        terrain: this.terrain,
+        world: this.world,
+        bus: this.bus,
+        onHitPlayer: (damage, fromX, fromZ, attacker) => {
+          if (!this.player) return;
+          const result = this.player.takeDamage(damage, fromX, fromZ, attacker);
+          if (result === 'hit' || result === 'dead') {
+            this.combat.damagePlayer();
+            this.hud.flashDamage();
+          } else if (result === 'blocked') {
+            this.combat.damagePlayer();
+          }
+        },
+        spawnProjectile: (origin, direction, damage, speed) => {
+          this.combat.fireProjectile(origin, direction, damage, speed);
+        },
+      },
+    );
+    enemy.setPosition(x, y, z);
+    enemy.setPatrolCenter(x, z);
+    this.engine.scene.add(enemy.root);
+    this.enemies.push(enemy);
+    this.combat.setEnemies(this.enemies);
+    return enemy;
+  }
+
 
   // ------------------------------------------------------------- save/load
   private save(): void {
@@ -1093,6 +1126,7 @@ class Game {
       this.weather.update(dt, player.position, this.dayNight.sun, this.dayNight.hemi, fog);
       this.world.wetness = this.weather.intensity;
       this.updateAmbience(player.position);
+      this.updateRitual();
     }
     this.terrain.update(dt, this.dayNight.sunDir, this.dayNight.sunColor);
 
@@ -1451,6 +1485,47 @@ class Game {
       player.position.z,
     );
     arrow.rotation.y = Math.atan2(dx, dz);
+  }
+
+  /**
+   * When the snow is heavy, three cultists begin a ritual at the north cairn.
+   * Kill all three for the reward; it runs once per session.
+   */
+  private updateRitual(): void {
+    if (this.ritual.started || this.ritual.done) return;
+    if (this.weather.mode !== 'snow' || this.weather.intensity < 0.6) return;
+
+    const site = this.world.ritualSite;
+    this.ritual.started = true;
+    this.world.setRitualActive(true);
+    for (let i = 0; i < 3; i++) {
+      const angle = (i / 3) * Math.PI * 2;
+      const id = `ritual_cultist_${i}`;
+      const enemy = this.addEnemy(
+        id,
+        'cultist',
+        site.x + Math.cos(angle) * 2.4,
+        this.terrain.sampleHeight(site.x, site.z),
+        site.z + Math.sin(angle) * 2.4,
+        { patrolRadius: 4 },
+      );
+      if (enemy) this.ritual.ids.add(id);
+    }
+    this.hud.toast('A ritual begins on the north ridge', 'bad');
+    this.audio.play('quest');
+  }
+
+  private checkRitualProgress(killedId: string): void {
+    if (!this.ritual.started || this.ritual.done || !this.ritual.ids.has(killedId)) return;
+    this.ritual.ids.delete(killedId);
+    if (this.ritual.ids.size > 0) return;
+
+    this.ritual.done = true;
+    this.world.setRitualActive(false);
+    this.inventory.add('health_potion', 2);
+    this.inventory.add('herb', 3);
+    this.hud.toast('The ritual breaks — the snow eases', 'good');
+    this.audio.play('levelup');
   }
 
   /**

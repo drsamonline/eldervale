@@ -25,8 +25,8 @@ jobs:
       - run: npm ci
       - name: Typecheck (strict)
         run: npx tsc --noEmit
-      - name: Unit tests
-        run: npm test
+      - name: Unit tests with coverage gate
+        run: npm run test:coverage
       - name: Build game into play/
         run: npx vite build
       - name: Assert gzipped budget

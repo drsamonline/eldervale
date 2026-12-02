@@ -20,7 +20,15 @@ export default defineConfig(({ command }) => ({
     chunkSizeWarningLimit: 1600,
     rollupOptions: {
       output: {
-        manualChunks: { three: ['three'], audio: ['howler'] },
+        // Three's core and the post-processing examples change on different
+        // schedules, so they get separate chunks: the browser can fetch them in
+        // parallel and keep whichever is still valid after a release.
+        manualChunks(id) {
+          if (id.includes('three/examples/jsm')) return 'postfx';
+          if (id.includes('node_modules/three')) return 'three';
+          if (id.includes('node_modules/howler')) return 'audio';
+          return undefined;
+        },
       },
     },
   },

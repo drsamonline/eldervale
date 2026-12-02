@@ -37,9 +37,20 @@ export interface HerbSpawn {
   object: THREE.Object3D;
 }
 
+export type EnemySpawnType =
+  | 'goblin'
+  | 'hound'
+  | 'warden'
+  | 'archer'
+  | 'brute'
+  | 'alpha'
+  | 'bog'
+  | 'cultist'
+  | 'choir';
+
 export interface EnemySpawn {
   id: string;
-  type: 'goblin' | 'hound' | 'warden' | 'archer' | 'brute' | 'alpha' | 'bog' | 'cultist' | 'choir';
+  type: EnemySpawnType;
   position: THREE.Vector3;
   patrolRadius: number;
   boss?: boolean;
@@ -168,6 +179,9 @@ export class WorldBuilder {
     light.position.set(room.hearth.x, room.hearth.y + 1.3, room.hearth.z);
   }
 
+  /** Rune circle at the north cairn: lights when the snow ritual starts. */
+  private ritualRune: THREE.Mesh | null = null;
+  readonly ritualSite = { x: 12, z: 128 };
   /** Shrine at the village edge — dark until the vale quest completes. */
   private shrineGroup: THREE.Group | null = null;
   private shrineLight: THREE.PointLight | null = null;
@@ -203,6 +217,7 @@ export class WorldBuilder {
   build(terrain: Terrain, dayNight: DayNight): void {
     this.buildVillage(terrain, dayNight);
     this.buildShrine(terrain);
+    this.buildRitualRune(terrain);
     this.buildStructures(terrain);
     this.buildDungeonUpper();
     this.buildBridge();
@@ -726,6 +741,34 @@ export class WorldBuilder {
       this.group.add(mesh);
       this.cameraObstacles.push(mesh);
     }
+  }
+
+  /** A rune circle under the north cairn, lit only while the ritual runs. */
+  private buildRitualRune(terrain: Terrain): void {
+    const y = terrain.sampleHeight(this.ritualSite.x, this.ritualSite.z);
+    const ring = new THREE.Mesh(
+      new THREE.RingGeometry(2.6, 3.1, 32),
+      new THREE.MeshBasicMaterial({
+        color: 0x8fd6ff,
+        transparent: true,
+        opacity: 0,
+        depthWrite: false,
+        side: THREE.DoubleSide,
+      }),
+    );
+    ring.rotation.x = -Math.PI / 2;
+    ring.position.set(this.ritualSite.x, y + 0.06, this.ritualSite.z);
+    ring.visible = false;
+    this.group.add(ring);
+    this.ritualRune = ring;
+  }
+
+  /** Shows or hides the ritual rune and returns nothing useful. */
+  setRitualActive(active: boolean): void {
+    const rune = this.ritualRune;
+    if (!rune) return;
+    rune.visible = active;
+    (rune.material as THREE.MeshBasicMaterial).opacity = active ? 0.55 : 0;
   }
 
   /** A stone shrine by the well, dark until 'A Light in the Vale' completes. */
