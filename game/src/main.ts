@@ -3,7 +3,7 @@ import { Engine, type Quality } from './core/Engine';
 import { EventBus } from './core/EventBus';
 import { InputManager } from './core/InputManager';
 import { AssetManager, type CharacterId } from './core/AssetManager';
-import { SaveSystem, DEFAULT_SETTINGS, type SaveDataV2 } from './core/SaveSystem';
+import { SaveSystem, DEFAULT_SETTINGS, type SaveDataV3 } from './core/SaveSystem';
 import { Terrain } from './world/Terrain';
 import { WorldBuilder, type HerbSpawn } from './world/WorldBuilder';
 import { DayNight } from './world/DayNight';
@@ -274,7 +274,7 @@ class Game {
   }
 
   // ------------------------------------------------------------- game start
-  private async startGame(save: SaveDataV2 | null): Promise<void> {
+  private async startGame(save: SaveDataV3 | null): Promise<void> {
     this.menu.hideMenu();
     this.menu.hidePause();
     this.clearEntities();
@@ -383,7 +383,9 @@ class Game {
       if (this.killedEnemyIds.has(spawn.id)) continue;
       const def = this.enemyDefs[spawn.type];
       if (!def) continue;
-      const asset = this.assets.createCharacter('goblin');
+      const characterId: CharacterId =
+        spawn.type === 'hound' ? 'hound' : spawn.type === 'warden' ? 'warden' : 'goblin';
+      const asset = this.assets.createCharacter(characterId);
       const enemy = new Enemy(
         asset,
         {
@@ -399,6 +401,7 @@ class Game {
             windup: def.windup,
           },
           patrolRadius: spawn.patrolRadius,
+          boss: spawn.boss === true,
         },
         {
           terrain: this.terrain,
@@ -423,8 +426,8 @@ class Game {
   // ------------------------------------------------------------- save/load
   private save(): void {
     if (!this.player) return;
-    const data: SaveDataV2 = {
-      version: 2,
+    const data: SaveDataV3 = {
+      version: 3,
       timestamp: Date.now(),
       player: {
         pos: [this.player.position.x, this.player.position.y, this.player.position.z],
@@ -452,7 +455,7 @@ class Game {
     if (SaveSystem.write(data)) this.bus.emit('game:saved', { at: data.timestamp });
   }
 
-  private applySave(save: SaveDataV2): void {
+  private applySave(save: SaveDataV3): void {
     if (!this.player) return;
 
     this.applySettings({

@@ -24,7 +24,7 @@
 | ID | Enhancement | Impact | Effort |
 | --- | --- | --- | --- |
 | E-01 | Ranged goblin archer with projectile pool and lead prediction | High | M |
-| E-02 | Dungeon boss with three telegraphed phases and an arena trigger | High | L |
+| E-02 | ~~Dungeon boss~~ shipped; **remaining:** three telegraphed phases + arena trigger | High | M |
 | E-03 | Pack behaviour: wolves flank, goblins hold a line | High | L |
 | E-04 | Navigation: waypoint graph through the dungeon instead of straight-line chase | High | L |
 | E-05 | Alert propagation — one goblin spotting you pulls the camp | Med | M |

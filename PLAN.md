@@ -38,9 +38,9 @@ How the six phases were sequenced, what each gate checked, and what runs next.
 | # | Task | Depends on | Done when |
 | --- | --- | --- | --- |
 | 1 | Real-GPU profile at 1080p, capture frame time | hardware | 16.6 ms median recorded |
-| 2 | Save v3: per-objective progress + migration from v2 | — | Half-finished quest survives reload |
+| 2 | ~~Save v3: per-objective progress + migration~~ ✅ shipped | — | Half-finished quest survives reload |
 | 3 | 5-minute soak, console clean | — | Zero errors/warnings in a recording |
-| 4 | Step-up (0.3 m) and ledge handling | — | No invisible lips on the dungeon threshold |
+| 4 | ~~Step-up (0.35 m)~~ ✅ shipped | — | No invisible lips on the dungeon threshold |
 | 5 | CI: `tsc --noEmit` + `vite build` + budget assertion | — | Workflow fails if bundle > 400 KB or tsc errors |
 | 6 | Mobile pass: touch layout, pixel-ratio cap, safe-area insets | #1 | Playable at 30 fps on a mid-range phone |
 

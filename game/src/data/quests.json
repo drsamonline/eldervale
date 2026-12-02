@@ -69,6 +69,32 @@
           }
         ]
       }
+    },
+    {
+      "id": "q_warden",
+      "title": "What Sleeps Below",
+      "description": "Old Tavin says something has been walking behind the lever door in the stone shelf. Pull the lever, go down, and put it back to sleep.",
+      "giver": "villager_c",
+      "objectives": [
+        {
+          "type": "kill",
+          "targetId": "warden",
+          "count": 1
+        }
+      ],
+      "rewards": {
+        "xp": 400,
+        "items": [
+          {
+            "id": "health_potion",
+            "count": 5
+          },
+          {
+            "id": "iron_sword",
+            "count": 1
+          }
+        ]
+      }
     }
   ]
 }

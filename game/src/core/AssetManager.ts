@@ -24,7 +24,9 @@ export type CharacterId =
   | 'villager_b'
   | 'villager_c'
   | 'elder'
-  | 'goblin';
+  | 'goblin'
+  | 'hound'
+  | 'warden';
 
 export interface CharacterAsset {
   root: THREE.Object3D;
@@ -91,6 +93,24 @@ const GOBLIN_PALETTE: Palette = {
   accent: 0x8a6a3a,
   metal: 0x77706a,
   dark: 0x2a2620,
+};
+
+/** Hunched, grey, fast — reads as a beast at gameplay distance. */
+const HOUND_PALETTE: Palette = {
+  skin: 0x6b6b63,
+  cloth: 0x55554e,
+  accent: 0x8a8a80,
+  metal: 0x4a4a44,
+  dark: 0x30302b,
+};
+
+/** Armoured, red-trimmed, tall — the dungeon boss. */
+const WARDEN_PALETTE: Palette = {
+  skin: 0x9a8f86,
+  cloth: 0x2f2f38,
+  accent: 0x8c2f2f,
+  metal: 0x5a5a66,
+  dark: 0x1e1e24,
 };
 
 /**
@@ -482,6 +502,14 @@ function buildProceduralCharacter(id: CharacterId): CharacterAsset {
     palette = GOBLIN_PALETTE;
     bulk = 0.82;
     scale = 0.78;
+  } else if (id === 'hound') {
+    palette = HOUND_PALETTE;
+    bulk = 0.78;
+    scale = 0.6;
+  } else if (id === 'warden') {
+    palette = WARDEN_PALETTE;
+    bulk = 1.18;
+    scale = 1.45;
   }
 
   const specs = humanoidBones(palette, bulk);

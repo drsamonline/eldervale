@@ -42,6 +42,7 @@ export class Enemy extends Entity {
 
   hp: number;
   state: EnemyState = 'patrol';
+  readonly boss: boolean;
 
   private readonly deps: EnemyDeps;
   private readonly mixer: THREE.AnimationMixer;
@@ -60,15 +61,16 @@ export class Enemy extends Entity {
 
   constructor(
     asset: CharacterAsset,
-    opts: { id: string; type: string; stats: EnemyStats; patrolRadius: number },
+    opts: { id: string; type: string; stats: EnemyStats; patrolRadius: number; boss?: boolean },
     deps: EnemyDeps,
   ) {
     super(opts.id);
     this.type = opts.type;
     this.stats = opts.stats;
     this.hp = opts.stats.hp;
-    this.radius = 0.42;
-    this.height = 1.5;
+    this.boss = opts.boss === true;
+    this.radius = this.boss ? 0.75 : 0.42;
+    this.height = this.boss ? 2.6 : 1.5;
     this.deps = deps;
     this.patrolRadius = opts.patrolRadius;
 
@@ -78,7 +80,8 @@ export class Enemy extends Entity {
     this.mixer.addEventListener('finished', this.onFinished);
 
     this.healthBar = this.buildHealthBar();
-    this.healthBar.position.set(0, 2.1, 0);
+    this.healthBar.position.set(0, this.boss ? 3.4 : 2.1, 0);
+    if (this.boss) this.healthBar.scale.set(2.2, 0.4, 1);
     this.healthBar.visible = false;
     this.root.add(this.healthBar);
 

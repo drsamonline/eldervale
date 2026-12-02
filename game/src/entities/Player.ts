@@ -30,6 +30,8 @@ const ACCEL = 16;
 const MAX_SLOPE = THREE.MathUtils.degToRad(45);
 const CAPSULE_RADIUS = 0.35;
 const CAPSULE_HEIGHT = 1.8;
+/** Low lips up to this height are climbed instead of blocking the player. */
+const STEP_HEIGHT = 0.35;
 
 const WEAPON_DAMAGE: Record<string, number> = {
   fists: 6,
@@ -402,6 +404,23 @@ export class Player extends Entity {
     this.position.z += this.velocity.z * dt;
     this.position.y += this.velocity.y * dt;
 
+    // Step up: a low lip is climbed rather than treated as a wall. The probe runs
+    // before the push-out so we accept the position at the higher Y instead of
+    // being ejected backwards by the collider we are standing on.
+    if (this.grounded && this.velocity.y <= 0.01) {
+      const stepTop = this.deps.world.probeStep(
+        this.position.x,
+        this.position.z,
+        this.radius,
+        this.position.y,
+        STEP_HEIGHT,
+      );
+      if (stepTop !== null) {
+        this.position.y = stepTop;
+        this.velocity.y = 0;
+      }
+    }
+
     this.deps.world.resolveCollision(this.position, this.radius, this.position.y, this.position.y + this.height);
 
     this.snapToGround();
@@ -427,6 +446,15 @@ export class Player extends Entity {
     let groundY = this.deps.terrain.sampleHeight(this.position.x, this.position.z);
 
     if (hits.length > 0 && hits[0]) groundY = Math.max(groundY, hits[0].point.y);
+
+    // Crates, ledges and door frames are solid on top, not just at the sides.
+    const support = this.deps.world.supportHeight(
+      this.position.x,
+      this.position.z,
+      this.radius,
+      this.position.y,
+    );
+    if (support !== null) groundY = Math.max(groundY, support);
 
     if (this.position.y <= groundY + 0.02 && this.velocity.y <= 0.01) {
       this.position.y = groundY;

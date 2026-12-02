@@ -183,20 +183,60 @@
           "text": "There is a door in the stone shelf east of here. Lever on the inside. Nobody has come back to tell me what is behind it.",
           "choices": [
             {
-              "text": "I'll find out.",
-              "action": "close"
+              "text": "I'll open it and find out.",
+              "action": "accept",
+              "quest": "q_warden",
+              "next": "accepted"
             },
             {
               "text": "Sounds like a trap.",
               "next": "trap"
+            },
+            {
+              "text": "Farewell.",
+              "action": "close"
             }
           ]
         },
         "trap": {
-          "text": "Everything is a trap, lad. The trick is knowing which ones are worth it.",
+          "text": "Everything is a trap, lad. The trick is knowing which ones are worth it. That shelf has been groaning at night for a month.",
           "choices": [
             {
-              "text": "Fair enough.",
+              "text": "Then I'll go and look.",
+              "action": "accept",
+              "quest": "q_warden",
+              "next": "accepted"
+            },
+            {
+              "text": "Back",
+              "next": "root"
+            }
+          ]
+        },
+        "accepted": {
+          "text": "Pull the lever on the far wall and the door lifts. Whatever is down there is big — it walks heavy. Take potions.",
+          "choices": [
+            {
+              "text": "I'm going in.",
+              "action": "close"
+            }
+          ]
+        },
+        "turnin": {
+          "text": "You went down and you came back up. Nobody has done that. Sit — you have earned the good chair.",
+          "choices": [
+            {
+              "text": "It is done.",
+              "action": "turnin",
+              "quest": "q_warden"
+            }
+          ]
+        },
+        "done": {
+          "text": "Quiet nights again. I had forgotten what those sounded like.",
+          "choices": [
+            {
+              "text": "Farewell.",
               "action": "close"
             }
           ]

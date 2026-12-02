@@ -1,12 +1,13 @@
 /**
  * Versioned localStorage persistence.
  *
- * v2 is the current schema. migrate() upgrades v1 saves in place and never
- * throws: an unreadable blob returns null so the caller can start a new game
- * and show "Save unreadable".
+ * v3 is the current schema: quest objective progress is stored per active quest
+ * so a half-finished "kill 3 goblins" survives a reload. Older saves are
+ * upgraded in place (v1 → v2 → v3) and never throw: an unreadable blob returns
+ * null so the caller can start a new game and show "Save unreadable".
  */
 
-export const SAVE_VERSION = 2;
+export const SAVE_VERSION = 3;
 export const SAVE_KEY = 'eldervale.save';
 
 export interface SaveSlotItem {
@@ -14,8 +15,13 @@ export interface SaveSlotItem {
   count: number;
 }
 
-export interface SaveDataV2 {
-  version: 2;
+export interface SaveQuest {
+  id: string;
+  progress: number[];
+}
+
+export interface SaveDataV3 {
+  version: 3;
   timestamp: number;
   player: {
     pos: [number, number, number];
@@ -27,7 +33,7 @@ export interface SaveDataV2 {
     equipped: string | null;
   };
   quests: {
-    active: string[];
+    active: SaveQuest[];
     completed: string[];
   };
   world: {
@@ -44,7 +50,17 @@ export interface SaveDataV2 {
   };
 }
 
-/** Shape written by the very first build of the game. */
+/** v2 stored active quests as bare ids — progress was lost on reload. */
+interface SaveDataV2 {
+  version: 2;
+  timestamp: number;
+  player: SaveDataV3['player'];
+  quests: { active: string[]; completed: string[] };
+  world: SaveDataV3['world'];
+  settings: SaveDataV3['settings'];
+}
+
+/** The very first build: no stamina, no world block, no settings. */
 interface SaveDataV1 {
   version: 1;
   timestamp: number;
@@ -105,6 +121,57 @@ function asVec3(v: unknown): [number, number, number] {
   return [0, 0, 0];
 }
 
+/** Accepts both shapes: v3 objects `{id, progress}` and v2 bare id strings. */
+function asQuestArray(v: unknown): SaveQuest[] {
+  if (!Array.isArray(v)) return [];
+  const out: SaveQuest[] = [];
+  for (const entry of v) {
+    if (typeof entry === 'string') {
+      out.push({ id: entry, progress: [] });
+      continue;
+    }
+    if (!entry || typeof entry !== 'object') continue;
+    const rec = entry as Record<string, unknown>;
+    if (typeof rec.id !== 'string') continue;
+    const progress = Array.isArray(rec.progress)
+      ? rec.progress.map((n) => (isFiniteNumber(n) ? Math.max(0, Math.floor(n)) : 0))
+      : [];
+    out.push({ id: rec.id, progress });
+  }
+  return out;
+}
+
+function asSettings(v: unknown): SaveDataV3['settings'] {
+  const rec = (v ?? {}) as Record<string, unknown>;
+  const quality = rec.quality;
+  const qualityOk: 'low' | 'medium' | 'high' =
+    quality === 'low' || quality === 'high' || quality === 'medium' ? quality : 'medium';
+
+  const bindings: Record<string, string[]> = {};
+  if (rec.bindings && typeof rec.bindings === 'object') {
+    for (const [k, val] of Object.entries(rec.bindings as Record<string, unknown>)) {
+      if (Array.isArray(val)) bindings[k] = asStringArray(val);
+    }
+  }
+
+  return {
+    volume: isFiniteNumber(rec.volume) ? rec.volume : DEFAULT_SETTINGS.volume,
+    sensitivity: isFiniteNumber(rec.sensitivity) ? rec.sensitivity : DEFAULT_SETTINGS.sensitivity,
+    invertY: rec.invertY === true,
+    quality: qualityOk,
+    bindings,
+  };
+}
+
+function asWorld(v: unknown): SaveDataV3['world'] {
+  const rec = (v ?? {}) as Record<string, unknown>;
+  return {
+    timeOfDay: isFiniteNumber(rec.timeOfDay) ? rec.timeOfDay : 0.3,
+    enemiesKilled: asStringArray(rec.enemiesKilled),
+    herbsCollected: asStringArray(rec.herbsCollected),
+  };
+}
+
 export class SaveSystem {
   /** Set when load() found data it could not read — the UI surfaces this once. */
   static lastLoadFailed = false;
@@ -117,9 +184,9 @@ export class SaveSystem {
     }
   }
 
-  static write(data: SaveDataV2): boolean {
+  static write(data: SaveDataV3): boolean {
     try {
-      const payload: SaveDataV2 = { ...data, version: SAVE_VERSION, timestamp: Date.now() };
+      const payload: SaveDataV3 = { ...data, version: SAVE_VERSION, timestamp: Date.now() };
       localStorage.setItem(SAVE_KEY, JSON.stringify(payload));
       return true;
     } catch (err) {
@@ -128,7 +195,7 @@ export class SaveSystem {
     }
   }
 
-  static read(): SaveDataV2 | null {
+  static read(): SaveDataV3 | null {
     this.lastLoadFailed = false;
     let raw: string | null = null;
     try {
@@ -168,75 +235,84 @@ export class SaveSystem {
   }
 
   /**
-   * Bring any older save up to the current schema. Returns null when the blob is
+   * Brings any older save up to the current schema. Returns null when the blob is
    * too broken to salvage, so callers can fall back to a fresh game.
    */
-  static migrate(raw: unknown): SaveDataV2 | null {
+  static migrate(raw: unknown): SaveDataV3 | null {
     if (!raw || typeof raw !== 'object') return null;
     const rec = raw as Record<string, unknown>;
     const version = isFiniteNumber(rec.version) ? rec.version : 1;
 
-    if (version >= SAVE_VERSION) {
-      return this.coerceV2(rec);
-    }
-
-    if (version === 1) {
-      const old = rec as unknown as Partial<SaveDataV1>;
-      const player = (old.player ?? {}) as Partial<SaveDataV1['player']>;
-      const quests = (old.quests ?? {}) as Partial<SaveDataV1['quests']>;
-      // v1 had no stamina / world block / settings; synthesise sane defaults.
-      const migrated: SaveDataV2 = {
-        version: 2,
-        timestamp: isFiniteNumber(old.timestamp) ? old.timestamp : Date.now(),
-        player: {
-          pos: asVec3(player.pos),
-          hp: isFiniteNumber(player.hp) ? player.hp : 100,
-          stamina: 100,
-          level: isFiniteNumber(player.level) ? Math.max(1, Math.floor(player.level)) : 1,
-          xp: isFiniteNumber(player.xp) ? Math.max(0, player.xp) : 0,
-          inventory: asSlotArray(player.inventory),
-          equipped: typeof player.equipped === 'string' ? player.equipped : null,
-        },
-        quests: {
-          active: asStringArray(quests.active),
-          completed: asStringArray(quests.completed),
-        },
-        world: {
-          timeOfDay: isFiniteNumber(old.timeOfDay) ? old.timeOfDay : 0.3,
-          enemiesKilled: [],
-          herbsCollected: [],
-        },
-        settings: { ...DEFAULT_SETTINGS, bindings: {} },
-      };
-      console.info('[SaveSystem] migrated save v1 → v2');
-      return migrated;
-    }
+    if (version >= SAVE_VERSION) return this.coerceV3(rec);
+    if (version === 2) return this.v2ToV3(rec as unknown as SaveDataV2);
+    if (version === 1) return this.v2ToV3(this.v1ToV2(rec as unknown as SaveDataV1));
 
     console.warn(`[SaveSystem] unknown save version ${String(version)}`);
     return null;
   }
 
-  /** Validates an already-v2 blob field by field so a partial write cannot crash the game. */
-  private static coerceV2(rec: Record<string, unknown>): SaveDataV2 | null {
-    const player = (rec.player ?? {}) as Record<string, unknown>;
-    const quests = (rec.quests ?? {}) as Record<string, unknown>;
-    const world = (rec.world ?? {}) as Record<string, unknown>;
-    const settings = (rec.settings ?? {}) as Record<string, unknown>;
-    if (!rec.player || typeof rec.player !== 'object') return null;
-
-    const quality = settings.quality;
-    const qualityOk: 'low' | 'medium' | 'high' =
-      quality === 'low' || quality === 'high' || quality === 'medium' ? quality : 'medium';
-
-    const bindings: Record<string, string[]> = {};
-    if (settings.bindings && typeof settings.bindings === 'object') {
-      for (const [k, v] of Object.entries(settings.bindings as Record<string, unknown>)) {
-        if (Array.isArray(v)) bindings[k] = asStringArray(v);
-      }
-    }
-
+  private static v1ToV2(old: Partial<SaveDataV1>): SaveDataV2 {
+    const player = (old.player ?? {}) as Partial<SaveDataV1['player']>;
+    const quests = (old.quests ?? {}) as Partial<SaveDataV1['quests']>;
+    // v1 had no stamina / world block / settings; synthesise sane defaults.
     return {
       version: 2,
+      timestamp: isFiniteNumber(old.timestamp) ? old.timestamp : Date.now(),
+      player: {
+        pos: asVec3(player.pos),
+        hp: isFiniteNumber(player.hp) ? player.hp : 100,
+        stamina: 100,
+        level: isFiniteNumber(player.level) ? Math.max(1, Math.floor(player.level)) : 1,
+        xp: isFiniteNumber(player.xp) ? Math.max(0, player.xp) : 0,
+        inventory: asSlotArray(player.inventory),
+        equipped: typeof player.equipped === 'string' ? player.equipped : null,
+      },
+      quests: {
+        active: asStringArray(quests.active),
+        completed: asStringArray(quests.completed),
+      },
+      world: {
+        timeOfDay: isFiniteNumber(old.timeOfDay) ? old.timeOfDay : 0.3,
+        enemiesKilled: [],
+        herbsCollected: [],
+      },
+      settings: { ...DEFAULT_SETTINGS, bindings: {} },
+    };
+  }
+
+  private static v2ToV3(old: SaveDataV2): SaveDataV3 {
+    const player = (old.player ?? {}) as Partial<SaveDataV3['player']>;
+    const quests = (old.quests ?? {}) as Record<string, unknown>;
+    return {
+      version: 3,
+      timestamp: isFiniteNumber(old.timestamp) ? old.timestamp : Date.now(),
+      player: {
+        pos: asVec3(player.pos),
+        hp: isFiniteNumber(player.hp) ? player.hp : 100,
+        stamina: isFiniteNumber(player.stamina) ? player.stamina : 100,
+        level: isFiniteNumber(player.level) ? Math.max(1, Math.floor(player.level)) : 1,
+        xp: isFiniteNumber(player.xp) ? Math.max(0, player.xp) : 0,
+        inventory: asSlotArray(player.inventory),
+        equipped: typeof player.equipped === 'string' ? player.equipped : null,
+      },
+      // v2 active quests were bare ids, so their counters start at zero again.
+      quests: {
+        active: asQuestArray(quests.active),
+        completed: asStringArray(quests.completed),
+      },
+      world: asWorld(old.world),
+      settings: asSettings(old.settings),
+    };
+  }
+
+  /** Validates an already-v3 blob field by field so a partial write cannot crash the game. */
+  private static coerceV3(rec: Record<string, unknown>): SaveDataV3 | null {
+    if (!rec.player || typeof rec.player !== 'object') return null;
+    const player = rec.player as Record<string, unknown>;
+    const quests = (rec.quests ?? {}) as Record<string, unknown>;
+
+    return {
+      version: 3,
       timestamp: isFiniteNumber(rec.timestamp) ? rec.timestamp : Date.now(),
       player: {
         pos: asVec3(player.pos),
@@ -248,23 +324,11 @@ export class SaveSystem {
         equipped: typeof player.equipped === 'string' ? player.equipped : null,
       },
       quests: {
-        active: asStringArray(quests.active),
+        active: asQuestArray(quests.active),
         completed: asStringArray(quests.completed),
       },
-      world: {
-        timeOfDay: isFiniteNumber(world.timeOfDay) ? world.timeOfDay : 0.3,
-        enemiesKilled: asStringArray(world.enemiesKilled),
-        herbsCollected: asStringArray(world.herbsCollected),
-      },
-      settings: {
-        volume: isFiniteNumber(settings.volume) ? settings.volume : DEFAULT_SETTINGS.volume,
-        sensitivity: isFiniteNumber(settings.sensitivity)
-          ? settings.sensitivity
-          : DEFAULT_SETTINGS.sensitivity,
-        invertY: settings.invertY === true,
-        quality: qualityOk,
-        bindings,
-      },
+      world: asWorld(rec.world),
+      settings: asSettings(rec.settings),
     };
   }
 }

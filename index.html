@@ -160,10 +160,10 @@
       </div>
 
       <div class="strip">
-        <span class="pill"><b>~270 KB</b> gzipped</span>
+        <span class="pill"><b>~279 KB</b> gzipped</span>
         <span class="pill"><b>0</b> external assets</span>
-        <span class="pill"><b>58</b> draw calls</span>
-        <span class="pill"><b>3</b> quests</span>
+        <span class="pill"><b>~60</b> draw calls</span>
+        <span class="pill"><b>4</b> quests</span>
         <span class="pill"><b>60 Hz</b> fixed step</span>
         <span class="pill"><b>three.js</b> r160</span>
       </div>
@@ -185,13 +185,13 @@
         </div>
         <div class="card">
           <span class="ico">enemies</span>
-          <h3>Goblin state machine</h3>
-          <p>Patrol → alert → chase → attack → stagger → dead, with a telegraphed wind-up you can step out of.</p>
+          <h3>Three kinds of trouble</h3>
+          <p>Goblins patrol, alert, chase and swing with a telegraphed wind-up. Vale hounds are faster and squishier. The Warden waits behind the lever door with 340 HP.</p>
         </div>
         <div class="card">
           <span class="ico">quests</span>
           <h3>Data-driven objectives</h3>
-          <p>Kill, collect and talk objectives read from JSON. The quest system never imports an enemy — it listens on the event bus.</p>
+          <p>Four quests — kill, collect, talk and a boss hunt — read from JSON. The quest system never imports an enemy; it listens on the event bus.</p>
         </div>
         <div class="card">
           <span class="ico">dialogue</span>
@@ -201,7 +201,7 @@
         <div class="card">
           <span class="ico">persistence</span>
           <h3>Versioned saves</h3>
-          <p>v2 schema in localStorage, autosave every 60 s and on quest completion. v1 saves migrate; corrupt ones fall back to a fresh game instead of throwing.</p>
+          <p>v3 schema in localStorage keeps quest counters, autosaves every 60 s and on completion. v1 and v2 saves migrate; corrupt ones fall back to a fresh game instead of throwing.</p>
         </div>
         <div class="card">
           <span class="ico">light</span>
@@ -229,9 +229,9 @@
           <tr><th>Budget</th><th>Target</th><th>Measured</th></tr>
         </thead>
         <tbody>
-          <tr><td>Bundle (gzipped)</td><td class="num">&lt; 25 MB</td><td class="num">276 KB</td></tr>
-          <tr><td>Draw calls</td><td class="num">≤ 150</td><td class="num">58</td></tr>
-          <tr><td>Visible triangles</td><td class="num">≤ 300k</td><td class="num">58,454</td></tr>
+          <tr><td>Bundle (gzipped)</td><td class="num">&lt; 25 MB</td><td class="num">279 KB</td></tr>
+          <tr><td>Draw calls</td><td class="num">≤ 150</td><td class="num">~60</td></tr>
+          <tr><td>Visible triangles</td><td class="num">≤ 300k</td><td class="num">~62k</td></tr>
           <tr><td>Terrain</td><td class="num">≤ 65k tris</td><td class="num">32,768 tris</td></tr>
           <tr><td>Player character</td><td class="num">≤ 15k tris / ≤ 24 bones</td><td class="num">~600 tris / 12 bones</td></tr>
           <tr><td>NPCs &amp; enemies</td><td class="num">≤ 6k / ≤ 8k tris</td><td class="num">~600 tris each</td></tr>
@@ -249,12 +249,13 @@
         <div class="phase"><span class="n">04</span><span class="t">NPCs, dialogue, quests, inventory<small>Three quests, four villagers, 20 slots</small></span><span class="tag done">Done</span></div>
         <div class="phase"><span class="n">05</span><span class="t">UI polish, save/load, audio, touch<small>Menus, settings, rebinding, virtual stick</small></span><span class="tag done">Done</span></div>
         <div class="phase"><span class="n">06</span><span class="t">Performance pass &amp; dispose audit<small>Budgets verified; real-GPU frame time pending</small></span><span class="tag part">In progress</span></div>
+        <div class="phase"><span class="n">07</span><span class="t">Depth pass<small>Save v3 with quest progress · step-up · hounds + the Warden</small></span><span class="tag done">Shipped</span></div>
       </div>
     </section>
 
     <footer>
       <div class="wrap">
-        <span>Ashes of Eldervale · v0.9.0 · PolyForm Noncommercial 1.0.0</span>
+        <span>Ashes of Eldervale · v0.10.0 · PolyForm Noncommercial 1.0.0</span>
         <span><a href="https://github.com/drsamonline/eldervale">GitHub</a> · <a href="https://drsamonline.github.io/">All projects</a></span>
       </div>
     </footer>

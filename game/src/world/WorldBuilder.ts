@@ -38,9 +38,10 @@ export interface HerbSpawn {
 
 export interface EnemySpawn {
   id: string;
-  type: 'goblin';
+  type: 'goblin' | 'hound' | 'warden';
   position: THREE.Vector3;
   patrolRadius: number;
+  boss?: boolean;
 }
 
 export interface NpcSpawn {
@@ -622,10 +623,10 @@ export class WorldBuilder {
       });
     }
 
-    const zones: Array<{ x: number; z: number; radius: number; count: number }> = [
-      { x: 44, z: 34, radius: 9, count: 2 },
-      { x: -46, z: 30, radius: 10, count: 2 },
-      { x: 20, z: -52, radius: 9, count: 2 },
+    const zones: Array<{ x: number; z: number; radius: number; count: number; type: 'goblin' | 'hound' }> = [
+      { x: 44, z: 34, radius: 9, count: 2, type: 'goblin' },
+      { x: -46, z: 30, radius: 10, count: 2, type: 'hound' },
+      { x: 20, z: -52, radius: 9, count: 2, type: 'goblin' },
     ];
     let id = 0;
     for (const zone of zones) {
@@ -635,13 +636,23 @@ export class WorldBuilder {
         const z = zone.z + Math.sin(a) * zone.radius * 0.55;
         const y = terrain.sampleHeight(x, z);
         this.enemySpawns.push({
-          id: `goblin_${id++}`,
-          type: 'goblin',
+          id: `${zone.type}_${id++}`,
+          type: zone.type,
           position: new THREE.Vector3(x, y, z),
           patrolRadius: zone.radius,
         });
       }
     }
+
+    // The Warden waits in room B, behind the lever door (dungeon origin 62,-56;
+    // room B spans z = -68 … -80 on the shelf at y = 2.4).
+    this.enemySpawns.push({
+      id: 'warden_0',
+      type: 'warden',
+      position: new THREE.Vector3(62, 2.4, -74),
+      patrolRadius: 5,
+      boss: true,
+    });
   }
 
   // ---------------------------------------------------------------- runtime
@@ -674,14 +685,62 @@ export class WorldBuilder {
   }
 
   /**
+   * Highest collider top the player could step up onto at (x, z), or null.
+   * Only tops between `feetY` and `feetY + stepHeight` count, so a 20 cm lip is a
+   * step while a wall is still a wall.
+   */
+  probeStep(x: number, z: number, radius: number, feetY: number, stepHeight: number): number | null {
+    let best: number | null = null;
+    for (const collider of this.colliders) {
+      const top = collider.maxY;
+      if (top <= feetY + 0.02 || top > feetY + stepHeight) continue;
+      if ('r' in collider) {
+        if (Math.hypot(x - collider.x, z - collider.z) > collider.r + radius) continue;
+      } else if (
+        x < collider.minX - radius ||
+        x > collider.maxX + radius ||
+        z < collider.minZ - radius ||
+        z > collider.maxZ + radius
+      ) {
+        continue;
+      }
+      if (best === null || top > best) best = top;
+    }
+    return best;
+  }
+
+  /** Highest collider top at or below the feet — what the player can stand on. */
+  supportHeight(x: number, z: number, radius: number, feetY: number): number | null {
+    let best: number | null = null;
+    for (const collider of this.colliders) {
+      const top = collider.maxY;
+      if (top > feetY + 0.12) continue;
+      if ('r' in collider) {
+        if (Math.hypot(x - collider.x, z - collider.z) > collider.r + radius * 0.5) continue;
+      } else if (
+        x < collider.minX - radius * 0.5 ||
+        x > collider.maxX + radius * 0.5 ||
+        z < collider.minZ - radius * 0.5 ||
+        z > collider.maxZ + radius * 0.5
+      ) {
+        continue;
+      }
+      if (best === null || top > best) best = top;
+    }
+    return best;
+  }
+
+  /**
    * Circle-vs-AABB / circle-vs-circle push-out in XZ.
    * Only colliders that overlap the body's vertical span are considered, so you
    * can stand on a crate but not walk through the wall behind it.
    */
   resolveCollision(position: THREE.Vector3, radius: number, feetY: number, headY: number): void {
     for (const collider of this.colliders) {
+      // Feet at or above the top means we are standing on it, not pushing into it.
+      if (headY < collider.minY || feetY > collider.maxY - 0.02) continue;
       if ('r' in collider) {
-        if (headY < collider.minY || feetY > collider.maxY) continue;
+        if (headY < collider.minY || feetY > collider.maxY - 0.02) continue;
         const dx = position.x - collider.x;
         const dz = position.z - collider.z;
         const minDist = collider.r + radius;
@@ -696,7 +755,7 @@ export class WorldBuilder {
         position.x += dx * push;
         position.z += dz * push;
       } else {
-        if (headY < collider.minY || feetY > collider.maxY) continue;
+        if (headY < collider.minY || feetY > collider.maxY - 0.02) continue;
         const closestX = Math.min(collider.maxX, Math.max(collider.minX, position.x));
         const closestZ = Math.min(collider.maxZ, Math.max(collider.minZ, position.z));
         const dx = position.x - closestX;

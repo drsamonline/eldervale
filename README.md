@@ -15,8 +15,8 @@ Sword, sprint, quest, save — Three.js r160 + TypeScript + Vite, and every tree
 [![three.js](https://img.shields.io/badge/three.js-r160-000000?style=flat-square&logo=three.js&logoColor=white)](https://threejs.org)
 [![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178c6?style=flat-square&logo=typescript&logoColor=white)](tsconfig.json)
 [![External assets](https://img.shields.io/badge/external_assets-0-2dd4bf?style=flat-square)](assets/CREDITS.md)
-[![Bundle](https://img.shields.io/badge/bundle-276_KB_gz-2dd4bf?style=flat-square)](#budgets)
-[![Draw calls](https://img.shields.io/badge/draw_calls-58%20%2F%20150-2dd4bf?style=flat-square)](#budgets)
+[![Bundle](https://img.shields.io/badge/bundle-279_KB_gz-2dd4bf?style=flat-square)](#budgets)
+[![Draw calls](https://img.shields.io/badge/draw_calls-~60%20%2F%20150-2dd4bf?style=flat-square)](#budgets)
 [![Roadmap](https://img.shields.io/badge/roadmap-6_phases-e8c479?style=flat-square)](ROADMAP.md)
 [![Enhancements](https://img.shields.io/badge/backlog-84_items-e8c479?style=flat-square)](ENHANCEMENTS.md)
 
@@ -34,11 +34,11 @@ A vertical slice of an action RPG: one village, one dungeon, a forest, a river, 
 | --- | --- |
 | **World** | 320 m heightfield · 8 cottages, well, fences, 6 lanterns · walled dungeon with lever door · ~460 instanced trees in 3 LOD tiers · 6-minute day/night cycle |
 | **Combat** | 2-hit light combo + heavy · 120 ms wind-up · cone hit query · 60 ms hit-stop · 0.4 s i-frames · knockback · pooled damage numbers |
-| **Enemies** | Goblin FSM: patrol → alert (10 m) → chase → attack (2 m) → stagger → dead, with a telegraphed wind-up |
-| **Quests** | 3 data-driven quests (kill / collect / talk) · objectives advance on the event bus · rewards auto-granted on completion |
+| **Enemies** | Goblin FSM: patrol → alert (10 m) → chase → attack (2 m) → stagger → dead, with a telegraphed wind-up · vale hounds (fast, fragile) · **the Warden**, a 340 HP boss behind the lever door |
+| **Quests** | 4 data-driven quests (kill / collect / talk) · objectives advance on the event bus · rewards auto-granted on completion |
 | **NPCs** | 4 villagers · idle look-around · floating `!` / `?` markers · typewriter dialogue with branching choices |
 | **Inventory** | 20 slots · stacking · weapon equip swaps the mesh and damage · potions |
-| **Saves** | Versioned v2 JSON in `localStorage` · autosave 60 s + on quest completion · v1 → v2 migration · corrupt save recovers instead of throwing |
+| **Saves** | Versioned v3 JSON in `localStorage` · **quest objective progress persisted** · autosave 60 s + on quest completion · v1 → v2 → v3 migration · corrupt save recovers instead of throwing |
 | **Input** | Rebindable action map · pointer-lock mouse look · gamepad · touch stick + buttons |
 
 ---
@@ -75,11 +75,11 @@ Click the canvas to lock the pointer. URL flags: `?quality=low|medium|high`, `?p
 | --- | --- |
 | Engine, fixed 60 Hz step, interpolated render | 60 fps @1080p unverified on real GPU |
 | Terrain, village, dungeon, forest LOD, river | Dungeon is open-topped except room B |
-| Player controller, camera collision, slope slide | Ledge/step-up handling is basic |
-| Combat, enemies, damage, death | One enemy type (goblin) |
-| NPCs, dialogue, quests, inventory, XP | Quest *progress* not persisted (schema has only active/completed) |
+| Player controller, camera collision, slope slide, 0.35 m step-up | No mantle onto high ledges |
+| Combat, enemies, damage, death | No ranged enemy yet |
+| NPCs, dialogue, quests, inventory, XP | No quest chains / prerequisites |
 | HUD, menus, settings, rebinding, touch | Touch layout untested on hardware |
-| Save/load with migration + corruption recovery | No multi-slot saves |
+| Save v3 with objective progress, migration, corruption recovery | No multi-slot saves |
 | Budgets measured (58 calls, 58k tris) | No CI, no unit tests |
 
 Full breakdown: **[ROADMAP.md](ROADMAP.md)** · Backlog of 84 items: **[ENHANCEMENTS.md](ENHANCEMENTS.md)** · Build order and gates: **[PLAN.md](PLAN.md)** · Module map: **[documentation/architecture.md](documentation/architecture.md)**
@@ -109,9 +109,9 @@ Gameplay runs on a fixed 1/60 s accumulator (max 5 steps per frame); rendering i
 
 | Budget | Target | Measured |
 | --- | --- | --- |
-| Bundle (gzipped) | < 25 MB | **276 KB** |
-| Draw calls | ≤ 150 | **58** |
-| Visible triangles | ≤ 300k | **58,454** |
+| Bundle (gzipped) | < 25 MB | **279 KB** |
+| Draw calls | ≤ 150 | **~60** |
+| Visible triangles | ≤ 300k | **~62k** |
 | Terrain | ≤ 65k tris | 32,768 |
 | Player | ≤ 15k tris, ≤ 24 bones | ~600 tris, 12 bones |
 | NPC / enemy | ≤ 6k / ≤ 8k tris | ~600 tris each |

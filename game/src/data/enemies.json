@@ -8,5 +8,26 @@
     "attackRange": 2,
     "attackCooldown": 1.3,
     "windup": 0.45
+  },
+  "hound": {
+    "name": "Vale Hound",
+    "hp": 30,
+    "damage": 7,
+    "speed": 5.4,
+    "xp": 25,
+    "attackRange": 1.8,
+    "attackCooldown": 0.9,
+    "windup": 0.3
+  },
+  "warden": {
+    "name": "The Warden",
+    "hp": 340,
+    "damage": 20,
+    "speed": 2.8,
+    "xp": 400,
+    "attackRange": 3,
+    "attackCooldown": 1.8,
+    "windup": 0.75,
+    "boss": true
   }
 }

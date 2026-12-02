@@ -1,4 +1,5 @@
 import type { EventBus } from '../core/EventBus';
+import type { SaveQuest } from '../core/SaveSystem';
 
 export type ObjectiveType = 'kill' | 'collect' | 'talk';
 
@@ -155,20 +156,31 @@ export class QuestSystem {
       .join(' · ');
   }
 
-  toSave(): { active: string[]; completed: string[] } {
-    return { active: [...this.runtime.keys()], completed: [...this.completed] };
+  toSave(): { active: SaveQuest[]; completed: string[] } {
+    const active: SaveQuest[] = [];
+    for (const quest of this.runtime.values()) {
+      active.push({ id: quest.def.id, progress: [...quest.progress] });
+    }
+    return { active, completed: [...this.completed] };
   }
 
-  fromSave(data: { active: string[]; completed: string[] }): void {
+  /** Accepts v3 `{id, progress}` entries; a bare id string restores at zero. */
+  fromSave(data: { active: Array<SaveQuest | string>; completed: string[] }): void {
     this.runtime.clear();
     this.completed.clear();
     this.acknowledged.clear();
     for (const id of data.completed) if (this.defs.has(id)) this.completed.add(id);
-    for (const id of data.active) {
+    for (const entry of data.active) {
+      const id = typeof entry === 'string' ? entry : entry.id;
+      const saved = typeof entry === 'string' ? [] : entry.progress;
       const def = this.defs.get(id);
-      // Objective progress is not part of the save schema, so restored quests
-      // start from zero rather than silently claiming credit.
-      if (def && !this.completed.has(id)) this.runtime.set(id, { def, progress: def.objectives.map(() => 0) });
+      if (!def || this.completed.has(id)) continue;
+      // Clamp every counter to its objective so a hand-edited save cannot
+      // complete a quest by claiming 999 kills.
+      const progress = def.objectives.map((objective, index) =>
+        Math.min(objective.count, Math.max(0, Math.floor(saved[index] ?? 0))),
+      );
+      this.runtime.set(id, { def, progress });
     }
   }
 
