@@ -8,6 +8,7 @@ export class SkillsUI {
   private readonly pointsEl = el('skill-points');
   private readonly branchesEl = el('skill-branches');
   private readonly closeButton = el<HTMLButtonElement>('skills-close');
+  private readonly respecButton = el<HTMLButtonElement>('skills-respec');
 
   constructor(
     private readonly skills: SkillSystem,
@@ -15,6 +16,14 @@ export class SkillsUI {
     private readonly onChange: () => void,
   ) {
     this.closeButton.addEventListener('click', () => this.close());
+    this.respecButton.addEventListener('click', () => {
+      if (this.skills.spent === 0) return;
+      if (!window.confirm('Refund every point and start the tree again?')) return;
+      this.skills.respec();
+      this.audio.play('ui');
+      this.onChange();
+      this.render();
+    });
   }
 
   get isOpen(): boolean {
@@ -36,7 +45,11 @@ export class SkillsUI {
   }
 
   render(): void {
-    this.pointsEl.textContent = this.skills.points > 0 ? `${this.skills.points} point${this.skills.points === 1 ? '' : 's'} to spend` : 'no points yet — level up';
+    this.pointsEl.textContent =
+      this.skills.points > 0
+        ? `${this.skills.points} point${this.skills.points === 1 ? '' : 's'} to spend`
+        : 'no points yet — level up';
+    this.respecButton.disabled = this.skills.spent === 0;
     this.branchesEl.innerHTML = '';
 
     for (const branch of this.skills.allBranches) {

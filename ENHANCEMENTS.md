@@ -23,7 +23,7 @@
 
 | ID | Enhancement | Impact | Effort |
 | --- | --- | --- | --- |
-| E-01 | ~~Ranged goblin archer + projectile pool + lead prediction~~ shipped | High | — |
+| E-01 | ~~Ranged archer + projectile pool + lead + volley~~ shipped | High | — |
 | E-02 | ~~Dungeon boss + 3 phases + arena + 3 variants~~ shipped; **remaining:** unique animation per variant | High | S |
 | E-03 | Pack behaviour: wolves flank, goblins hold a line | High | L |
 | E-04 | Navigation: waypoint graph through the dungeon instead of straight-line chase | High | L |
@@ -79,7 +79,7 @@
 
 | ID | Enhancement | Impact | Effort |
 | --- | --- | --- | --- |
-| U-01 | ~~Minimap + compass strip~~ shipped; **remaining:** fog-of-war | High | S |
+| U-01 | ~~Minimap + compass + fog of war~~ shipped | High | — |
 | U-02 | Settings: FOV, brightness, subtitles, HUD scale | Med | S |
 | U-03 | Pause menu screenshot thumbnail on the Continue button | Low | S |
 | U-04 | ~~Multiple save slots + picker + delete~~ shipped | High | — |

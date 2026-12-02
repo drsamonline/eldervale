@@ -364,6 +364,7 @@
             <span class="vital-label">XP</span>
             <div class="vital-track"><div class="vital-fill" id="xp-fill" style="width: 0%"></div></div>
           </div>
+          <div id="skill-pip" class="hidden">SKILL POINT · [K]</div>
         </div>
 
         <canvas id="minimap" width="176" height="176"></canvas>
@@ -420,7 +421,10 @@
         <div class="panel" style="width: min(760px, 94vw)">
           <h3>Skills <span id="skill-points" style="color: var(--ink-dim); font-size: 11px; letter-spacing: 0.08em; text-transform: none;"></span></h3>
           <div id="skill-branches"></div>
-          <div class="close-row"><button id="skills-close" class="small">Close [K]</button></div>
+          <div class="close-row">
+            <button id="skills-respec" class="small">Respec</button>
+            <button id="skills-close" class="small">Close [K]</button>
+          </div>
         </div>
       </div>
 

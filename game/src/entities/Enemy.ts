@@ -8,6 +8,8 @@ import type { EventBus } from '../core/EventBus';
 export type EnemyState = 'patrol' | 'alert' | 'chase' | 'attack' | 'stagger' | 'dead';
 
 export interface EnemyStats {
+  /** Arrows per shot; >1 fires a spread. */
+  volley?: number;
   hp: number;
   damage: number;
   speed: number;
@@ -361,7 +363,16 @@ export class Enemy extends Entity {
                 playerPos.y + 1.05 + 0.5 * 1.2 * flight * flight,
                 playerPos.z + this.playerVelocity.z * flight * 0.85,
               );
-              this.deps.spawnProjectile(origin, aim.sub(origin), this.stats.damage, speed);
+              const arrows = Math.max(1, this.stats.volley ?? 1);
+              const base = aim.sub(origin);
+              for (let i = 0; i < arrows; i++) {
+                // Spread the volley around the aim line, ±7° per extra arrow.
+                const offset = (i - (arrows - 1) / 2) * 0.12;
+                const spread = base.clone();
+                spread.x += offset * Math.hypot(base.x, base.z) * 0.35;
+                spread.z -= offset * Math.hypot(base.x, base.z) * 0.15;
+                this.deps.spawnProjectile(origin, spread, Math.max(1, Math.round(this.stats.damage / arrows)), speed);
+              }
             }
           } else if (dist < this.variantRange + 0.8 && this.playerAlive) {
             this.deps.onHitPlayer(this.variantDamage, this.position.x, this.position.z, this);

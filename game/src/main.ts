@@ -406,6 +406,7 @@ class Game {
       this.inventory.add('health_potion', 2);
       this.player.setEquipped('rusty_sword');
       this.skills.reset();
+      this.minimap.resetFog();
       this.dayNight.setTime(0.32);
     }
 
@@ -519,6 +520,7 @@ class Game {
             attackRange: def.attackRange,
             attackCooldown: def.attackCooldown,
             windup: def.windup,
+            volley: def.volley,
           },
           patrolRadius: spawn.patrolRadius,
           boss: spawn.boss === true,

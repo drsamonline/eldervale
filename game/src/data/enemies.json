@@ -39,6 +39,7 @@
     "attackRange": 12,
     "attackCooldown": 2,
     "windup": 0.55,
-    "ranged": true
+    "ranged": true,
+    "volley": 3
   }
 }

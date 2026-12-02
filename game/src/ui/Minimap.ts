@@ -16,6 +16,12 @@ export interface MinimapData {
 const RANGE_METRES = 68;
 const DUNGEON = { minX: 52, maxX: 72, minZ: -81, maxZ: -39 };
 
+/** Fog of war: a 4 m grid over the 320 m world. */
+const WORLD_SIZE = 320;
+const GRID = 80;
+const CELL = WORLD_SIZE / GRID;
+const SIGHT_RADIUS = 26;
+
 /**
  * North-up minimap plus a scrolling compass strip.
  *
@@ -28,15 +34,106 @@ export class Minimap {
   private readonly ctx: CanvasRenderingContext2D | null;
   private readonly compass: HTMLCanvasElement;
   private readonly cctx: CanvasRenderingContext2D | null;
+  private readonly explored = new Uint8Array(GRID * GRID);
+  private readonly mask: HTMLCanvasElement;
+  private readonly maskCtx: CanvasRenderingContext2D | null;
+  private readonly fog: HTMLCanvasElement;
+  private readonly fogCtx: CanvasRenderingContext2D | null;
+  private maskDirty = true;
 
   constructor(canvas: HTMLCanvasElement, compass: HTMLCanvasElement) {
     this.canvas = canvas;
     this.ctx = canvas.getContext('2d');
     this.compass = compass;
     this.cctx = compass.getContext('2d');
+
+    this.mask = document.createElement('canvas');
+    this.mask.width = GRID;
+    this.mask.height = GRID;
+    this.maskCtx = this.mask.getContext('2d');
+
+    this.fog = document.createElement('canvas');
+    this.fog.width = canvas.width;
+    this.fog.height = canvas.height;
+    this.fogCtx = this.fog.getContext('2d');
+  }
+
+  private cellIndex(x: number, z: number): number {
+    const ix = Math.floor((x + WORLD_SIZE / 2) / CELL);
+    const iz = Math.floor((z + WORLD_SIZE / 2) / CELL);
+    if (ix < 0 || iz < 0 || ix >= GRID || iz >= GRID) return -1;
+    return iz * GRID + ix;
+  }
+
+  isExplored(x: number, z: number): boolean {
+    const index = this.cellIndex(x, z);
+    return index >= 0 && this.explored[index] === 1;
+  }
+
+  /** Lights up the cells around the player. Cheap: only touches the disc. */
+  explore(x: number, z: number, radius = SIGHT_RADIUS): void {
+    const cells = Math.ceil(radius / CELL);
+    const cx = Math.floor((x + WORLD_SIZE / 2) / CELL);
+    const cz = Math.floor((z + WORLD_SIZE / 2) / CELL);
+    for (let iz = cz - cells; iz <= cz + cells; iz++) {
+      if (iz < 0 || iz >= GRID) continue;
+      for (let ix = cx - cells; ix <= cx + cells; ix++) {
+        if (ix < 0 || ix >= GRID) continue;
+        const wx = (ix + 0.5) * CELL - WORLD_SIZE / 2;
+        const wz = (iz + 0.5) * CELL - WORLD_SIZE / 2;
+        if ((wx - x) ** 2 + (wz - z) ** 2 > radius * radius) continue;
+        const index = iz * GRID + ix;
+        if (this.explored[index] === 1) continue;
+        this.explored[index] = 1;
+        this.maskDirty = true;
+      }
+    }
+  }
+
+  /** Forgets everything — used when a new game starts. */
+  resetFog(): void {
+    this.explored.fill(0);
+    this.maskDirty = true;
+  }
+
+  private rebuildMask(): void {
+    if (!this.maskDirty || !this.maskCtx) return;
+    const image = this.maskCtx.createImageData(GRID, GRID);
+    for (let i = 0; i < this.explored.length; i++) {
+      if (this.explored[i] !== 1) continue;
+      image.data[i * 4 + 3] = 255;
+    }
+    this.maskCtx.putImageData(image, 0, 0);
+    this.maskDirty = false;
+  }
+
+  /** Dark overlay everywhere the player has not been, drawn over the base map. */
+  private drawFog(data: MinimapData, cx: number, cy: number, scale: number): void {
+    const ctx = this.fogCtx;
+    if (!ctx) return;
+    this.rebuildMask();
+
+    const size = this.fog.width;
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.clearRect(0, 0, size, this.fog.height);
+    ctx.fillStyle = 'rgba(4, 8, 11, 0.94)';
+    ctx.fillRect(0, 0, size, this.fog.height);
+
+    // Punch out what has been seen: the mask is world-space, the map is
+    // player-relative, so it is positioned from the world origin each frame.
+    ctx.globalCompositeOperation = 'destination-out';
+    const worldPx = WORLD_SIZE * scale;
+    const originX = cx + (-WORLD_SIZE / 2 - data.playerX) * scale;
+    const originY = cy + (-WORLD_SIZE / 2 - data.playerZ) * scale;
+    ctx.imageSmoothingEnabled = true;
+    ctx.drawImage(this.mask, originX, originY, worldPx, worldPx);
+    ctx.globalCompositeOperation = 'source-over';
+
+    this.ctx?.drawImage(this.fog, 0, 0);
   }
 
   render(data: MinimapData): void {
+    this.explore(data.playerX, data.playerZ);
     this.drawMap(data);
     this.drawCompass(data.camYaw);
   }
@@ -72,6 +169,7 @@ export class Minimap {
       const width = (collider.maxX - collider.minX) * scale;
       const height = (collider.maxZ - collider.minZ) * scale;
       if (width < 1.2 && height < 1.2) continue; // skip fence posts
+      if (!this.isExplored(collider.minX, collider.minZ)) continue;
       const x = cx + (collider.minX - data.playerX) * scale;
       const y = cy + (collider.minZ - data.playerZ) * scale;
       if (x < -40 || y < -40 || x > w + 40 || y > h + 40) continue;
@@ -82,23 +180,28 @@ export class Minimap {
     ctx.fillStyle = '#6fe3c4';
     for (const herb of data.herbs) {
       if (!herb.object.visible) continue;
+      if (!this.isExplored(herb.position.x, herb.position.z)) continue;
       this.dot(ctx, herb.position.x, herb.position.z, data, cx, cy, scale, 2.4);
     }
 
     // NPCs.
     ctx.fillStyle = '#e8c479';
     for (const npc of data.npcs) {
+      if (!this.isExplored(npc.position.x, npc.position.z)) continue;
       this.dot(ctx, npc.position.x, npc.position.z, data, cx, cy, scale, 3);
     }
 
     // Enemies, bosses larger.
     for (const enemy of data.enemies) {
       if (enemy.isDead) continue;
+      if (!this.isExplored(enemy.position.x, enemy.position.z)) continue;
       ctx.fillStyle = enemy.boss ? '#ff8a3a' : '#e0574f';
       this.dot(ctx, enemy.position.x, enemy.position.z, data, cx, cy, scale, enemy.boss ? 4.5 : 3);
     }
 
     ctx.restore();
+
+    this.drawFog(data, cx, cy, scale);
 
     // Player arrow at the centre, pointing where they face.
     ctx.save();

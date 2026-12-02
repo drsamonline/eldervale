@@ -39,6 +39,7 @@ export class HUD {
   private readonly trackerList = el('quest-tracker-list');
   private readonly stats = el('stats');
   private readonly vignette = el('vignette');
+  private readonly skillPip = el('skill-pip');
 
   private vignetteTimer = 0;
   private lastHotbarKey = '';
@@ -50,6 +51,9 @@ export class HUD {
       this.flashDamage();
     });
     bus.on('toast', (p) => this.toast(p.text, p.kind));
+    bus.on('skills:changed', (p) => {
+      this.skillPip.classList.toggle('hidden', p.points <= 0);
+    });
     bus.on('inventory:changed', (p) => this.setHotbar(p.slots, p.equipped));
   }
 

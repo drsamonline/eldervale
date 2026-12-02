@@ -33,16 +33,16 @@ A vertical slice of an action RPG: one village, one dungeon, a forest, a river, 
 | | |
 | --- | --- |
 | **World** | 320 m heightfield · 8 cottages, well, fences, 6 lanterns · walled dungeon with lever door · **stone bridge over an unswimmable river** · **far-bank village** with four houses, a well and a ferryman · ~460 instanced trees in 3 LOD tiers · 6-minute day/night cycle · rain, wet surfaces, lightning and thunder |
-| **Progression** | XP and levels · **one skill point per level** across three branches (Blade / Guard / Wanderer, 9 nodes) · levels gate nothing else, the tree does |
+| **Progression** | XP and levels · **one skill point per level** across three branches (Blade / Guard / Wanderer, 9 nodes) · **free respec** · levels gate nothing else, the tree does |
 | **Combat** | 2-hit light combo + heavy · **block** cuts a frontal blow to 20 % for stamina · **parry** (0.25 s) negates and staggers · **dodge roll** with 0.35 s i-frames · guard break at zero stamina · 120 ms wind-up · 60 ms hit-stop · pooled damage numbers |
-| **Enemies** | Goblin FSM: patrol → alert (10 m) → chase → attack → stagger → dead · vale hounds (fast, fragile) · **goblin archers** that kite and lead their shots · **the Warden**: 340 HP, sleeps in its arena, wakes when you enter, unlocks sweep and slam attacks across three phases |
+| **Enemies** | Goblin FSM: patrol → alert (10 m) → chase → attack → stagger → dead · vale hounds (fast, fragile) · **goblin archers** that kite, lead their shots and fire three-arrow volleys · **the Warden**: 340 HP, sleeps in its arena, wakes when you enter, unlocks sweep and slam attacks across three phases |
 | **Photo mode** | `P` hides the HUD, freezes the player and leaves mouse-look and zoom on the orbit camera |
 | **Quests** | 6 data-driven quests (kill / collect / talk) · **prerequisite chains** (`requires`) · objectives advance on the event bus · rewards auto-granted |
 | **NPCs** | 4 villagers · idle look-around · floating `!` / `?` markers · typewriter dialogue with branching choices |
 | **Inventory** | 20 slots · stacking · **three equipment slots** (weapon / armour / trinket) that change max HP, damage, damage reduction and stamina regen · potions · **crafting** (5 recipes) · enemies drop loot |
 | **Saves** | **3 manual slots** with a picker (level, HP, quests, timestamp, delete) · versioned v3 JSON · quest objective progress persisted · autosave 60 s + on completion · v1 → v2 → v3 migration · corrupt save recovers instead of throwing |
 | **Input** | Rebindable action map · pointer-lock mouse look · gamepad · touch stick + buttons |
-| **HUD** | HP / stamina / XP bars · hotbar · quest tracker · **north-up minimap** (buildings, NPCs, enemies, herbs) · **scrolling compass** · toasts · damage vignette |
+| **HUD** | HP / stamina / XP bars · **skill-point pip** · hotbar · quest tracker · **fog-of-war minimap** (only what you have walked near) · **scrolling compass** · toasts · damage vignette |
 | **Install** | PWA manifest + service worker — installs to the home screen and runs offline after the first load |
 | **Audio** | Howler with synthesised SFX · footsteps pitched by surface (grass / stone) |
 

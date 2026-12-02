@@ -146,6 +146,19 @@ export class SkillSystem {
     this.bus.emit('skills:changed', { points: this.points });
   }
 
+  /** Refunds every spent point. Free in this build — there is no gold yet. */
+  respec(): number {
+    const refunded = this.unlocked.size;
+    this.points += refunded;
+    this.unlocked.clear();
+    this.bus.emit('skills:changed', { points: this.points });
+    return refunded;
+  }
+
+  get spent(): number {
+    return this.unlocked.size;
+  }
+
   reset(): void {
     this.unlocked.clear();
     this.points = 1;
