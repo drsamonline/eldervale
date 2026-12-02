@@ -15,7 +15,9 @@ export type SfxName =
   | 'talk'
   | 'step_grass'
   | 'step_stone'
-  | 'step_wood';
+  | 'step_wood'
+  | 'block'
+  | 'parry';
 
 /**
  * Howler-driven audio.
@@ -143,6 +145,8 @@ export class AudioManager {
       step_grass: { duration: 0.1, from: 420, to: 180, wave: 'noise', decay: 22, gain: 0.1 },
       step_stone: { duration: 0.08, from: 900, to: 380, wave: 'noise', decay: 26, gain: 0.13, transient: 0.25 },
       step_wood: { duration: 0.09, from: 260, to: 150, wave: 'square', decay: 24, gain: 0.09 },
+      block: { duration: 0.18, from: 820, to: 380, wave: 'square', decay: 14, gain: 0.28, transient: 0.35 },
+      parry: { duration: 0.32, from: 1200, to: 1900, wave: 'sine', decay: 6, gain: 0.34 },
     };
 
     for (const [name, recipe] of Object.entries(recipes) as Array<[SfxName, ToneOptions]>) {

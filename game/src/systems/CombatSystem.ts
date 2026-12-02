@@ -119,8 +119,12 @@ export class CombatSystem {
         const dz = projectile.mesh.position.z - player.position.z;
         const dy = projectile.mesh.position.y - (player.position.y + 1.0);
         if (dx * dx + dz * dz < 0.55 * 0.55 && Math.abs(dy) < 1.1) {
-          const landed = player.takeDamage(projectile.damage, projectile.mesh.position.x, projectile.mesh.position.z);
-          if (landed) this.audio.play('hurt');
+          const result = player.takeDamage(
+            projectile.damage,
+            projectile.mesh.position.x,
+            projectile.mesh.position.z,
+          );
+          if (result === 'blocked') this.audio.play('block');
           projectile.active = false;
           projectile.mesh.visible = false;
           continue;

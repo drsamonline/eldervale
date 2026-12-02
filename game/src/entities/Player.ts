@@ -8,7 +8,24 @@ import type { WorldBuilder } from '../world/WorldBuilder';
 import type { CombatSystem } from '../systems/CombatSystem';
 import type { AudioManager } from '../audio/AudioManager';
 
-export type PlayerState = 'idle' | 'walk' | 'run' | 'jump' | 'attack1' | 'attack2' | 'hit' | 'death';
+export type PlayerState =
+  | 'idle'
+  | 'walk'
+  | 'run'
+  | 'jump'
+  | 'attack1'
+  | 'attack2'
+  | 'hit'
+  | 'death'
+  | 'block';
+
+/** What a single incoming hit did to the player. */
+export type HitResult = 'ignored' | 'blocked' | 'parried' | 'hit' | 'dead';
+
+/** Anything that can be knocked off balance by a parry. */
+export interface Staggerable {
+  stagger(seconds: number): void;
+}
 
 export interface PlayerDeps {
   input: InputManager;
@@ -65,6 +82,8 @@ export class Player extends Entity {
 
   state: PlayerState = 'idle';
   grounded = false;
+  blocking = false;
+  private blockStartedAt = 0;
   camYaw = 0;
   camPitch = 0.22;
   camDistance = 6;
@@ -219,6 +238,7 @@ export class Player extends Entity {
 
   private locomotionState(): PlayerState {
     const speed = Math.hypot(this.velocity.x, this.velocity.z);
+    if (this.blocking && this.grounded) return 'block';
     if (!this.grounded) return 'jump';
     if (speed > RUN_SPEED * 0.72) return 'run';
     if (speed > 0.35) return 'walk';
@@ -239,30 +259,70 @@ export class Player extends Entity {
     this.staminaCooldown = 1;
   }
 
-  takeDamage(amount: number, fromX: number, fromZ: number): boolean {
+  /**
+   * One incoming hit. Blocking a frontal blow cuts damage to 20 % and spends
+   * stamina; a parry (within 0.25 s of raising guard) negates it and staggers the
+   * attacker; running out of stamina mid-block breaks the guard.
+   */
+  takeDamage(amount: number, fromX: number, fromZ: number, attacker?: Staggerable): HitResult {
     const now = performance.now() / 1000;
-    if (now < this.invulnerableUntil || this.state === 'death') return false;
-    this.invulnerableUntil = now + 0.4;
+    if (now < this.invulnerableUntil || this.state === 'death') return 'ignored';
 
+    const dx = fromX - this.position.x;
+    const dz = fromZ - this.position.z;
+    const len = Math.hypot(dx, dz) || 1;
+    const facingX = Math.sin(this.root.rotation.y);
+    const facingZ = Math.cos(this.root.rotation.y);
+    const frontal = (dx * facingX + dz * facingZ) / len > 0.1;
+
+    if (this.blocking && frontal) {
+      if (now - this.blockStartedAt <= 0.25) {
+        this.invulnerableUntil = now + 0.3;
+        attacker?.stagger(0.9);
+        this.deps.audio.play('parry');
+        this.deps.bus.emit('toast', { text: 'Parried', kind: 'good' });
+        return 'parried';
+      }
+
+      const cost = amount * 1.6;
+      if (this.stamina >= cost) {
+        this.stamina -= cost;
+        this.staminaCooldown = 1.2;
+        const absorbed = Math.max(1, Math.round(amount * 0.2));
+        this.hp = Math.max(0, this.hp - absorbed);
+        this.invulnerableUntil = now + 0.25;
+        this.deps.bus.emit('player:damaged', { amount: absorbed, hp: this.hp, maxHp: this.maxHp });
+        this.deps.audio.play('block');
+        if (this.hp <= 0) {
+          this.die();
+          return 'dead';
+        }
+        return 'blocked';
+      }
+
+      // Guard break: no stamina left, the full blow lands.
+      this.stamina = 0;
+      this.blocking = false;
+      this.deps.bus.emit('toast', { text: 'Guard broken', kind: 'bad' });
+    }
+
+    this.invulnerableUntil = now + 0.4;
     this.hp = Math.max(0, this.hp - amount);
     this.deps.bus.emit('player:damaged', { amount, hp: this.hp, maxHp: this.maxHp });
     this.deps.audio.play('hurt');
 
     if (this.hp <= 0) {
       this.die();
-      return true;
+      return 'dead';
     }
 
     this.setState('hit', 0.08);
     this.stateTimer = 0.36;
 
     // Knockback away from the attacker.
-    const dx = this.position.x - fromX;
-    const dz = this.position.z - fromZ;
-    const len = Math.hypot(dx, dz) || 1;
     this.velocity.x += (dx / len) * 4;
     this.velocity.z += (dz / len) * 4;
-    return true;
+    return 'hit';
   }
 
   heal(amount: number): void {
@@ -374,8 +434,15 @@ export class Player extends Entity {
       wishZ /= wishLen;
     }
 
-    const wantsSprint = input.isDown('sprint') && wishLen > 0.1 && this.stamina > 4;
-    const targetSpeed = stunned ? 0 : wantsSprint ? RUN_SPEED : WALK_SPEED * (attacking ? 0.25 : 1);
+    // Guard up while the button is held: slow shuffle, no sprint, no attacks.
+    const wasBlocking = this.blocking;
+    this.blocking =
+      input.isDown('block') && this.grounded && !attacking && !stunned && this.state !== 'death' && this.stamina > 1;
+    if (this.blocking && !wasBlocking) this.blockStartedAt = performance.now() / 1000;
+
+    const wantsSprint = !this.blocking && input.isDown('sprint') && wishLen > 0.1 && this.stamina > 4;
+    const speedScale = attacking ? 0.25 : this.blocking ? 0.35 : 1;
+    const targetSpeed = stunned ? 0 : wantsSprint ? RUN_SPEED : WALK_SPEED * speedScale;
 
     if (wantsSprint) this.spendStamina(13 * dt);
 
@@ -433,7 +500,7 @@ export class Player extends Entity {
 
     if (this.state !== 'hit' && this.state !== 'attack1' && this.state !== 'attack2') {
       const next = this.locomotionState();
-      if (next !== this.state) this.setState(next, 0.15);
+      if (next !== this.state) this.setState(next, this.blocking ? 0.1 : 0.15);
     }
 
     this.root.position.copy(this.position);
@@ -501,6 +568,7 @@ export class Player extends Entity {
     const input = this.deps.input;
     if (this.state === 'hit') return;
     if (this.state === 'attack1' || this.state === 'attack2') return;
+    if (this.blocking) return;
 
     if (input.wasPressed('attack') && this.stamina >= 8) this.beginAttack('attack1');
     else if (input.wasPressed('heavy') && this.stamina >= 14) this.beginAttack('attack2');

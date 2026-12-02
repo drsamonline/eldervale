@@ -21,7 +21,7 @@ export interface EnemyDeps {
   terrain: Terrain;
   world: WorldBuilder;
   bus: EventBus;
-  onHitPlayer: (damage: number, fromX: number, fromZ: number) => void;
+  onHitPlayer: (damage: number, fromX: number, fromZ: number, attacker: Enemy) => void;
   spawnProjectile: (origin: THREE.Vector3, direction: THREE.Vector3, damage: number, speed: number) => void;
 }
 
@@ -364,7 +364,7 @@ export class Enemy extends Entity {
               this.deps.spawnProjectile(origin, aim.sub(origin), this.stats.damage, speed);
             }
           } else if (dist < this.variantRange + 0.8 && this.playerAlive) {
-            this.deps.onHitPlayer(this.variantDamage, this.position.x, this.position.z);
+            this.deps.onHitPlayer(this.variantDamage, this.position.x, this.position.z, this);
           }
         }
         if (this.attackTimer > this.variantWindup + 0.45) {
@@ -457,6 +457,15 @@ export class Enemy extends Entity {
     let delta = ((targetYaw - this.root.rotation.y + Math.PI) % (Math.PI * 2)) - Math.PI;
     if (delta < -Math.PI) delta += Math.PI * 2;
     this.root.rotation.y += delta * Math.min(1, rate * dt);
+  }
+
+  /** Knocked off balance from outside (a parry, a shockwave). */
+  stagger(seconds: number): void {
+    if (this.state === 'dead') return;
+    this.state = 'stagger';
+    this.stateTimer = Math.max(this.stateTimer, seconds);
+    this.velocity.multiplyScalar(0.3);
+    this.play('hit', 0.08);
   }
 
   get isDead(): boolean {

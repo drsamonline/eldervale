@@ -20,6 +20,7 @@ import { InventoryUI } from './ui/Inventory';
 import { QuestLogUI } from './ui/QuestLog';
 import { MainMenu, type GameSettings } from './ui/MainMenu';
 import { LoadingScreen } from './ui/LoadingScreen';
+import { Minimap } from './ui/Minimap';
 
 import itemsJson from './data/items.json';
 import questsJson from './data/quests.json';
@@ -89,6 +90,8 @@ class Game {
   private questLogUI!: QuestLogUI;
   private menu!: MainMenu;
   private loading!: LoadingScreen;
+  private minimap!: Minimap;
+  private minimapTick = 0;
 
   private player: Player | null = null;
   private enemies: Enemy[] = [];
@@ -103,6 +106,11 @@ class Game {
   private fpsAccum = 0;
   private fps = 0;
   private statsVisible = false;
+  /** Auto quality steps the preset down/up from measured frame time. */
+  private autoQuality = readQualityOverride() === null;
+  private frameTimeAvg = 16.7;
+  private qualityCooldown = 0;
+  private sessionTime = 0;
   private currentTarget: InteractTarget = null;
   private activeSlot = 1;
   private killedEnemyIds = new Set<string>();
@@ -207,6 +215,10 @@ class Game {
     );
 
     this.hud = new HUD(this.bus);
+    this.minimap = new Minimap(
+      document.getElementById('minimap') as HTMLCanvasElement,
+      document.getElementById('compass') as HTMLCanvasElement,
+    );
     this.dialogueUI = new Dialogue(dialogueJson as unknown as DialogueData, this.bus, this.audio);
     this.inventoryUI = new InventoryUI(this.inventory, this.bus, this.audio, (itemId) => {
       this.player?.setEquipped(itemId);
@@ -219,7 +231,11 @@ class Game {
       audio: this.audio,
       onNewGame: (slot) => void this.startGame(null, slot),
       onContinue: (slot) => void this.loadSlot(slot),
-      onSettingsChanged: (settings) => this.applySettings(settings),
+      onSettingsChanged: (settings) => {
+        // A deliberate pick wins over the automatic stepping.
+        if (settings.quality !== this.settings.quality) this.autoQuality = false;
+        this.applySettings(settings);
+      },
       onBindingsChanged: () => this.save(),
     });
     this.menu.setPauseHandlers({
@@ -431,11 +447,14 @@ class Game {
           terrain: this.terrain,
           world: this.world,
           bus: this.bus,
-          onHitPlayer: (damage, fromX, fromZ) => {
+          onHitPlayer: (damage, fromX, fromZ, attacker) => {
             if (!this.player) return;
-            if (this.player.takeDamage(damage, fromX, fromZ)) {
+            const result = this.player.takeDamage(damage, fromX, fromZ, attacker);
+            if (result === 'hit' || result === 'dead') {
               this.combat.damagePlayer();
               this.hud.flashDamage();
+            } else if (result === 'blocked') {
+              this.combat.damagePlayer();
             }
           },
           spawnProjectile: (origin, direction, damage, speed) => {
@@ -531,6 +550,7 @@ class Game {
     const perfStart = this.perfEnabled ? performance.now() : 0;
     const rawDt = Math.min(0.1, Math.max(0, (now - this.lastTime) / 1000));
     this.lastTime = now;
+    this.trackFrameTime(rawDt);
     this.fpsAccum += rawDt;
     this.frameCount++;
     if (this.fpsAccum >= 0.5) {
@@ -594,6 +614,34 @@ class Game {
       }
     }
   };
+
+  /**
+   * Rolling frame-time average drives the quality preset. Thresholds are wide
+   * (42 fps down, 100 fps up) with a cooldown so it cannot oscillate.
+   */
+  private trackFrameTime(rawDt: number): void {
+    if (this.state !== 'playing') return;
+    this.sessionTime += rawDt;
+    // Ignore the first frames: shader compilation dominates them.
+    if (this.sessionTime < 3) return;
+    this.frameTimeAvg = this.frameTimeAvg * 0.92 + rawDt * 1000 * 0.08;
+    this.qualityCooldown -= rawDt;
+    if (!this.autoQuality || this.qualityCooldown > 0) return;
+
+    const order: Quality[] = ['low', 'medium', 'high'];
+    const index = order.indexOf(this.settings.quality);
+    if (this.frameTimeAvg > 24 && index > 0) {
+      this.stepQuality(order[index - 1]!, 'lowered');
+    } else if (this.frameTimeAvg < 10 && index < order.length - 1) {
+      this.stepQuality(order[index + 1]!, 'raised');
+    }
+  }
+
+  private stepQuality(next: Quality, verb: string): void {
+    this.qualityCooldown = 12;
+    this.applySettings({ ...this.settings, quality: next });
+    this.hud.toast(`Quality ${verb} to ${next} (auto)`, 'info');
+  }
 
   private handleGlobalKeys(): void {
     const input = this.input;
@@ -662,6 +710,7 @@ class Game {
 
     this.updateInteraction();
     this.updateHud(dt);
+    this.updateMinimap(dt);
 
     this.autosaveTimer += dt;
     if (this.autosaveTimer >= AUTOSAVE_INTERVAL) {
@@ -793,6 +842,25 @@ class Game {
     );
     this.hud.update(dt);
     this.dialogueUI.update(dt);
+  }
+
+  /** Redraw the map at ~10 Hz; it walks the collider list, so not per frame. */
+  private updateMinimap(dt: number): void {
+    const player = this.player;
+    if (!player) return;
+    this.minimapTick += dt;
+    if (this.minimapTick < 0.1) return;
+    this.minimapTick = 0;
+    this.minimap.render({
+      playerX: player.position.x,
+      playerZ: player.position.z,
+      playerYaw: player.root.rotation.y,
+      camYaw: player.camYaw,
+      enemies: this.enemies,
+      npcs: this.npcs,
+      herbs: this.world.herbs,
+      colliders: this.world.colliders,
+    });
   }
 
   private renderScene(alpha: number, dt: number): void {

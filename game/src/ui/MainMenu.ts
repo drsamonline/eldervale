@@ -32,6 +32,7 @@ const REBINDABLE: Array<{ action: ActionName; label: string }> = [
   { action: 'jump', label: 'Jump' },
   { action: 'attack', label: 'Light attack' },
   { action: 'heavy', label: 'Heavy attack' },
+  { action: 'block', label: 'Block / parry' },
   { action: 'interact', label: 'Interact' },
   { action: 'inventory', label: 'Inventory' },
   { action: 'questlog', label: 'Quest log' },

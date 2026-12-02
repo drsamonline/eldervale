@@ -15,7 +15,7 @@ Sword, sprint, quest, save — Three.js r160 + TypeScript + Vite, and every tree
 [![three.js](https://img.shields.io/badge/three.js-r160-000000?style=flat-square&logo=three.js&logoColor=white)](https://threejs.org)
 [![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178c6?style=flat-square&logo=typescript&logoColor=white)](tsconfig.json)
 [![External assets](https://img.shields.io/badge/external_assets-0-2dd4bf?style=flat-square)](assets/CREDITS.md)
-[![Bundle](https://img.shields.io/badge/bundle-281_KB_gz-2dd4bf?style=flat-square)](#budgets)
+[![Bundle](https://img.shields.io/badge/bundle-284_KB_gz-2dd4bf?style=flat-square)](#budgets)
 [![Draw calls](https://img.shields.io/badge/draw_calls-~60%20%2F%20150-2dd4bf?style=flat-square)](#budgets)
 [![Roadmap](https://img.shields.io/badge/roadmap-6_phases-e8c479?style=flat-square)](ROADMAP.md)
 [![Enhancements](https://img.shields.io/badge/backlog-84_items-e8c479?style=flat-square)](ENHANCEMENTS.md)
@@ -33,13 +33,14 @@ A vertical slice of an action RPG: one village, one dungeon, a forest, a river, 
 | | |
 | --- | --- |
 | **World** | 320 m heightfield · 8 cottages, well, fences, 6 lanterns · walled dungeon with lever door · ~460 instanced trees in 3 LOD tiers · 6-minute day/night cycle |
-| **Combat** | 2-hit light combo + heavy · 120 ms wind-up · cone hit query · 60 ms hit-stop · 0.4 s i-frames · knockback · pooled damage numbers |
+| **Combat** | 2-hit light combo + heavy · **block** cuts a frontal blow to 20 % for stamina · **parry** (0.25 s window) negates it and staggers the attacker · guard break at zero stamina · 120 ms wind-up · 60 ms hit-stop · 0.4 s i-frames · pooled damage numbers |
 | **Enemies** | Goblin FSM: patrol → alert (10 m) → chase → attack → stagger → dead · vale hounds (fast, fragile) · **goblin archers** that kite and lead their shots · **the Warden**: 340 HP, sleeps in its arena, wakes when you enter, unlocks sweep and slam attacks across three phases |
 | **Quests** | 4 data-driven quests (kill / collect / talk) · objectives advance on the event bus · rewards auto-granted on completion |
 | **NPCs** | 4 villagers · idle look-around · floating `!` / `?` markers · typewriter dialogue with branching choices |
 | **Inventory** | 20 slots · stacking · weapon equip swaps the mesh and damage · potions |
 | **Saves** | **3 manual slots** with a picker (level, HP, quests, timestamp, delete) · versioned v3 JSON · quest objective progress persisted · autosave 60 s + on completion · v1 → v2 → v3 migration · corrupt save recovers instead of throwing |
 | **Input** | Rebindable action map · pointer-lock mouse look · gamepad · touch stick + buttons |
+| **HUD** | HP / stamina / XP bars · hotbar · quest tracker · **north-up minimap** (buildings, NPCs, enemies, herbs) · **scrolling compass** · toasts · damage vignette |
 | **Install** | PWA manifest + service worker — installs to the home screen and runs offline after the first load |
 | **Audio** | Howler with synthesised SFX · footsteps pitched by surface (grass / stone) |
 
@@ -63,10 +64,11 @@ Node 20+. `npm run build` writes the game into `play/`, which is what GitHub Pag
 | --- | --- | --- | --- | --- |
 | Move | `W A S D` / arrows | | Light attack | Left mouse |
 | Sprint | `Shift` | | Heavy attack | Right mouse |
-| Jump | `Space` | | Interact / dialogue | `E` |
-| Inventory | `I` | | Quest log | `Tab` |
-| Pause / settings | `Esc` | | Manual save | `F5` |
-| Renderer stats | `F3` | | Camera zoom | Scroll |
+| Jump | `Space` | | **Block / parry** | Right mouse (hold) |
+| Inventory | `I` | | Interact / dialogue | `E` |
+| Pause / settings | `Esc` | | Quest log | `Tab` |
+| Renderer stats | `F3` | | Manual save | `F5` |
+| Camera zoom | Scroll | | | |
 
 Click the canvas to lock the pointer. URL flags: `?quality=low|medium|high`, `?perf=1`, `?debug=1`.
 
@@ -83,7 +85,7 @@ Click the canvas to lock the pointer. URL flags: `?quality=low|medium|high`, `?p
 | NPCs, dialogue, quests, inventory, XP | No quest chains / prerequisites |
 | HUD, menus, settings, rebinding, touch, PWA | Touch layout untested on hardware |
 | Save v3 with 3 slots, picker, delete, objective progress, migration | Cloud/export saves |
-| Budgets measured, CI with 27 unit tests | No E2E test in CI |
+| Budgets measured, CI with 27 unit tests, adaptive quality | No E2E test in CI |
 
 Full breakdown: **[ROADMAP.md](ROADMAP.md)** · Backlog of 84 items: **[ENHANCEMENTS.md](ENHANCEMENTS.md)** · Build order and gates: **[PLAN.md](PLAN.md)** · Module map: **[documentation/architecture.md](documentation/architecture.md)**
 
@@ -112,7 +114,7 @@ Gameplay runs on a fixed 1/60 s accumulator (max 5 steps per frame); rendering i
 
 | Budget | Target | Measured |
 | --- | --- | --- |
-| Bundle (gzipped) | < 25 MB | **281 KB** |
+| Bundle (gzipped) | < 25 MB | **284 KB** |
 | Draw calls | ≤ 150 | **~60** |
 | Visible triangles | ≤ 300k | **~62k** |
 | Terrain | ≤ 65k tris | 32,768 |

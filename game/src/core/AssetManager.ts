@@ -478,13 +478,32 @@ function buildClips(): THREE.AnimationClip[] {
     { t: 0.36, pose: { chest: [0, 0, 0], head: [0, 0, 0] } },
   ]);
 
+  // Held guard: two identical keys so the clip can loop while block is held.
+  const guardPose: Pose = {
+    chest: [6, 0, 0],
+    head: [4, 0, 0],
+    upperArmR: [-74, 0, -18],
+    forearmR: [-104, 0, 0],
+    upperArmL: [-46, 0, 24],
+    forearmL: [-92, 0, 0],
+    thighL: [-8, 0, 0],
+    shinL: [12, 0, 0],
+    thighR: [6, 0, 0],
+    shinR: [8, 0, 0],
+  };
+  const block = makeClip('block', 1, [
+    { t: 0, pose: guardPose, hipsY: -0.03 },
+    { t: 0.5, pose: guardPose, hipsY: -0.05 },
+    { t: 1, pose: guardPose, hipsY: -0.03 },
+  ]);
+
   const death = makeClip('death', 1.2, [
     { t: 0, pose: {}, hipsY: 0 },
     { t: 0.28, pose: { chest: [22, 0, 0], head: [26, 0, 0], thighL: [-18, 0, 0], shinL: [40, 0, 0], thighR: [-18, 0, 0], shinR: [40, 0, 0], upperArmL: [-30, 0, 30], upperArmR: [-30, 0, -30] }, hipsY: -0.22 },
     { t: 1.2, pose: { hips: [-84, 0, 0], chest: [12, 0, 0], head: [18, 0, 0], thighL: [-30, 0, 0], shinL: [30, 0, 0], thighR: [-24, 0, 0], shinR: [24, 0, 0], upperArmL: [-40, 0, 42], upperArmR: [-40, 0, -42] }, hipsY: -0.74 },
   ]);
 
-  return [idle, walk, run, jump, attack1, attack2, hit, death];
+  return [idle, walk, run, jump, attack1, attack2, hit, death, block];
 }
 
 // ---------------------------------------------------------------------------

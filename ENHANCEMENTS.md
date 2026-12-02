@@ -6,7 +6,7 @@
 
 | ID | Enhancement | Impact | Effort |
 | --- | --- | --- | --- |
-| C-01 | Block / parry with a 0.25 s perfect-parry window that opens a riposte | High | M |
+| C-01 | ~~Block / parry with 0.25 s window~~ shipped; **remaining:** riposte follow-up | High | S |
 | C-02 | Dodge roll with i-frames, cancelling attacks after the active frames | High | M |
 | C-03 | Attack buffering: queue the next input during the last 30 % of a swing | High | S |
 | C-04 | Directional attacks — thrust, left slash, right slash chosen from stick input | Med | M |
@@ -79,7 +79,7 @@
 
 | ID | Enhancement | Impact | Effort |
 | --- | --- | --- | --- |
-| U-01 | Minimap with fog-of-war and a compass strip | High | M |
+| U-01 | ~~Minimap + compass strip~~ shipped; **remaining:** fog-of-war | High | S |
 | U-02 | Settings: FOV, brightness, subtitles, HUD scale | Med | S |
 | U-03 | Pause menu screenshot thumbnail on the Continue button | Low | S |
 | U-04 | ~~Multiple save slots + picker + delete~~ shipped | High | — |
@@ -111,7 +111,7 @@
 | P-04 | GPU instancing for herbs and pickups instead of per-object meshes | Med | S |
 | P-05 | Occlusion culling pass for the dungeon corridor | Med | L |
 | P-06 | Texture atlas for UI sprites and damage numbers | Low | S |
-| P-07 | Adaptive quality: measure frame time and step the preset down | High | M |
+| P-07 | ~~Adaptive quality by measured frame time~~ shipped | High | — |
 | P-08 | Object pool for projectiles and particles (blocks E-01) | High | M |
 | P-09 | Deterministic RNG seeded from the save for reproducible runs | Med | S |
 | P-10 | Dispose audit test that asserts scene graph size after N respawns | Med | S |

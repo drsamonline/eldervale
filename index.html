@@ -165,6 +165,7 @@
         <span class="pill"><b>~60</b> draw calls</span>
         <span class="pill"><b>3</b> save slots</span>
         <span class="pill"><b>27</b> tests</span>
+        <span class="pill"><b>minimap</b> + compass</span>
         <span class="pill"><b>60 Hz</b> fixed step</span>
         <span class="pill"><b>three.js</b> r160</span>
       </div>
@@ -181,8 +182,8 @@
         </div>
         <div class="card">
           <span class="ico">combat</span>
-          <h3>Two-hit combo + heavy</h3>
-          <p>120 ms wind-up, cone hit query, 60 ms hit-stop, 0.4 s i-frames, knockback and pooled floating damage numbers.</p>
+          <h3>Combo, block, parry</h3>
+          <p>Two-hit light combo plus a heavy. Hold right mouse to guard — 20 % damage for stamina — and time it inside 0.25 s to parry and stagger the attacker.</p>
         </div>
         <div class="card">
           <span class="ico">enemies</span>
@@ -235,7 +236,7 @@
           <tr><th>Budget</th><th>Target</th><th>Measured</th></tr>
         </thead>
         <tbody>
-          <tr><td>Bundle (gzipped)</td><td class="num">&lt; 25 MB</td><td class="num">281 KB</td></tr>
+          <tr><td>Bundle (gzipped)</td><td class="num">&lt; 25 MB</td><td class="num">284 KB</td></tr>
           <tr><td>Draw calls</td><td class="num">≤ 150</td><td class="num">~60</td></tr>
           <tr><td>Visible triangles</td><td class="num">≤ 300k</td><td class="num">~62k</td></tr>
           <tr><td>Terrain</td><td class="num">≤ 65k tris</td><td class="num">32,768 tris</td></tr>
@@ -259,12 +260,13 @@
         <div class="phase"><span class="n">08</span><span class="t">Combat depth<small>Archers + projectiles · Warden phases · 3 save slots</small></span><span class="tag done">Shipped</span></div>
         <div class="phase"><span class="n">09</span><span class="t">Boss &amp; polish<small>Shot leading · arena wake · sweep + slam variants · slot delete</small></span><span class="tag done">Shipped</span></div>
         <div class="phase"><span class="n">10</span><span class="t">Ship hardening<small>27 unit tests in CI · PWA install + offline · footsteps by surface</small></span><span class="tag done">Shipped</span></div>
+        <div class="phase"><span class="n">11</span><span class="t">Combat &amp; orientation<small>Block / parry / guard break · minimap + compass · adaptive quality</small></span><span class="tag done">Shipped</span></div>
       </div>
     </section>
 
     <footer>
       <div class="wrap">
-        <span>Ashes of Eldervale · v0.13.0 · PolyForm Noncommercial 1.0.0</span>
+        <span>Ashes of Eldervale · v0.14.0 · PolyForm Noncommercial 1.0.0</span>
         <span><a href="https://github.com/drsamonline/eldervale">GitHub</a> · <a href="https://drsamonline.github.io/">All projects</a></span>
       </div>
     </footer>

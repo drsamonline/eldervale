@@ -15,6 +15,7 @@ export type ActionName =
   | 'jump'
   | 'attack'
   | 'heavy'
+  | 'block'
   | 'interact'
   | 'inventory'
   | 'questlog'
@@ -32,7 +33,8 @@ export const DEFAULT_BINDINGS: Bindings = {
   sprint: ['ShiftLeft', 'ShiftRight'],
   jump: ['Space'],
   attack: ['Mouse0'],
-  heavy: ['Mouse2'],
+  heavy: ['KeyQ'],
+  block: ['Mouse2'],
   interact: ['KeyE'],
   inventory: ['KeyI'],
   questlog: ['Tab'],
@@ -47,6 +49,11 @@ const GAMEPAD_ACTIONS: Record<number, ActionName> = {
   1: 'heavy',
   3: 'interact',
   9: 'pause',
+};
+
+/** Held buttons (not edge-triggered): right trigger blocks. */
+const GAMEPAD_HELD: Record<number, ActionName> = {
+  7: 'block',
 };
 
 export class InputManager {
@@ -173,7 +180,7 @@ export class InputManager {
 
   private handleMouseDown(e: MouseEvent): void {
     const action: ActionName | null =
-      e.button === 0 ? 'attack' : e.button === 2 ? 'heavy' : e.button === 1 ? 'interact' : null;
+      e.button === 0 ? 'attack' : e.button === 2 ? 'block' : e.button === 1 ? 'interact' : null;
     if (!action) return;
     if (this.bindings[action].includes(`Mouse${e.button}`) || action === 'interact') {
       if (!this.down.has(action)) this.pressed.add(action);
@@ -183,7 +190,7 @@ export class InputManager {
 
   private handleMouseUp(e: MouseEvent): void {
     if (e.button === 0) this.down.delete('attack');
-    if (e.button === 2) this.down.delete('heavy');
+    if (e.button === 2) this.down.delete('block');
     if (e.button === 1) this.down.delete('interact');
   }
 
@@ -278,6 +285,9 @@ export class InputManager {
     pad.buttons.forEach((btn, index) => {
       const action = GAMEPAD_ACTIONS[index];
       if (action && btn.pressed) nowDown.add(action);
+      const held = GAMEPAD_HELD[index];
+      if (held && btn.pressed) this.down.add(held);
+      else if (held) this.down.delete(held);
     });
     for (const action of nowDown) {
       if (!this.gamepadDown.has(action)) this.pressed.add(action);
@@ -337,6 +347,7 @@ function prettyKey(code: string): string {
     Space: 'Space',
     ShiftLeft: 'Shift',
     ShiftRight: 'Shift',
+    KeyQ: 'Q',
     ControlLeft: 'Ctrl',
     Escape: 'Esc',
     ArrowUp: '↑',
