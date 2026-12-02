@@ -65,6 +65,7 @@ const DROPS: Record<string, Array<{ id: string; count: number }>> = {
   brute: [{ id: 'goblin_ear', count: 2 }, { id: 'health_potion', count: 1 }],
   bog: [{ id: 'bog_heart', count: 1 }, { id: 'health_potion', count: 3 }],
   cultist: [{ id: 'herb', count: 2 }, { id: 'health_potion', count: 1 }],
+  choir: [{ id: 'choir_bell', count: 1 }, { id: 'health_potion', count: 4 }],
   alpha: [{ id: 'herb', count: 2 }, { id: 'health_potion', count: 1 }],
 };
 
@@ -578,7 +579,9 @@ class Game {
                     ? 'bog'
                     : spawn.type === 'cultist'
                       ? 'cultist'
-                      : 'goblin';
+                      : spawn.type === 'choir'
+                        ? 'choir'
+                        : 'goblin';
       const asset = this.assets.createCharacter(characterId);
       const enemy = new Enemy(
         asset,

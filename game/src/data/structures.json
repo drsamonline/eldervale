@@ -1,0 +1,35 @@
+{
+  "_note": "Data-driven props. Each structure is a position plus a list of parts; the world builder merges the parts into one mesh and adds colliders for the ones marked solid.",
+  "structures": [
+    {
+      "id": "watchtower",
+      "x": -44,
+      "z": 104,
+      "parts": [
+        { "shape": "cyl", "size": [2.2, 2.8, 7.5, 8], "offset": [0, 3.75, 0], "colour": 8669507, "solid": true },
+        { "shape": "cyl", "size": [3.4, 3.4, 0.6, 8], "offset": [0, 7.9, 0], "colour": 7368557, "solid": false },
+        { "shape": "cone", "size": [3.9, 2.2, 8], "offset": [0, 9.3, 0], "colour": 6636102, "solid": false },
+        { "shape": "box", "size": [1.1, 2, 0.4], "offset": [0, 1, 2.2], "colour": 4205859, "solid": false }
+      ]
+    },
+    {
+      "id": "road_shrine",
+      "x": 18,
+      "z": 62,
+      "parts": [
+        { "shape": "box", "size": [1.8, 0.5, 1.8], "offset": [0, 0.25, 0], "colour": 9079160, "solid": false },
+        { "shape": "box", "size": [0.5, 1.6, 0.5], "offset": [0, 1.3, 0], "colour": 9079160, "solid": true },
+        { "shape": "box", "size": [1.2, 0.3, 0.3], "offset": [0, 2.1, 0], "colour": 12092763, "solid": false }
+      ]
+    },
+    {
+      "id": "north_cairn",
+      "x": 12,
+      "z": 128,
+      "parts": [
+        { "shape": "cone", "size": [1.6, 2.4, 6], "offset": [0, 1.2, 0], "colour": 7368816, "solid": true },
+        { "shape": "cone", "size": [0.9, 1.2, 6], "offset": [0, 2.9, 0], "colour": 8027256, "solid": false }
+      ]
+    }
+  ]
+}

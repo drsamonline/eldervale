@@ -13,6 +13,10 @@
               "next": "accepted"
             },
             {
+              "text": "The singing on the north ridge.",
+              "next": "choir"
+            },
+            {
               "text": "The shrine stone \u2014 is it still there?",
               "next": "vale"
             },
@@ -132,6 +136,40 @@
               "text": "It suits the village.",
               "action": "turnin",
               "quest": "q_vale"
+            }
+          ]
+        },
+        "choir": {
+          "text": "Three of them, robed, singing the cold down on us. The village wakes with frost on the inside of the glass. Stop it.",
+          "choices": [
+            {
+              "text": "I'll silence them.",
+              "action": "accept",
+              "quest": "q_choir",
+              "next": "choir_accepted"
+            },
+            {
+              "text": "Not yet.",
+              "action": "close"
+            }
+          ]
+        },
+        "choir_accepted": {
+          "text": "Fire, if you have it. Cold is all they know.",
+          "choices": [
+            {
+              "text": "Understood.",
+              "action": "close"
+            }
+          ]
+        },
+        "turnin_choir": {
+          "text": "Quiet. Do you hear that? Nothing. The glass was clear this morning for the first time in a month.",
+          "choices": [
+            {
+              "text": "It's done.",
+              "action": "turnin",
+              "quest": "q_choir"
             }
           ]
         }

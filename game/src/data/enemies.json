@@ -117,5 +117,21 @@
       "fire": 1.3,
       "frost": 0.4
     }
+  },
+  "choir": {
+    "name": "The Pale Choir",
+    "hp": 300,
+    "damage": 12,
+    "speed": 2.4,
+    "xp": 480,
+    "attackRange": 13,
+    "attackCooldown": 1.8,
+    "windup": 0.75,
+    "ranged": true,
+    "volley": 3,
+    "resist": {
+      "fire": 1.4,
+      "frost": 0.5
+    }
   }
 }

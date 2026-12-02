@@ -126,6 +126,18 @@
         "stamina": 0.2
       },
       "set": "drowned"
+    },
+    {
+      "id": "choir_bell",
+      "name": "Choir Bell",
+      "type": "trinket",
+      "stack": 1,
+      "icon": "CB",
+      "desc": "Bronze, cold, and still ringing. +6 damage and 15% faster stamina.",
+      "stats": {
+        "damage": 6,
+        "stamina": 0.15
+      }
     }
   ]
 }

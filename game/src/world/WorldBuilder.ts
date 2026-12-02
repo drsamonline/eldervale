@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import structuresJson from '../data/structures.json';
 import type { Terrain } from './Terrain';
 import type { DayNight, Lantern } from './DayNight';
 
@@ -38,7 +39,7 @@ export interface HerbSpawn {
 
 export interface EnemySpawn {
   id: string;
-  type: 'goblin' | 'hound' | 'warden' | 'archer' | 'brute' | 'alpha' | 'bog' | 'cultist';
+  type: 'goblin' | 'hound' | 'warden' | 'archer' | 'brute' | 'alpha' | 'bog' | 'cultist' | 'choir';
   position: THREE.Vector3;
   patrolRadius: number;
   boss?: boolean;
@@ -179,6 +180,7 @@ export class WorldBuilder {
   build(terrain: Terrain, dayNight: DayNight): void {
     this.buildVillage(terrain, dayNight);
     this.buildShrine(terrain);
+    this.buildStructures(terrain);
     this.buildDungeonUpper();
     this.buildBridge();
     this.buildNorthVillage(terrain);
@@ -600,6 +602,65 @@ export class WorldBuilder {
         minY: deckY,
         maxY: deckY + 1.1,
       });
+    }
+  }
+
+  /**
+   * Data-driven props from structures.json: a list of primitives per structure,
+   * merged into one mesh (one draw call) with a collider per solid part. This is
+   * the authoring path for new world geometry — no code changes needed.
+   */
+  private buildStructures(terrain: Terrain): void {
+    type Part = {
+      shape: 'box' | 'cyl' | 'cone';
+      size: number[];
+      offset: number[];
+      colour: number;
+      solid?: boolean;
+    };
+    type Structure = { id: string; x: number; z: number; parts: Part[] };
+    const file = structuresJson as unknown as { structures: Structure[] };
+
+    for (const structure of file.structures) {
+      const groundY = terrain.sampleHeight(structure.x, structure.z);
+      const geometries: THREE.BufferGeometry[] = [];
+
+      for (const part of structure.parts) {
+        const [a = 1, b = 1, c = 1, d = 8] = part.size;
+        let geometry: THREE.BufferGeometry;
+        if (part.shape === 'box') geometry = new THREE.BoxGeometry(a, b, c);
+        else if (part.shape === 'cyl') geometry = new THREE.CylinderGeometry(a, b, c, d);
+        else geometry = new THREE.ConeGeometry(a, b, c);
+
+        const [ox = 0, oy = 0, oz = 0] = part.offset;
+        geometry.translate(ox, oy, oz);
+        geometries.push(paint(geometry, part.colour));
+
+        if (!part.solid) continue;
+        // Solid parts get a box collider sized to the primitive's footprint.
+        const halfX = part.shape === 'box' ? a / 2 : a;
+        const halfZ = part.shape === 'box' ? c / 2 : a;
+        const height = part.shape === 'cone' ? b : b === 0 ? c : c;
+        this.colliders.push({
+          minX: structure.x + ox - halfX,
+          maxX: structure.x + ox + halfX,
+          minZ: structure.z + oz - halfZ,
+          maxZ: structure.z + oz + halfZ,
+          minY: groundY - 1,
+          maxY: groundY + oy + height,
+        });
+      }
+
+      const merged = mergeGeometries(geometries, false);
+      geometries.forEach((g) => g.dispose());
+      if (!merged) continue;
+      merged.translate(structure.x, groundY, structure.z);
+      const mesh = new THREE.Mesh(merged, PROP_MATERIAL);
+      mesh.name = structure.id;
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+      this.group.add(mesh);
+      this.cameraObstacles.push(mesh);
     }
   }
 
@@ -1103,6 +1164,16 @@ export class WorldBuilder {
         });
       }
     }
+
+    // Third boss: the Pale Choir, on the ridge north of the far-bank village.
+    this.enemySpawns.push({
+      id: 'boss_choir',
+      type: 'choir',
+      position: new THREE.Vector3(-26, 0, 132),
+      patrolRadius: 5,
+      boss: true,
+      arena: { x: -26, z: 132, r: 13 },
+    });
 
     // Second boss: Marrow, on the north bank past the far-bank village.
     this.enemySpawns.push({

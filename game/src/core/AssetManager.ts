@@ -30,7 +30,8 @@ export type CharacterId =
   | 'warden'
   | 'archer'
   | 'bog'
-  | 'cultist';
+  | 'cultist'
+  | 'choir';
 
 export interface CharacterAsset {
   root: THREE.Object3D;
@@ -115,6 +116,15 @@ const CULTIST_PALETTE: Palette = {
   accent: 0x8fd6ff,
   metal: 0x5a6b7d,
   dark: 0x1a2230,
+};
+
+/** Tall, robed, frost-white — the third boss. */
+const CHOIR_PALETTE: Palette = {
+  skin: 0xdfe7ee,
+  cloth: 0x2b3550,
+  accent: 0xbfe6ff,
+  metal: 0x7f93a8,
+  dark: 0x141b2a,
 };
 
 /** Waterlogged and bloated — the second boss. */
@@ -589,6 +599,10 @@ function buildProceduralCharacter(id: CharacterId): CharacterAsset {
     palette = CULTIST_PALETTE;
     bulk = 0.86;
     scale = 0.9;
+  } else if (id === 'choir') {
+    palette = CHOIR_PALETTE;
+    bulk = 1.05;
+    scale = 1.34;
   } else if (id === 'bog') {
     palette = BOG_PALETTE;
     bulk = 1.12;

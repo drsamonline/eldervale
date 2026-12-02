@@ -262,6 +262,35 @@
           }
         ]
       }
+    },
+    {
+      "id": "q_choir",
+      "title": "Silence the Choir",
+      "description": "Three of them stand on the north ridge and sing the cold down on the village. Elder Maro wants the singing stopped.",
+      "giver": "elder",
+      "requires": [
+        "q_bog"
+      ],
+      "objectives": [
+        {
+          "type": "kill",
+          "targetId": "choir",
+          "count": 1
+        }
+      ],
+      "rewards": {
+        "xp": 700,
+        "items": [
+          {
+            "id": "choir_bell",
+            "count": 1
+          },
+          {
+            "id": "health_potion",
+            "count": 4
+          }
+        ]
+      }
     }
   ]
 }
