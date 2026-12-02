@@ -29,7 +29,8 @@ export type CharacterId =
   | 'hound'
   | 'warden'
   | 'archer'
-  | 'bog';
+  | 'bog'
+  | 'cultist';
 
 export interface CharacterAsset {
   root: THREE.Object3D;
@@ -105,6 +106,15 @@ const ARCHER_PALETTE: Palette = {
   accent: 0xc9bfa0,
   metal: 0x6f6a5e,
   dark: 0x27231c,
+};
+
+/** Robed, pale, cold — the far bank's frost caster. */
+const CULTIST_PALETTE: Palette = {
+  skin: 0xb9c4cc,
+  cloth: 0x2f3a52,
+  accent: 0x8fd6ff,
+  metal: 0x5a6b7d,
+  dark: 0x1a2230,
 };
 
 /** Waterlogged and bloated — the second boss. */
@@ -547,6 +557,8 @@ const sharedRigMaterial = new THREE.MeshStandardMaterial({
   metalness: 0.05,
   flatShading: true,
 });
+// Every character shares this material; disposing one rig must not free it.
+sharedRigMaterial.userData.shared = true;
 
 function buildProceduralCharacter(id: CharacterId): CharacterAsset {
   let palette = HERO_PALETTE;
@@ -573,6 +585,10 @@ function buildProceduralCharacter(id: CharacterId): CharacterAsset {
     palette = WARDEN_PALETTE;
     bulk = 1.18;
     scale = 1.45;
+  } else if (id === 'cultist') {
+    palette = CULTIST_PALETTE;
+    bulk = 0.86;
+    scale = 0.9;
   } else if (id === 'bog') {
     palette = BOG_PALETTE;
     bulk = 1.12;

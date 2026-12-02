@@ -56,7 +56,8 @@ Six phases, built in order. A phase is only "done" when its exit criteria are ch
 | **v0.25.0** | Consequences | Arena portcullis · gear sets · branching quest pair |
 | **v0.26.0** | Readability | Attack telegraphs · hearth crafting · free photo camera |
 | **v0.27.0** | Payoff | Telegraph shapes per attack · arena chest · photo shutter |
-| **v0.28.0** (current) | Reach | World-changing quest chain · archer strafe · accessibility settings |
+| **v0.28.0** | Reach | World-changing quest chain · archer strafe · accessibility settings |
+| **v0.29.0** (current) | Assurance | Dispose audit + leak test · E2E smoke in CI · frost cultist |
 | **v1.0.0** | Ship | Real-GPU profiling pass, audio mix, mobile pass, E2E smoke in CI |
 | **v1.1.0** | Combat depth | Block/parry, dodge roll, equipment slots, boss arena trigger |
 | **v1.2.0** | World | Second village, fast travel, weather, fishing/mining |

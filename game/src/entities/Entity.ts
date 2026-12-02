@@ -47,16 +47,21 @@ export abstract class Entity {
  */
 export function disposeObject(root: THREE.Object3D): void {
   root.traverse((obj) => {
-    const mesh = obj as THREE.Mesh;
-    if (!mesh.isMesh) return;
-    mesh.geometry?.dispose();
-    const material = mesh.material as THREE.Material | THREE.Material[] | undefined;
+    // Meshes, sprites and points all hold GPU buffers; sprites carry a canvas
+    // texture per instance (health bars, quest markers) that leaks without this.
+    const renderable = obj as THREE.Mesh & { material?: THREE.Material | THREE.Material[] };
+    if (obj instanceof THREE.Mesh) obj.geometry?.dispose();
+
+    const material = renderable.material;
     if (!material) return;
-    if (Array.isArray(material)) {
-      for (const mat of material) if (!mat.userData.shared) mat.dispose();
-    } else if (!material.userData.shared) {
-      material.dispose();
-    }
+    const disposeOne = (mat: THREE.Material): void => {
+      if (mat.userData.shared) return;
+      const map = (mat as THREE.MeshStandardMaterial).map;
+      if (map) map.dispose();
+      mat.dispose();
+    };
+    if (Array.isArray(material)) material.forEach(disposeOne);
+    else disposeOne(material);
   });
 }
 

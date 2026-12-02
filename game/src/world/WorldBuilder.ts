@@ -38,7 +38,7 @@ export interface HerbSpawn {
 
 export interface EnemySpawn {
   id: string;
-  type: 'goblin' | 'hound' | 'warden' | 'archer' | 'brute' | 'alpha' | 'bog';
+  type: 'goblin' | 'hound' | 'warden' | 'archer' | 'brute' | 'alpha' | 'bog' | 'cultist';
   position: THREE.Vector3;
   patrolRadius: number;
   boss?: boolean;
@@ -1078,7 +1078,7 @@ export class WorldBuilder {
       z: number;
       radius: number;
       count: number;
-      type: 'goblin' | 'hound' | 'archer' | 'brute' | 'alpha';
+      type: 'goblin' | 'hound' | 'archer' | 'brute' | 'alpha' | 'cultist';
     }> = [
       { x: 44, z: 34, radius: 9, count: 2, type: 'goblin' },
       { x: -46, z: 30, radius: 10, count: 2, type: 'hound' },
@@ -1086,6 +1086,7 @@ export class WorldBuilder {
       { x: 52, z: -18, radius: 8, count: 2, type: 'archer' },
       { x: -30, z: 96, radius: 7, count: 1, type: 'brute' },
       { x: 34, z: 84, radius: 8, count: 1, type: 'alpha' },
+      { x: -22, z: 118, radius: 7, count: 2, type: 'cultist' },
     ];
     let id = 0;
     for (const zone of zones) {

@@ -94,7 +94,7 @@ Click the canvas to lock the pointer. URL flags: `?quality=low|medium|high`, `?p
 | NPCs, dialogue, quests, inventory, XP | No quest chains / prerequisites |
 | HUD, menus, settings, rebinding, touch, PWA | Touch verified in an emulated 390×844 viewport, not on hardware |
 | Save v3 with 3 slots, picker, delete, objective progress, migration | Cloud/export saves |
-| Budgets measured, CI with 50 unit tests, adaptive quality, frame-log harness | No E2E test in CI |
+| Budgets measured, 50 unit tests + a headless E2E smoke in CI, adaptive quality, frame-log harness | Real-device performance |
 
 Full breakdown: **[ROADMAP.md](ROADMAP.md)** · Backlog of 84 items: **[ENHANCEMENTS.md](ENHANCEMENTS.md)** · Build order and gates: **[PLAN.md](PLAN.md)** · Module map: **[documentation/architecture.md](documentation/architecture.md)**
 
