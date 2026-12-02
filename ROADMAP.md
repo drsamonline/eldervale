@@ -42,7 +42,8 @@ Six phases, built in order. A phase is only "done" when its exit criteria are ch
 | **v0.12.0** | Boss & polish | Shot leading · Warden arena trigger + sweep/slam variants · slot delete |
 | **v0.13.0** | Ship hardening | 27 unit tests in CI · PWA install + offline shell · footsteps by surface |
 | **v0.14.0** | Combat & orientation | Block / parry / guard break · minimap + compass · adaptive quality |
-| **v0.15.0** (current) | Verbs & world | Dodge roll · crafting + loot drops · rain with wet surfaces |
+| **v0.15.0** | Verbs & world | Dodge roll · crafting + loot drops · rain with wet surfaces |
+| **v0.15.1** (current) | Control fixes | Talking no longer pauses · dialogue keys + clicks · picker stacking |
 | **v1.0.0** | Ship | Real-GPU profiling pass, audio mix, mobile pass, E2E smoke in CI |
 | **v1.1.0** | Combat depth | Block/parry, dodge roll, equipment slots, boss arena trigger |
 | **v1.2.0** | World | Second village, fast travel, weather, fishing/mining |

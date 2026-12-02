@@ -22,7 +22,13 @@ export type ActionName =
   | 'questlog'
   | 'pause'
   | 'save'
-  | 'stats';
+  | 'stats'
+  | 'uiUp'
+  | 'uiDown'
+  | 'choice1'
+  | 'choice2'
+  | 'choice3'
+  | 'choice4';
 
 export type Bindings = Record<ActionName, string[]>;
 
@@ -37,12 +43,19 @@ export const DEFAULT_BINDINGS: Bindings = {
   heavy: ['KeyQ'],
   block: ['Mouse2'],
   dodge: ['ControlLeft', 'KeyC'],
-  interact: ['KeyE'],
+  interact: ['KeyE', 'Enter'],
   inventory: ['KeyI'],
   questlog: ['Tab'],
   pause: ['Escape'],
   save: ['F5'],
   stats: ['F3'],
+  // Menu / dialogue navigation. Not exposed in the rebind list.
+  uiUp: ['ArrowUp'],
+  uiDown: ['ArrowDown'],
+  choice1: ['Digit1'],
+  choice2: ['Digit2'],
+  choice3: ['Digit3'],
+  choice4: ['Digit4'],
 };
 
 const GAMEPAD_ACTIONS: Record<number, ActionName> = {
@@ -64,6 +77,8 @@ GAMEPAD_ACTIONS[4] = 'dodge';
 export class InputManager {
   readonly moveAxis = { x: 0, y: 0 };
   pointerLocked = false;
+  /** Set while a dialogue owns the screen: the player stops reading movement. */
+  frozen = false;
 
   private readonly canvas: HTMLCanvasElement;
   private bindings: Bindings;
@@ -258,8 +273,8 @@ export class InputManager {
       x /= len;
       y /= len;
     }
-    this.moveAxis.x = x;
-    this.moveAxis.y = y;
+    this.moveAxis.x = this.frozen ? 0 : x;
+    this.moveAxis.y = this.frozen ? 0 : y;
   }
 
   private padAxisX = 0;
@@ -362,6 +377,7 @@ function prettyKey(code: string): string {
     ArrowLeft: '←',
     ArrowRight: '→',
     Tab: 'Tab',
+    Enter: 'Enter',
   };
   return map[code] ?? code;
 }

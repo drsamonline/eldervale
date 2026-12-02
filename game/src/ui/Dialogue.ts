@@ -44,6 +44,7 @@ export class Dialogue {
   private npcId: string | null = null;
   private onChoice: ((index: number, choice: DialogueChoice) => void) | null = null;
   private blipTimer = 0;
+  private highlight = 0;
 
   constructor(
     private readonly data: DialogueData,
@@ -77,6 +78,7 @@ export class Dialogue {
   private setText(text: string): void {
     this.fullText = text;
     this.revealed = 0;
+    this.highlight = 0;
     this.typing = true;
     this.textEl.textContent = '';
     this.choicesEl.innerHTML = '';
@@ -110,11 +112,18 @@ export class Dialogue {
       this.hintEl.textContent = '[E] close';
       return;
     }
-    this.hintEl.textContent = 'Choose [1-4] or click';
+    this.hintEl.textContent = '↑↓ move · 1-4 or click · [E] select';
     choices.forEach((choice, index) => {
       const button = document.createElement('button');
       button.textContent = `${index + 1}. ${choice.text}`;
+      if (index === this.highlight) button.classList.add('selected');
       button.addEventListener('click', () => this.pick(index));
+      // Hover only moves the highlight — never rebuild the list, or the node the
+      // pointer is over disappears before mouseup and the click never fires.
+      button.addEventListener('mouseenter', () => {
+        this.highlight = index;
+        this.updateHighlight();
+      });
       this.choicesEl.appendChild(button);
     });
   }
@@ -132,8 +141,31 @@ export class Dialogue {
       this.close();
       return true;
     }
-    this.pick(0);
+    this.pick(this.highlight);
     return true;
+  }
+
+  /** Repaints the selection without touching the DOM structure. */
+  private updateHighlight(): void {
+    const buttons = this.choicesEl.querySelectorAll('button');
+    buttons.forEach((button, index) => {
+      button.classList.toggle('selected', index === this.highlight);
+    });
+  }
+
+  /** Arrow keys: completes the reveal first, then walks the choice list. */
+  moveHighlight(delta: number): void {
+    if (!this.isOpen) return;
+    if (this.typing) {
+      this.revealed = this.fullText.length;
+      this.finishTyping();
+      return;
+    }
+    const choices = this.node?.choices;
+    if (!choices || choices.length === 0) return;
+    this.highlight = (this.highlight + delta + choices.length) % choices.length;
+    this.updateHighlight();
+    this.audio.play('ui');
   }
 
   pickNumber(n: number): void {

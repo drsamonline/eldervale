@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { Engine, type Quality } from './core/Engine';
 import { EventBus } from './core/EventBus';
-import { InputManager } from './core/InputManager';
+import { InputManager, type ActionName } from './core/InputManager';
 import { AssetManager, type CharacterId } from './core/AssetManager';
 import { SaveSystem, DEFAULT_SETTINGS, type SaveDataV3 } from './core/SaveSystem';
 import { Terrain } from './world/Terrain';
@@ -129,6 +129,8 @@ class Game {
   private killedEnemyIds = new Set<string>();
   private collectedHerbIds = new Set<string>();
   private hadPointerLock = false;
+  /** Set when we drop pointer lock on purpose (dialogue, menus). */
+  private expectUnlock = false;
 
   private readonly menuFocus = new THREE.Vector3(0, 0, 0);
   private readonly perfEnabled = new URLSearchParams(window.location.search).has('perf');
@@ -308,11 +310,25 @@ class Game {
     document.addEventListener('pointerlockchange', () => {
       if (this.input.pointerLocked) {
         this.hadPointerLock = true;
-      } else if (this.state === 'playing' && this.hadPointerLock && !this.inventoryUI.isOpen) {
+        return;
+      }
+      // Losing the lock is only a pause when the player did it (Esc). Opening a
+      // dialogue or the inventory releases it deliberately.
+      if (this.expectUnlock) {
+        this.expectUnlock = false;
+        return;
+      }
+      if (this.state === 'playing' && this.hadPointerLock && !this.inventoryUI.isOpen) {
         this.hadPointerLock = false;
         this.setPaused(true);
       }
     });
+  }
+
+  /** Drops pointer lock without triggering the pause-on-unlock rule. */
+  private releasePointer(): void {
+    if (this.input.pointerLocked) this.expectUnlock = true;
+    this.input.exitPointerLock();
   }
 
   private applySettings(settings: GameSettings): void {
@@ -700,7 +716,7 @@ class Game {
     if (input.wasPressed('inventory')) {
       if (this.dialogueUI.isOpen) return;
       this.inventoryUI.toggle();
-      if (this.inventoryUI.isOpen) this.input.exitPointerLock();
+      if (this.inventoryUI.isOpen) this.releasePointer();
       else this.craftingUI.close();
       this.audio.play('ui');
     }
@@ -722,6 +738,8 @@ class Game {
     const player = this.player;
     if (!player) return;
 
+    // A dialogue owns the screen: no walking, no swinging while it is open.
+    this.input.frozen = this.dialogueUI.isOpen;
     player.update(dt);
 
     for (let i = this.enemies.length - 1; i >= 0; i--) {
@@ -769,7 +787,20 @@ class Game {
 
     if (this.dialogueUI.isOpen) {
       this.hud.setPrompt(null);
-      if (this.input.wasPressed('interact')) this.dialogueUI.advance();
+      if (this.input.wasPressed('interact')) {
+        this.dialogueUI.advance();
+      } else if (this.input.wasPressed('uiUp')) {
+        this.dialogueUI.moveHighlight(-1);
+      } else if (this.input.wasPressed('uiDown')) {
+        this.dialogueUI.moveHighlight(1);
+      } else {
+        for (let i = 1; i <= 4; i++) {
+          if (this.input.wasPressed(`choice${i}` as ActionName)) {
+            this.dialogueUI.pickNumber(i - 1);
+            break;
+          }
+        }
+      }
       return;
     }
 
@@ -855,7 +886,7 @@ class Game {
       startNode = 'done';
     }
 
-    this.input.exitPointerLock();
+    this.releasePointer();
     const opened = this.dialogueUI.open(npc.dialogueId, startNode, (_index, choice: DialogueChoice) => {
       if (choice.action === 'accept' && choice.quest) {
         this.quests.accept(choice.quest);
@@ -938,7 +969,7 @@ class Game {
       if (this.state !== 'playing') return;
       this.state = 'paused';
       this.menu.showPause();
-      this.input.exitPointerLock();
+      this.releasePointer();
       this.bus.emit('game:paused', { paused: true });
     } else {
       if (this.state !== 'paused') return;
@@ -961,7 +992,7 @@ class Game {
     this.dialogueUI.close();
     this.inventoryUI.close();
     this.questLogUI.close();
-    this.input.exitPointerLock();
+    this.releasePointer();
     this.clearEntities();
     this.menu.showMenu(SaveSystem.hasSave());
     this.setupMenuCamera();

@@ -67,6 +67,7 @@ Node 20+. `npm run build` writes the game into `play/`, which is what GitHub Pag
 | Jump | `Space` | | **Block / parry** | Right mouse (hold) |
 | **Dodge roll** | `Ctrl` / `C` | | Heavy attack | `Q` |
 | Inventory | `I` | | Quest log | `Tab` |
+| Dialogue: choose | `1`–`4` / click | | Dialogue: move | `↑` `↓` |
 | Pause / settings | `Esc` | | Manual save | `F5` |
 | Renderer stats | `F3` | | Camera zoom | Scroll |
 

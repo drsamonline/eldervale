@@ -518,7 +518,7 @@ export class Player extends Entity {
     }
 
     // Jump + gravity.
-    if (this.grounded && input.wasPressed('jump')) {
+    if (!input.frozen && this.grounded && input.wasPressed('jump')) {
       this.velocity.y = JUMP_VELOCITY;
       this.grounded = false;
       this.setState('jump', 0.1);
@@ -623,6 +623,7 @@ export class Player extends Entity {
 
   private handleActions(): void {
     const input = this.deps.input;
+    if (input.frozen) return;
     if (this.state === 'hit') return;
     if (this.state === 'attack1' || this.state === 'attack2') return;
     if (this.blocking) return;
