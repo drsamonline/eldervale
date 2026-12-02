@@ -178,7 +178,9 @@
 
       /* ---------- Modal panels ---------- */
       .modal {
-        position: absolute; inset: 0; z-index: 45;
+        /* Above #menu (50) and #loading (60): the slot picker and settings panel
+           are opened *from* the main menu, so they must win the stack. */
+        position: absolute; inset: 0; z-index: 70;
         display: flex; align-items: center; justify-content: center;
         background: rgba(3, 6, 9, 0.62); backdrop-filter: blur(3px);
       }
@@ -449,7 +451,7 @@
           </div>
           <div class="menu-foot">
             Click to capture the mouse &middot; Esc releases it<br />
-            <span id="menu-version">v1.0.0 &middot; build 2026-12-02</span>
+            <span id="menu-version">v0.15.0 &middot; build 2026-12-02</span>
           </div>
         </div>
       </div>
