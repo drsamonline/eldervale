@@ -58,6 +58,14 @@ const BASE = '/eldervale/play/';
 const server = http.createServer((req, res) => {
   const requested = decodeURIComponent((req.url ?? '/').split('?')[0]);
   const url = requested.startsWith(BASE) ? requested.slice(BASE.length - 1) : requested;
+  // Chrome (but not every chromium build) asks for /favicon.ico at the origin
+  // root, which is outside the game's base path. Serve the icon instead of a 404.
+  if (url === '/favicon.ico') {
+    const icon = path.join(PLAY, 'icon-192.png');
+    res.writeHead(200, { 'Content-Type': 'image/png' });
+    fs.createReadStream(icon).pipe(res);
+    return;
+  }
   let file = path.join(PLAY, url);
   if (fs.existsSync(file) && fs.statSync(file).isDirectory()) file = path.join(file, 'index.html');
   if (!fs.existsSync(file)) {
@@ -105,10 +113,14 @@ try {
   await page.setViewport({ width: 480, height: 270 });
 
   const errors = [];
+  const badResponses = [];
   page.on('console', (m) => {
     if (m.type() === 'error') errors.push(m.text());
   });
   page.on('pageerror', (e) => errors.push(`pageerror: ${e.message}`));
+  page.on('response', (response) => {
+    if (response.status() >= 400) badResponses.push(`${response.status()} ${response.url()}`);
+  });
 
   await page.goto(`http://localhost:${PORT}${BASE}?quality=low&debug=1`, { waitUntil: 'domcontentloaded' });
   await page.waitForFunction(
@@ -170,19 +182,33 @@ try {
     };
   });
 
-  await page.reload({ waitUntil: 'domcontentloaded' });
-  await page.waitForFunction(
+  // A fresh page is the same test as a reload and much less likely to take the
+  // renderer down under software GL. localStorage is per-origin, so the save
+  // written above is still there.
+  const page2 = await browser.newPage();
+  page2.setDefaultTimeout(120_000);
+  await page2.setViewport({ width: 480, height: 270 });
+  page2.on('console', (m) => {
+    if (m.type() === 'error') errors.push(m.text());
+  });
+  page2.on('pageerror', (e) => errors.push(`pageerror: ${e.message}`));
+  page2.on('response', (response) => {
+    if (response.status() >= 400) badResponses.push(`${response.status()} ${response.url()}`);
+  });
+
+  await page2.goto(`http://localhost:${PORT}${BASE}?quality=low&debug=1`, { waitUntil: 'domcontentloaded' });
+  await page2.waitForFunction(
     () => document.getElementById('loading')?.classList.contains('hidden') === true,
     { timeout: 120_000, polling: 500 },
   );
-  await page.evaluate(() => document.getElementById('btn-continue').click());
-  await page.evaluate(() => document.querySelectorAll('#slots-list .slot-row button')[0].click());
-  await page.waitForFunction(
+  await page2.evaluate(() => document.getElementById('btn-continue').click());
+  await page2.evaluate(() => document.querySelectorAll('#slots-list .slot-row button')[0].click());
+  await page2.waitForFunction(
     () => window.__eldervale?.game?.state === 'playing',
     { timeout: 60_000, polling: 300 },
   );
 
-  const after = await page.evaluate(() => {
+  const after = await page2.evaluate(() => {
     const g = window.__eldervale.game;
     return {
       hp: g.player.hp,
@@ -199,12 +225,18 @@ try {
   if (!restored) fail('save survives a reload', `${JSON.stringify(before)} vs ${JSON.stringify(after)}`);
   else pass('save survives a reload', `hp ${after.hp}, ears ${after.ears}`);
 
+  if (badResponses.length > 0) fail('no failed requests', badResponses.slice(0, 4).join(' | '));
+  else pass('no failed requests');
+
   if (errors.length > 0) fail('console clean', errors.slice(0, 3).join(' | '));
   else pass('console clean');
 } catch (error) {
   fail('e2e run', error instanceof Error ? error.message : String(error));
 } finally {
-  await browser.close().catch(() => undefined);
+  // Teardown is best-effort and never awaited: a crashed target can make
+  // close() hang forever, and process.exit() below ends everything anyway.
+  browser.close().catch(() => undefined);
+  server.closeAllConnections?.();
   server.close();
 }
 
