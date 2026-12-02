@@ -119,6 +119,11 @@ class Game {
   private craftingUI!: CraftingUI;
   private skillsUI!: SkillsUI;
   private photoMode = false;
+  private readonly bossBar = el('boss-bar');
+  private readonly bossName = el('boss-name');
+  private readonly bossFill = el('boss-fill');
+  /** Recipes the player has held every ingredient for at least once. */
+  private readonly knownRecipes = new Set<string>();
   private questLogUI!: QuestLogUI;
   private menu!: MainMenu;
   private loading!: LoadingScreen;
@@ -286,6 +291,7 @@ class Game {
       (recipesJson as unknown as { recipes: Recipe[] }).recipes,
       this.bus,
       this.audio,
+      this.knownRecipes,
     );
     this.skillsUI = new SkillsUI(this.skills, this.audio, () => {
       this.player?.setSkillModifiers(this.skills.modifiers());
@@ -319,6 +325,7 @@ class Game {
     this.bus.on('inventory:changed', () => {
       this.player?.setBonuses(this.inventory.bonuses());
       this.player?.setWeaponType(this.weaponDamageType());
+      this.refreshKnownRecipes();
     });
 
     this.bus.on('enemy:killed', (p) => {
@@ -425,6 +432,7 @@ class Game {
       this.player.setEquipped('rusty_sword');
       this.skills.reset();
       this.minimap.resetFog();
+      this.knownRecipes.clear();
       this.dayNight.setTime(0.32);
     }
 
@@ -598,6 +606,7 @@ class Game {
       },
       quests: this.quests.toSave(),
       skills: this.skills.toSave(),
+      recipes: [...this.knownRecipes],
       world: {
         timeOfDay: this.dayNight.timeOfDay,
         enemiesKilled: [...this.killedEnemyIds],
@@ -633,6 +642,8 @@ class Game {
     );
     this.quests.fromSave(save.quests);
     this.skills.fromSave(save.skills ?? { points: 1, unlocked: [] });
+    this.knownRecipes.clear();
+    for (const id of save.recipes ?? []) this.knownRecipes.add(id);
 
     this.player.hp = Math.max(1, Math.min(this.player.maxHp, save.player.hp));
     this.player.stamina = Math.max(0, Math.min(this.player.maxStamina, save.player.stamina));
@@ -715,6 +726,7 @@ class Game {
       this.hud.setStatsText(
         `fps ${this.fps.toFixed(0)}\ndraw calls ${info.render.calls}\ntriangles ${info.render.triangles}\n` +
           `geometries ${info.memory.geometries}\ntextures ${info.memory.textures}\n` +
+          `render scale ${this.engine.currentRenderScale.toFixed(2)}\n` +
           `enemies ${this.enemies.length}`,
       );
     }
@@ -750,12 +762,28 @@ class Game {
     this.qualityCooldown -= rawDt;
     if (!this.autoQuality || this.qualityCooldown > 0) return;
 
-    const order: Quality[] = ['low', 'medium', 'high'];
-    const index = order.indexOf(this.settings.quality);
-    if (this.frameTimeAvg > 24 && index > 0) {
-      this.stepQuality(order[index - 1]!, 'lowered');
-    } else if (this.frameTimeAvg < 10 && index < order.length - 1) {
-      this.stepQuality(order[index + 1]!, 'raised');
+    // Ladder: resolution first (cheap, invisible), preset second (visible).
+    if (this.frameTimeAvg > 24) {
+      if (this.engine.currentRenderScale > 0.55) {
+        this.engine.setRenderScale(this.engine.currentRenderScale - 0.1);
+        this.qualityCooldown = 2.5;
+        return;
+      }
+      const order: Quality[] = ['low', 'medium', 'high'];
+      const index = order.indexOf(this.settings.quality);
+      if (index > 0) this.stepQuality(order[index - 1]!, 'lowered');
+      return;
+    }
+
+    if (this.frameTimeAvg < 10) {
+      if (this.engine.currentRenderScale < 1) {
+        this.engine.setRenderScale(this.engine.currentRenderScale + 0.05);
+        this.qualityCooldown = 4;
+        return;
+      }
+      const order: Quality[] = ['low', 'medium', 'high'];
+      const index = order.indexOf(this.settings.quality);
+      if (index < order.length - 1) this.stepQuality(order[index + 1]!, 'raised');
     }
   }
 
@@ -949,6 +977,7 @@ class Game {
 
     this.updateInteraction();
     this.updateHud(dt);
+    this.updateBossBar();
     this.updateMinimap(dt);
 
     this.autosaveTimer += dt;
@@ -1136,6 +1165,44 @@ class Game {
     );
     this.hud.update(dt);
     this.dialogueUI.update(dt);
+  }
+
+  /** Shows the nearest awake boss's health above the compass. */
+  private updateBossBar(): void {
+    const player = this.player;
+    if (!player) return;
+    let target: Enemy | null = null;
+    let best = 34;
+    for (const enemy of this.enemies) {
+      if (!enemy.boss || !enemy.awake || enemy.isDead) continue;
+      const d = enemy.position.distanceTo(player.position);
+      if (d < best) {
+        best = d;
+        target = enemy;
+      }
+    }
+
+    if (!target) {
+      this.bossBar.classList.add('hidden');
+      return;
+    }
+
+    this.bossBar.classList.remove('hidden');
+    const label = this.enemyDefs[target.type]?.name ?? target.type;
+    if (this.bossName.textContent !== label) this.bossName.textContent = label;
+    this.bossFill.style.width = `${Math.max(0, (target.hp / target.stats.hp) * 100)}%`;
+  }
+
+  /** A recipe is discovered once every ingredient has been in the bag together. */
+  private refreshKnownRecipes(): void {
+    const recipes = (recipesJson as unknown as { recipes: Recipe[] }).recipes;
+    for (const recipe of recipes) {
+      if (this.knownRecipes.has(recipe.id)) continue;
+      if (recipe.inputs.every((input) => this.inventory.countOf(input.id) > 0)) {
+        this.knownRecipes.add(recipe.id);
+        this.hud.toast(`Recipe learned: ${recipe.name}`, 'good');
+      }
+    }
   }
 
   /** Redraw the map at ~10 Hz; it walks the collider list, so not per frame. */

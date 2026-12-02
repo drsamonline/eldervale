@@ -67,7 +67,7 @@
 | ID | Enhancement | Impact | Effort |
 | --- | --- | --- | --- |
 | I-01 | ~~Equipment slots with stat aggregation~~ shipped; **remaining:** set bonuses | High | S |
-| I-02 | ~~Crafting: recipes + loot drops~~ shipped; **remaining:** recipe discovery/UI gating | High | S |
+| I-02 | ~~Crafting + loot + recipe discovery~~ shipped | High | — |
 | I-03 | Skill tree with three branches and respec | High | L |
 | I-04 | Item rarity tiers with coloured borders and roll variance | Med | S |
 | I-05 | Drag-and-drop slot rearrangement with a swap animation | Med | M |
@@ -111,7 +111,7 @@
 | P-04 | GPU instancing for herbs and pickups instead of per-object meshes | Med | S |
 | P-05 | Occlusion culling pass for the dungeon corridor | Med | L |
 | P-06 | Texture atlas for UI sprites and damage numbers | Low | S |
-| P-07 | ~~Adaptive quality by measured frame time~~ shipped | High | — |
+| P-07 | ~~Adaptive quality + dynamic render scale~~ shipped | High | — |
 | P-08 | Object pool for projectiles and particles (blocks E-01) | High | M |
 | P-09 | Deterministic RNG seeded from the save for reproducible runs | Med | S |
 | P-10 | Dispose audit test that asserts scene graph size after N respawns | Med | S |

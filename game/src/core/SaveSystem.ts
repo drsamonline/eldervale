@@ -56,6 +56,7 @@ export interface SaveDataV3 {
     completed: string[];
   };
   skills?: { points: number; unlocked: string[] };
+  recipes?: string[];
   world: {
     timeOfDay: number;
     enemiesKilled: string[];
@@ -426,6 +427,7 @@ export class SaveSystem {
         completed: asStringArray(quests.completed),
       },
       skills: asSkills(rec.skills),
+      recipes: asStringArray(rec.recipes),
       world: asWorld(rec.world),
       settings: asSettings(rec.settings),
     };

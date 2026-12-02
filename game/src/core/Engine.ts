@@ -49,6 +49,9 @@ export class Engine {
   readonly canvas: HTMLCanvasElement;
 
   quality: Quality = 'medium';
+  /** 1 = native, lower renders fewer pixels and upscales. */
+  private renderScale = 1;
+  private basePixelRatio = Math.min(window.devicePixelRatio || 1, 2);
   private readonly container: HTMLElement;
   private readonly vignettePass: ShaderPass;
   private readonly resizeObserver: ResizeObserver;
@@ -71,7 +74,9 @@ export class Engine {
     this.renderer.toneMappingExposure = 1.0;
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+    this.basePixelRatio = Math.min(window.devicePixelRatio || 1, 2);
+    // The composer does not exist yet — set the initial ratio directly.
+    this.renderer.setPixelRatio(Math.min(this.basePixelRatio, 1.5));
     // The composer renders several passes per frame; auto-reset would leave the
     // F3 overlay reporting only the last fullscreen pass. Reset manually instead.
     this.renderer.info.autoReset = false;
@@ -147,6 +152,14 @@ export class Engine {
     this.bloom.resolution.set(width, height);
   };
 
+  private applyPixelRatio(): void {
+    const cap = this.quality === 'low' ? 1 : this.quality === 'medium' ? 1.5 : 2;
+    const ratio = Math.max(0.5, Math.min(cap, this.basePixelRatio) * this.renderScale);
+    this.renderer.setPixelRatio(ratio);
+    if (this.composer) this.composer.setPixelRatio?.(ratio);
+    this.resize();
+  }
+
   setQuality(q: Quality): void {
     this.quality = q;
     const pr =
@@ -170,6 +183,21 @@ export class Engine {
         else if (mat) mat.needsUpdate = true;
       }
     });
+  }
+
+  /**
+   * Dynamic resolution. This is the cheapest lever on a weak GPU: dropping to
+   * 0.7 scale removes half the pixels before any preset change is needed.
+   */
+  setRenderScale(scale: number): void {
+    const clamped = Math.max(0.5, Math.min(1, scale));
+    if (Math.abs(clamped - this.renderScale) < 0.001) return;
+    this.renderScale = clamped;
+    this.applyPixelRatio();
+  }
+
+  get currentRenderScale(): number {
+    return this.renderScale;
   }
 
   render(): void {

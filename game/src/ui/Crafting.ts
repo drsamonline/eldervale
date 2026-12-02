@@ -19,6 +19,7 @@ export class CraftingUI {
     private readonly recipes: Recipe[],
     private readonly bus: EventBus,
     private readonly audio: AudioManager,
+    private readonly known: Set<string> = new Set(),
   ) {
     this.closeButton.addEventListener('click', () => this.close());
     this.bus.on('inventory:changed', () => {
@@ -50,8 +51,9 @@ export class CraftingUI {
       const row = document.createElement('div');
       row.className = 'recipe';
 
+      const discovered = this.known.has(recipe.id);
       const meta = document.createElement('div');
-      meta.className = 'meta';
+      meta.className = discovered ? 'meta' : 'meta locked';
       const inputs = recipe.inputs
         .map((input) => {
           const have = this.inventory.countOf(input.id);
@@ -61,15 +63,18 @@ export class CraftingUI {
         })
         .join(' + ');
       const outName = this.inventory.getDef(recipe.output.id)?.name ?? recipe.output.id;
-      meta.innerHTML =
-        `<b>${escapeHtml(recipe.name)}</b>` +
-        `<span class="flow">${inputs} → <span class="ok">${recipe.output.count}× ${escapeHtml(outName)}</span></span>` +
-        `<small>${escapeHtml(recipe.desc)}</small>`;
+      meta.innerHTML = discovered
+        ? `<b>${escapeHtml(recipe.name)}</b>` +
+          `<span class="flow">${inputs} → <span class="ok">${recipe.output.count}× ${escapeHtml(outName)}</span></span>` +
+          `<small>${escapeHtml(recipe.desc)}</small>`
+        : `<b>Undiscovered</b>` +
+          `<span class="flow">${inputs} → <span class="short">???</span></span>` +
+          `<small>Hold every ingredient at once to learn this recipe.</small>`;
 
       const button = document.createElement('button');
       button.className = 'small primary';
       button.textContent = 'Craft';
-      button.disabled = !this.inventory.canCraft(recipe);
+      button.disabled = !discovered || !this.inventory.canCraft(recipe);
       button.addEventListener('click', () => {
         if (this.inventory.craft(recipe)) {
           this.audio.play('pickup');

@@ -276,6 +276,25 @@
       .skill-node.locked { opacity: 0.45; }
       .skill-node:disabled { cursor: default; }
 
+      #boss-bar {
+        position: absolute; top: 54px; left: 50%; transform: translateX(-50%);
+        width: min(420px, 60vw); text-align: center;
+      }
+      #boss-bar.hidden { display: none; }
+      #boss-name {
+        font-size: 11px; letter-spacing: 0.24em; text-transform: uppercase;
+        color: #ffb9a8; margin-bottom: 4px; text-shadow: 0 1px 6px rgba(0, 0, 0, 0.8);
+      }
+      #boss-track {
+        height: 7px; border-radius: 4px; background: rgba(10, 6, 6, 0.75);
+        border: 1px solid rgba(224, 87, 79, 0.45); overflow: hidden;
+      }
+      #boss-fill {
+        height: 100%; width: 100%;
+        background: linear-gradient(90deg, #8a2b26, #e0574f 60%, #ff9a4a);
+        transition: width 0.15s linear;
+      }
+
       #photo-bar {
         position: absolute; left: 50%; bottom: 22px; transform: translateX(-50%);
         font-size: 11px; letter-spacing: 0.18em; text-transform: uppercase; color: #cfe0e4;
@@ -297,6 +316,7 @@
       .recipe .flow { color: var(--ink-dim); }
       .recipe .ok { color: #7ee0a4; }
       .recipe .short { color: #e0574f; }
+      .recipe .meta.locked b { color: #5d7078; }
 
       /* ---------- Save slots ---------- */
       #slots-list { display: flex; flex-direction: column; gap: 8px; }
@@ -380,6 +400,10 @@
         <div id="hotbar"></div>
         <div id="crosshair"></div>
         <div id="stats" class="hidden"></div>
+        <div id="boss-bar" class="hidden">
+          <div id="boss-name">The Warden</div>
+          <div id="boss-track"><div id="boss-fill"></div></div>
+        </div>
         <div id="photo-bar" class="hidden">PHOTO MODE · mouse to look · scroll to zoom · <b>P</b> to exit</div>
         <div id="hint-keys">
           WASD move &middot; Shift sprint &middot; Space jump<br />
