@@ -144,6 +144,8 @@ export class WorldBuilder {
   readonly doors: Array<{ name: string; x: number; z: number; y: number; yaw: number }> = [];
   /** Where the player appears inside, and the door that leads back out. */
   readonly interiorSpawn = new THREE.Vector3(-140, 3.6, 132);
+  /** Where the player stands to use the cottage hearth. */
+  interiorHearth = new THREE.Vector3(-140, 3.6, 132);
   /** Top of the dungeon's second level, where the Warden waits. */
   upperPlatform = { x: 62, y: 8.4, z: -74 };
   /** Portcullis at the stair head; closed while the arena fight runs. */
@@ -509,6 +511,7 @@ export class WorldBuilder {
     hearth.position.set(cx, baseY + 1.4, cz - d / 2 + 1.4);
     this.group.add(hearth);
 
+    this.interiorHearth.set(cx, baseY + 0.1, cz - d / 2 + 1.8);
     this.interiorSpawn.set(cx, baseY + 0.1, cz + d / 2 - 1.6);
     this.interiorExit.set(cx, baseY + 0.1, cz + d / 2 - 0.4);
   }

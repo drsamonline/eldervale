@@ -77,7 +77,8 @@ export class Enemy extends Entity {
   private readonly patrolTarget = new THREE.Vector3();
   private readonly patrolRadius: number;
   private stateTimer = 0;
-  private attackTimer = 0;
+  /** Public so the HUD can read wind-up progress for the telegraph ring. */
+  attackTimer = 0;
   private cooldown = 0;
   private didDamage = false;
   private readonly healthBar: THREE.Sprite;

@@ -73,6 +73,7 @@ type InteractTarget =
   | { kind: 'lever' }
   | { kind: 'door'; door: WorldBuilder['doors'][number] }
   | { kind: 'exit' }
+  | { kind: 'hearth' }
   | null;
 
 type GameState = 'boot' | 'menu' | 'playing' | 'paused';
@@ -125,6 +126,7 @@ class Game {
   /** Recipes the player has held every ingredient for at least once. */
   private readonly knownRecipes = new Set<string>();
   private waypointArrow: THREE.Mesh | null = null;
+  private telegraph: THREE.Mesh | null = null;
   private waypointPhase = 0;
   private questLogUI!: QuestLogUI;
   private menu!: MainMenu;
@@ -232,6 +234,7 @@ class Game {
     this.world = new WorldBuilder();
     this.world.build(this.terrain, this.dayNight);
     this.buildWaypoint();
+    this.buildTelegraph();
     this.engine.scene.add(this.world.group);
 
     this.loading.setProgress(0.86, 'systems');
@@ -929,6 +932,7 @@ class Game {
   private setPhotoMode(on: boolean): void {
     if (on === this.photoMode) return;
     this.photoMode = on;
+    this.player?.setPhotoMode(on);
     if (on) {
       this.hud.hide();
       el('photo-bar').classList.remove('hidden');
@@ -984,6 +988,9 @@ class Game {
     if (input.wasPressed('photo')) {
       this.setPhotoMode(!this.photoMode);
     }
+    if (this.photoMode && input.wasPressed('hidePlayer')) {
+      this.player?.toggleHidden();
+    }
     if (input.wasPressed('save')) {
       this.save();
       this.hud.toast('Game saved', 'good');
@@ -1035,6 +1042,7 @@ class Game {
     this.updateHud(dt);
     this.updateBossBar();
     this.updateWaypoint(dt);
+    this.updateTelegraph();
     this.updateMinimap(dt);
 
     this.autosaveTimer += dt;
@@ -1105,6 +1113,15 @@ class Game {
       }
     }
 
+    const hearthDist = Math.hypot(
+      this.world.interiorHearth.x - player.position.x,
+      this.world.interiorHearth.z - player.position.z,
+    );
+    if (hearthDist < 2.6 && hearthDist < bestDist) {
+      bestDist = hearthDist;
+      best = { kind: 'hearth' };
+    }
+
     if (this.lastDoor) {
       const d = Math.hypot(
         this.world.interiorExit.x - player.position.x,
@@ -1127,6 +1144,7 @@ class Game {
     else if (best.kind === 'herb') this.hud.setPrompt('<kbd>E</kbd> Gather Moonpetal');
     else if (best.kind === 'door') this.hud.setPrompt(`<kbd>E</kbd> Enter ${best.door.name}`);
     else if (best.kind === 'exit') this.hud.setPrompt('<kbd>E</kbd> Step outside');
+    else if (best.kind === 'hearth') this.hud.setPrompt('<kbd>E</kbd> Use the hearth');
     else this.hud.setPrompt('<kbd>E</kbd> Pull the lever');
 
     if (this.input.wasPressed('interact')) this.interact(best);
@@ -1160,6 +1178,13 @@ class Game {
       this.player?.snapTo(spawn.x, spawn.y, spawn.z, Math.PI);
       this.audio.play('door');
       this.hud.toast(`Inside ${target.door.name}`, 'info');
+      return;
+    }
+
+    if (target.kind === 'hearth') {
+      this.craftingUI.open();
+      this.releasePointer();
+      this.audio.play('ui');
       return;
     }
 
@@ -1222,6 +1247,56 @@ class Game {
     );
     this.hud.update(dt);
     this.dialogueUI.update(dt);
+  }
+
+  /**
+   * Ground ring that grows under an enemy during its wind-up, so a swing is
+   * telegraphed before it lands. One shared mesh: only one attack matters at a
+   * time, and the ring follows whichever is furthest through its wind-up.
+   */
+  private buildTelegraph(): void {
+    const geometry = new THREE.RingGeometry(0.55, 0.72, 28);
+    geometry.rotateX(-Math.PI / 2);
+    const material = new THREE.MeshBasicMaterial({
+      color: 0xff5a4a,
+      transparent: true,
+      opacity: 0.0,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+    });
+    const ring = new THREE.Mesh(geometry, material);
+    ring.visible = false;
+    ring.frustumCulled = false;
+    this.engine.scene.add(ring);
+    this.telegraph = ring;
+  }
+
+  private updateTelegraph(): void {
+    const ring = this.telegraph;
+    if (!ring) return;
+
+    let best: { enemy: Enemy; progress: number } | null = null;
+    for (const enemy of this.enemies) {
+      if (enemy.state !== 'attack' || enemy.isDead || !enemy.awake) continue;
+      const progress = Math.min(1, enemy.attackTimer / Math.max(0.05, enemy.stats.windup));
+      if (!best || progress > best.progress) best = { enemy, progress };
+    }
+
+    if (!best) {
+      ring.visible = false;
+      return;
+    }
+
+    const { enemy, progress } = best;
+    ring.visible = true;
+    ring.position.set(enemy.position.x, enemy.position.y + 0.06, enemy.position.z);
+    const reach = enemy.stats.attackRange + 0.6;
+    // Shrinks inward as the blow lands: the ring closes to the real reach.
+    const scale = reach * (1.35 - progress * 0.35);
+    ring.scale.set(scale, 1, scale);
+    (ring.material as THREE.MeshBasicMaterial).opacity = 0.25 + progress * 0.55;
+    // A tiny pulse on the body so the enemy itself reads as winding up.
+    enemy.root.scale.setScalar(1 + Math.sin(progress * Math.PI) * 0.04);
   }
 
   /** A floating chevron over the player's head, aimed at the tracked objective. */

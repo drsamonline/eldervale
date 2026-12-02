@@ -141,6 +141,10 @@ export class Player extends Entity {
   private smoothedCamDistance = 6;
   /** Distance walked since the last footstep, in metres. */
   private stepDistance = 0;
+  private photoMode = false;
+  private readonly freeCamPos = new THREE.Vector3();
+  private freeCamYaw = 0;
+  private freeCamPitch = 0;
 
   constructor(asset: CharacterAsset, deps: PlayerDeps) {
     super('player');
@@ -234,6 +238,19 @@ export class Player extends Entity {
     }
   }
 
+  /** Swaps the orbit camera for a free-flying one. */
+  setPhotoMode(on: boolean): void {
+    this.photoMode = on;
+    if (!on) return;
+    this.freeCamPos.copy(this.deps.camera.position);
+    this.freeCamYaw = this.camYaw;
+    this.freeCamPitch = this.camPitch;
+  }
+
+  toggleHidden(): void {
+    this.root.visible = !this.root.visible;
+  }
+
   setWeaponType(type: 'physical' | 'fire' | 'frost'): void {
     this.weaponType = type;
   }
@@ -294,6 +311,31 @@ export class Player extends Entity {
     }
     if (name === 'hit' || name === 'jump') this.setState(this.locomotionState());
   };
+
+  /** WASD flies, Space rises, Shift sinks, mouse looks. No collision, by design. */
+  private updateFreeCamera(dt: number): void {
+    const input = this.deps.input;
+    input.consumeLook(scratch.v2);
+    const look = scratch.v2;
+    this.freeCamYaw -= look.x;
+    this.freeCamPitch = THREE.MathUtils.clamp(this.freeCamPitch + look.y, -1.3, 1.3);
+    input.consumeZoom();
+
+    const axis = input.rawAxis;
+    const speed = input.isDown('sprint') ? 14 : 7;
+    const forwardX = -Math.sin(this.freeCamYaw);
+    const forwardZ = -Math.cos(this.freeCamYaw);
+    const rightX = Math.cos(this.freeCamYaw);
+    const rightZ = -Math.sin(this.freeCamYaw);
+
+    this.freeCamPos.x += (forwardX * axis.y + rightX * axis.x) * speed * dt;
+    this.freeCamPos.z += (forwardZ * axis.y + rightZ * axis.x) * speed * dt;
+    if (input.isDown('jump')) this.freeCamPos.y += speed * dt;
+    if (input.isDown('block')) this.freeCamPos.y -= speed * dt;
+
+    this.deps.camera.position.copy(this.freeCamPos);
+    this.deps.camera.rotation.set(this.freeCamPitch, this.freeCamYaw, 0, 'YXZ');
+  }
 
   private locomotionState(): PlayerState {
     const speed = Math.hypot(this.velocity.x, this.velocity.z);
@@ -723,6 +765,10 @@ export class Player extends Entity {
 
   // ------------------------------------------------------------- camera
   private updateCamera(dt: number): void {
+    if (this.photoMode) {
+      this.updateFreeCamera(dt);
+      return;
+    }
     const camera = this.deps.camera;
     this.camTarget.set(this.position.x, this.position.y + 1.5, this.position.z);
 

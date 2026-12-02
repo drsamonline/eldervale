@@ -26,6 +26,7 @@ export type ActionName =
   | 'save'
   | 'stats'
   | 'frameLog'
+  | 'hidePlayer'
   | 'uiUp'
   | 'uiDown'
   | 'choice1'
@@ -55,6 +56,7 @@ export const DEFAULT_BINDINGS: Bindings = {
   save: ['F5'],
   stats: ['F3'],
   frameLog: ['F2'],
+  hidePlayer: ['KeyH'],
   // Menu / dialogue navigation. Not exposed in the rebind list.
   uiUp: ['ArrowUp'],
   uiDown: ['ArrowDown'],
@@ -82,6 +84,8 @@ GAMEPAD_ACTIONS[4] = 'dodge';
 
 export class InputManager {
   readonly moveAxis = { x: 0, y: 0 };
+  /** Movement axis before the dialogue freeze — the photo camera reads this. */
+  readonly rawAxis = { x: 0, y: 0 };
   pointerLocked = false;
   /** Set while a dialogue owns the screen: the player stops reading movement. */
   frozen = false;
@@ -279,6 +283,8 @@ export class InputManager {
       x /= len;
       y /= len;
     }
+    this.rawAxis.x = x;
+    this.rawAxis.y = y;
     this.moveAxis.x = this.frozen ? 0 : x;
     this.moveAxis.y = this.frozen ? 0 : y;
   }
@@ -375,6 +381,7 @@ function prettyKey(code: string): string {
     ShiftRight: 'Shift',
     KeyQ: 'Q',
     KeyC: 'C',
+    KeyH: 'H',
     ControlRight: 'Ctrl',
     ControlLeft: 'Ctrl',
     Escape: 'Esc',
