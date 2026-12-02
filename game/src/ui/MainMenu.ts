@@ -204,6 +204,10 @@ export class MainMenu {
           `${summary.quests} active quest${summary.quests === 1 ? '' : 's'}<br />${when}`;
       }
 
+      const actions = document.createElement('div');
+      actions.style.display = 'flex';
+      actions.style.gap = '6px';
+
       const button = document.createElement('button');
       button.className = summary.empty ? 'small' : 'small primary';
       if (this.slotMode === 'load') {
@@ -225,7 +229,21 @@ export class MainMenu {
         });
       }
 
-      row.append(meta, button);
+      actions.appendChild(button);
+      // Destructive action last so the primary button stays left-most.
+      if (!summary.empty) {
+        const del = document.createElement('button');
+        del.className = 'small';
+        del.textContent = 'Delete';
+        del.addEventListener('click', () => {
+          if (!window.confirm(`Delete slot ${slot}? This cannot be undone.`)) return;
+          SaveSystem.clearSlot(slot);
+          this.opts.audio.play('ui');
+          this.renderSlots();
+        });
+        actions.appendChild(del);
+      }
+      row.append(meta, actions);
       this.slotsList.appendChild(row);
     }
   }

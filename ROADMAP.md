@@ -26,7 +26,7 @@ Six phases, built in order. A phase is only "done" when its exit criteria are ch
 | 5-minute soak with zero console output | ⬜ needs a longer run |
 | Quest objective progress persisted (save v3) | ✅ |
 | Ranged enemy + projectile pool | ✅ |
-| Boss phases (3) | ✅ |
+| Boss phases (3) + arena wake + variants | ✅ |
 | Multi-slot saves + picker | ✅ |
 
 ## Releases
@@ -35,14 +35,15 @@ Six phases, built in order. A phase is only "done" when its exit criteria are ch
 | --- | --- | --- |
 | **v0.9.0** | Vertical slice | All six phases except the hardware-dependent checks in phase 6 |
 | **v0.10.0** | Depth pass | Save v3 (objective progress) · 0.35 m step-up · hound + Warden boss · 4th quest |
-| **v0.11.0** (current) | Combat depth | Ranged archers + projectile pool · Warden 3-phase scaling · 3 save slots with a picker |
+| **v0.11.0** | Combat depth | Ranged archers + projectile pool · Warden 3-phase scaling · 3 save slots with a picker |
+| **v0.12.0** (current) | Boss & polish | Shot leading · Warden arena trigger + sweep/slam variants · slot delete |
 | **v1.0.0** | Ship | Real-GPU profiling pass, audio mix, mobile pass, automated tests |
 | **v1.1.0** | Combat depth | Block/parry, dodge roll, equipment slots, boss arena trigger |
 | **v1.2.0** | World | Second village, fast travel, weather, fishing/mining |
 
 ## Known gaps carried into v1.0
 
-- The Warden scales speed/wind-up/reach by phase but has one attack animation, not three distinct patterns.
+- The Warden has three attack variants (slash/sweep/slam) but they share one swing animation; only reach, timing and damage differ.
 - Dungeon has no ceiling except over room B, so the third-person camera stays usable.
 - No mantle onto ledges higher than 0.35 m.
 - Touch layout is wired but unverified on hardware.

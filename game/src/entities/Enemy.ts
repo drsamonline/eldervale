@@ -45,6 +45,13 @@ export class Enemy extends Entity {
   state: EnemyState = 'patrol';
   readonly boss: boolean;
   readonly ranged: boolean;
+  /** Bosses sleep until the player steps into their arena. */
+  awake = true;
+  /** Player velocity, pushed in each step, used to lead ranged shots. */
+  playerVelocity = new THREE.Vector3();
+  private readonly arena: { x: number; z: number; r: number } | null;
+  private attackVariant: 'slash' | 'sweep' | 'slam' = 'slash';
+  private attackCount = 0;
   /** Boss only: 1 → 2 → 3 as health drops, each phase faster and longer-reaching. */
   bossPhase = 1;
 
@@ -65,7 +72,15 @@ export class Enemy extends Entity {
 
   constructor(
     asset: CharacterAsset,
-    opts: { id: string; type: string; stats: EnemyStats; patrolRadius: number; boss?: boolean; ranged?: boolean },
+    opts: {
+      id: string;
+      type: string;
+      stats: EnemyStats;
+      patrolRadius: number;
+      boss?: boolean;
+      ranged?: boolean;
+      arena?: { x: number; z: number; r: number };
+    },
     deps: EnemyDeps,
   ) {
     super(opts.id);
@@ -74,6 +89,8 @@ export class Enemy extends Entity {
     this.hp = opts.stats.hp;
     this.boss = opts.boss === true;
     this.ranged = opts.ranged === true;
+    this.arena = opts.arena ?? null;
+    this.awake = this.arena === null;
     this.radius = this.boss ? 0.75 : 0.42;
     this.height = this.boss ? 2.6 : 1.5;
     this.deps = deps;
@@ -165,6 +182,51 @@ export class Enemy extends Entity {
     return this.stats.attackRange + (this.boss ? 0.7 * (this.bossPhase - 1) : 0);
   }
 
+  /** Wakes the boss the first time the player enters the arena. */
+  private checkArena(playerPos: THREE.Vector3): void {
+    if (this.awake || !this.arena) return;
+    const d = Math.hypot(playerPos.x - this.arena.x, playerPos.z - this.arena.z);
+    if (d > this.arena.r) return;
+    this.awake = true;
+    this.deps.bus.emit('toast', { text: 'The Warden wakes', kind: 'bad' });
+  }
+
+  /**
+   * Each phase unlocks another attack. Phase 1 slashes, phase 2 adds a wide
+   * sweep and the occasional slam, phase 3 alternates slam and sweep.
+   */
+  private pickAttackVariant(): void {
+    if (!this.boss) {
+      this.attackVariant = 'slash';
+      return;
+    }
+    this.attackCount++;
+    if (this.bossPhase === 1) this.attackVariant = 'slash';
+    else if (this.bossPhase === 2) this.attackVariant = this.attackCount % 3 === 0 ? 'slam' : 'sweep';
+    else this.attackVariant = this.attackCount % 2 === 0 ? 'slam' : 'sweep';
+  }
+
+  private get variantWindup(): number {
+    const base = this.effWindup;
+    if (this.attackVariant === 'slam') return base * 1.25;
+    if (this.attackVariant === 'sweep') return base * 0.9;
+    return base;
+  }
+
+  private get variantRange(): number {
+    const base = this.effRange;
+    if (this.attackVariant === 'sweep') return base + 1.2;
+    if (this.attackVariant === 'slam') return base + 1.6;
+    return base;
+  }
+
+  private get variantDamage(): number {
+    const base = this.stats.damage;
+    if (this.attackVariant === 'slam') return Math.round(base * 1.35);
+    if (this.attackVariant === 'sweep') return Math.round(base * 0.9);
+    return base;
+  }
+
   private updateBossPhase(): void {
     if (!this.boss || this.state === 'dead') return;
     const ratio = this.hp / this.stats.hp;
@@ -225,6 +287,12 @@ export class Enemy extends Entity {
 
     this.updateBossPhase();
 
+    if (!this.awake) {
+      this.mixer.update(dt);
+      this.checkArena(this.playerTarget);
+      return;
+    }
+
     if (this.healthBarTimer > 0) {
       this.healthBarTimer -= dt;
       if (this.healthBarTimer <= 0) this.healthBar.visible = false;
@@ -264,10 +332,11 @@ export class Enemy extends Entity {
           this.state = 'attack';
           this.attackTimer = 0;
           this.didDamage = false;
+          this.pickAttackVariant();
           this.play('attack1', 0.08);
           // Stretch or compress the 0.5 s swing so it reads with the wind-up.
           const swing = this.actions.get('attack1');
-          if (swing) swing.setEffectiveTimeScale(Math.max(0.5, Math.min(2, 0.5 / this.effWindup)));
+          if (swing) swing.setEffectiveTimeScale(Math.max(0.5, Math.min(2, 0.5 / this.variantWindup)));
         }
         break;
       }
@@ -278,20 +347,27 @@ export class Enemy extends Entity {
         this.velocity.x *= 0.8;
         this.velocity.z *= 0.8;
         // Damage lands at the end of the wind-up, and only if still in reach.
-        if (!this.didDamage && this.attackTimer >= this.effWindup) {
+        if (!this.didDamage && this.attackTimer >= this.variantWindup) {
           this.didDamage = true;
           if (this.ranged) {
             if (this.playerAlive) {
+              const speed = 15;
               const origin = new THREE.Vector3(this.position.x, this.position.y + 1.25, this.position.z);
-              const direction = new THREE.Vector3().subVectors(playerPos, origin);
-              direction.y += 0.55; // aim a little high so the arc drops onto the torso
-              this.deps.spawnProjectile(origin, direction, this.stats.damage, 15);
+              // Lead the shot: aim where the player will be after the flight time,
+              // and lift the aim by the drop the arrow will suffer on the way.
+              const flight = Math.max(0, dist / speed);
+              const aim = new THREE.Vector3(
+                playerPos.x + this.playerVelocity.x * flight * 0.85,
+                playerPos.y + 1.05 + 0.5 * 1.2 * flight * flight,
+                playerPos.z + this.playerVelocity.z * flight * 0.85,
+              );
+              this.deps.spawnProjectile(origin, aim.sub(origin), this.stats.damage, speed);
             }
-          } else if (dist < this.effRange + 0.8 && this.playerAlive) {
-            this.deps.onHitPlayer(this.stats.damage, this.position.x, this.position.z);
+          } else if (dist < this.variantRange + 0.8 && this.playerAlive) {
+            this.deps.onHitPlayer(this.variantDamage, this.position.x, this.position.z);
           }
         }
-        if (this.attackTimer > this.effWindup + 0.45) {
+        if (this.attackTimer > this.variantWindup + 0.45) {
           this.state = 'chase';
           this.cooldown = this.effCooldown;
         }

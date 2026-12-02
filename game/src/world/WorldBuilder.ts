@@ -42,6 +42,8 @@ export interface EnemySpawn {
   position: THREE.Vector3;
   patrolRadius: number;
   boss?: boolean;
+  /** Bosses sleep until the player walks into this circle. */
+  arena?: { x: number; z: number; r: number };
 }
 
 export interface NpcSpawn {
@@ -659,6 +661,7 @@ export class WorldBuilder {
       position: new THREE.Vector3(62, 2.4, -74),
       patrolRadius: 5,
       boss: true,
+      arena: { x: 62, z: -74, r: 15 },
     });
   }
 

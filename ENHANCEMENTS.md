@@ -23,8 +23,8 @@
 
 | ID | Enhancement | Impact | Effort |
 | --- | --- | --- | --- |
-| E-01 | ~~Ranged goblin archer + projectile pool~~ shipped; **remaining:** lead prediction | High | S |
-| E-02 | ~~Dungeon boss + 3 phases~~ shipped; **remaining:** distinct attack patterns per phase, arena trigger | High | M |
+| E-01 | ~~Ranged goblin archer + projectile pool + lead prediction~~ shipped | High | — |
+| E-02 | ~~Dungeon boss + 3 phases + arena + 3 variants~~ shipped; **remaining:** unique animation per variant | High | S |
 | E-03 | Pack behaviour: wolves flank, goblins hold a line | High | L |
 | E-04 | Navigation: waypoint graph through the dungeon instead of straight-line chase | High | L |
 | E-05 | Alert propagation — one goblin spotting you pulls the camp | Med | M |
@@ -82,7 +82,7 @@
 | U-01 | Minimap with fog-of-war and a compass strip | High | M |
 | U-02 | Settings: FOV, brightness, subtitles, HUD scale | Med | S |
 | U-03 | Pause menu screenshot thumbnail on the Continue button | Low | S |
-| U-04 | ~~Multiple save slots + picker~~ shipped; **remaining:** delete button per slot | High | S |
+| U-04 | ~~Multiple save slots + picker + delete~~ shipped | High | — |
 | U-05 | Controller glyph swapping (Xbox / DualSense) from the detected pad | Med | S |
 | U-06 | First-run tutorial prompts that retire once each action is used | High | S |
 | U-07 | Damage-number styling per damage type and a crit variant | Low | S |

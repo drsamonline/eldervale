@@ -34,11 +34,11 @@ A vertical slice of an action RPG: one village, one dungeon, a forest, a river, 
 | --- | --- |
 | **World** | 320 m heightfield · 8 cottages, well, fences, 6 lanterns · walled dungeon with lever door · ~460 instanced trees in 3 LOD tiers · 6-minute day/night cycle |
 | **Combat** | 2-hit light combo + heavy · 120 ms wind-up · cone hit query · 60 ms hit-stop · 0.4 s i-frames · knockback · pooled damage numbers |
-| **Enemies** | Goblin FSM: patrol → alert (10 m) → chase → attack → stagger → dead · vale hounds (fast, fragile) · **goblin archers** that kite and fire pooled projectiles · **the Warden**, a 340 HP boss with three phases behind the lever door |
+| **Enemies** | Goblin FSM: patrol → alert (10 m) → chase → attack → stagger → dead · vale hounds (fast, fragile) · **goblin archers** that kite and lead their shots · **the Warden**: 340 HP, sleeps in its arena, wakes when you enter, unlocks sweep and slam attacks across three phases |
 | **Quests** | 4 data-driven quests (kill / collect / talk) · objectives advance on the event bus · rewards auto-granted on completion |
 | **NPCs** | 4 villagers · idle look-around · floating `!` / `?` markers · typewriter dialogue with branching choices |
 | **Inventory** | 20 slots · stacking · weapon equip swaps the mesh and damage · potions |
-| **Saves** | **3 manual slots** with a picker (level, HP, quests, timestamp) · versioned v3 JSON · quest objective progress persisted · autosave 60 s + on completion · v1 → v2 → v3 migration · corrupt save recovers instead of throwing |
+| **Saves** | **3 manual slots** with a picker (level, HP, quests, timestamp, delete) · versioned v3 JSON · quest objective progress persisted · autosave 60 s + on completion · v1 → v2 → v3 migration · corrupt save recovers instead of throwing |
 | **Input** | Rebindable action map · pointer-lock mouse look · gamepad · touch stick + buttons |
 
 ---
@@ -76,10 +76,10 @@ Click the canvas to lock the pointer. URL flags: `?quality=low|medium|high`, `?p
 | Engine, fixed 60 Hz step, interpolated render | 60 fps @1080p unverified on real GPU |
 | Terrain, village, dungeon, forest LOD, river | Dungeon is open-topped except room B |
 | Player controller, camera collision, slope slide, 0.35 m step-up | No mantle onto high ledges |
-| Combat, enemies, damage, death | No enemy variety in the dungeon beyond the boss |
+| Combat, enemies, damage, death | No parry/dodge; boss has three variants, not three distinct patterns |
 | NPCs, dialogue, quests, inventory, XP | No quest chains / prerequisites |
 | HUD, menus, settings, rebinding, touch | Touch layout untested on hardware |
-| Save v3 with 3 slots, picker, objective progress, migration | Cloud/export saves |
+| Save v3 with 3 slots, picker, delete, objective progress, migration | Cloud/export saves |
 | Budgets measured (58 calls, 58k tris) | No CI, no unit tests |
 
 Full breakdown: **[ROADMAP.md](ROADMAP.md)** · Backlog of 84 items: **[ENHANCEMENTS.md](ENHANCEMENTS.md)** · Build order and gates: **[PLAN.md](PLAN.md)** · Module map: **[documentation/architecture.md](documentation/architecture.md)**

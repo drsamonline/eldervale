@@ -425,6 +425,7 @@ class Game {
           patrolRadius: spawn.patrolRadius,
           boss: spawn.boss === true,
           ranged: def.ranged === true,
+          arena: spawn.arena,
         },
         {
           terrain: this.terrain,
@@ -642,6 +643,7 @@ class Game {
       const enemy = this.enemies[i];
       if (!enemy) continue;
       enemy.playerTarget.copy(player.position);
+      enemy.playerVelocity.copy(player.velocity);
       enemy.playerAlive = player.alive;
       enemy.update(dt);
       if (enemy.canDespawn) {
