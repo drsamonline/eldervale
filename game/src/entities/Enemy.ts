@@ -57,7 +57,8 @@ export class Enemy extends Entity {
   /** Player velocity, pushed in each step, used to lead ranged shots. */
   playerVelocity = new THREE.Vector3();
   private readonly arena: { x: number; z: number; r: number } | null;
-  private attackVariant: 'slash' | 'sweep' | 'slam' = 'slash';
+  /** Read by the HUD to pick the telegraph shape. */
+  attackVariant: 'slash' | 'sweep' | 'slam' = 'slash';
   private attackCount = 0;
   /** Boss only: 1 → 2 → 3 as health drops, each phase faster and longer-reaching. */
   bossPhase = 1;

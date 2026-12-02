@@ -144,6 +144,9 @@ export class WorldBuilder {
   readonly doors: Array<{ name: string; x: number; z: number; y: number; yaw: number }> = [];
   /** Where the player appears inside, and the door that leads back out. */
   readonly interiorSpawn = new THREE.Vector3(-140, 3.6, 132);
+  /** Loot chest on the Warden's platform; sealed until the boss dies. */
+  arenaChest = { x: 62, y: 8.4, z: -80, opened: false, unlocked: false };
+  private chestLid: THREE.Object3D | null = null;
   /** Where the player stands to use the cottage hearth. */
   interiorHearth = new THREE.Vector3(-140, 3.6, 132);
   /** Top of the dungeon's second level, where the Warden waits. */
@@ -424,6 +427,31 @@ export class WorldBuilder {
 
     this.upperPlatform = { x: originX, y: platformY, z: originZ - 18 };
 
+    // Reward chest against the far parapet.
+    const chestX = originX;
+    const chestZ = originZ - 23;
+    const chest = new THREE.Group();
+    chest.position.set(chestX, platformY, chestZ);
+    const body = new THREE.Mesh(
+      new THREE.BoxGeometry(1.2, 0.7, 0.8),
+      new THREE.MeshStandardMaterial({ color: 0x5a4128, roughness: 0.85 }),
+    );
+    body.position.y = 0.35;
+    body.castShadow = true;
+    const lid = new THREE.Mesh(
+      new THREE.BoxGeometry(1.24, 0.24, 0.84),
+      new THREE.MeshStandardMaterial({ color: 0x6d5033, roughness: 0.8 }),
+    );
+    lid.position.set(0, 0.76, -0.4);
+    // Hinge the lid at its back edge so it can swing open.
+    lid.geometry.translate(0, 0, 0.42);
+    lid.position.set(0, 0.76, -0.02);
+    lid.castShadow = true;
+    chest.add(body, lid);
+    this.group.add(chest);
+    this.chestLid = lid;
+    this.arenaChest = { x: chestX, y: platformY, z: chestZ, opened: false, unlocked: false };
+
     // Portcullis across the stair head, hidden until the fight starts.
     const gateGeometry = new THREE.BoxGeometry(3.2, 2.6, 0.3);
     const gateMaterial = new THREE.MeshStandardMaterial({ color: 0x4a4038, roughness: 0.7, metalness: 0.4 });
@@ -568,6 +596,19 @@ export class WorldBuilder {
         maxY: deckY + 1.1,
       });
     }
+  }
+
+  /** Called when the Warden dies: the chest becomes lootable. */
+  unlockArenaChest(): void {
+    this.arenaChest.unlocked = true;
+  }
+
+  /** Swings the lid open; returns false if it was already emptied. */
+  openArenaChest(): boolean {
+    if (!this.arenaChest.unlocked || this.arenaChest.opened) return false;
+    this.arenaChest.opened = true;
+    if (this.chestLid) this.chestLid.rotation.x = -1.15;
+    return true;
   }
 
   /** Drops or lifts the arena portcullis. */

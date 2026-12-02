@@ -74,6 +74,7 @@ type InteractTarget =
   | { kind: 'door'; door: WorldBuilder['doors'][number] }
   | { kind: 'exit' }
   | { kind: 'hearth' }
+  | { kind: 'chest' }
   | null;
 
 type GameState = 'boot' | 'menu' | 'playing' | 'paused';
@@ -126,7 +127,7 @@ class Game {
   /** Recipes the player has held every ingredient for at least once. */
   private readonly knownRecipes = new Set<string>();
   private waypointArrow: THREE.Mesh | null = null;
-  private telegraph: THREE.Mesh | null = null;
+  private telegraphs: Record<'slash' | 'sweep' | 'slam', THREE.Mesh> | null = null;
   private waypointPhase = 0;
   private questLogUI!: QuestLogUI;
   private menu!: MainMenu;
@@ -339,6 +340,7 @@ class Game {
 
     this.bus.on('enemy:killed', (p) => {
       this.killedEnemyIds.add(p.id);
+      if (p.type === 'warden') this.world.unlockArenaChest();
       this.player?.addXp(p.xp);
       const drops = DROPS[p.type] ?? [];
       for (const drop of drops) {
@@ -929,6 +931,17 @@ class Game {
    * Photo mode: hides the HUD, stops the player and leaves mouse-look and zoom on
    * the orbit camera so you can frame a shot without the game moving under you.
    */
+  /** Renders once more, then saves the canvas — no preserveDrawingBuffer needed. */
+  private captureScreenshot(): void {
+    this.engine.render();
+    const url = this.engine.canvas.toDataURL('image/png');
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `eldervale-${Date.now()}.png`;
+    link.click();
+    this.hud.toast('Screenshot saved', 'good');
+  }
+
   private setPhotoMode(on: boolean): void {
     if (on === this.photoMode) return;
     this.photoMode = on;
@@ -990,6 +1003,9 @@ class Game {
     }
     if (this.photoMode && input.wasPressed('hidePlayer')) {
       this.player?.toggleHidden();
+    }
+    if (this.photoMode && input.wasPressed('screenshot')) {
+      this.captureScreenshot();
     }
     if (input.wasPressed('save')) {
       this.save();
@@ -1113,6 +1129,13 @@ class Game {
       }
     }
 
+    const chest = this.world.arenaChest;
+    const chestDist = Math.hypot(chest.x - player.position.x, chest.z - player.position.z);
+    if (chestDist < 2.4 && chestDist < bestDist && !chest.opened) {
+      bestDist = chestDist;
+      best = { kind: 'chest' };
+    }
+
     const hearthDist = Math.hypot(
       this.world.interiorHearth.x - player.position.x,
       this.world.interiorHearth.z - player.position.z,
@@ -1145,6 +1168,10 @@ class Game {
     else if (best.kind === 'door') this.hud.setPrompt(`<kbd>E</kbd> Enter ${best.door.name}`);
     else if (best.kind === 'exit') this.hud.setPrompt('<kbd>E</kbd> Step outside');
     else if (best.kind === 'hearth') this.hud.setPrompt('<kbd>E</kbd> Use the hearth');
+    else if (best.kind === 'chest')
+      this.hud.setPrompt(
+        this.world.arenaChest.unlocked ? '<kbd>E</kbd> Open the chest' : '<kbd>E</kbd> Sealed — the Warden holds the key',
+      );
     else this.hud.setPrompt('<kbd>E</kbd> Pull the lever');
 
     if (this.input.wasPressed('interact')) this.interact(best);
@@ -1178,6 +1205,24 @@ class Game {
       this.player?.snapTo(spawn.x, spawn.y, spawn.z, Math.PI);
       this.audio.play('door');
       this.hud.toast(`Inside ${target.door.name}`, 'info');
+      return;
+    }
+
+    if (target.kind === 'chest') {
+      if (!this.world.openArenaChest()) {
+        this.hud.toast('Sealed until the Warden falls', 'bad');
+        this.audio.play('ui');
+        return;
+      }
+      const loot: Array<{ id: string; count: number }> = [
+        { id: 'health_potion', count: 3 },
+        { id: 'iron_sword', count: 1 },
+        { id: 'goblin_ear', count: 2 },
+      ];
+      for (const item of loot) this.inventory.add(item.id, item.count);
+      this.audio.play('quest');
+      this.hud.toast('The chest opens', 'good');
+      this.save();
       return;
     }
 
@@ -1255,25 +1300,41 @@ class Game {
    * time, and the ring follows whichever is furthest through its wind-up.
    */
   private buildTelegraph(): void {
-    const geometry = new THREE.RingGeometry(0.55, 0.72, 28);
-    geometry.rotateX(-Math.PI / 2);
-    const material = new THREE.MeshBasicMaterial({
-      color: 0xff5a4a,
-      transparent: true,
-      opacity: 0.0,
-      depthWrite: false,
-      side: THREE.DoubleSide,
-    });
-    const ring = new THREE.Mesh(geometry, material);
-    ring.visible = false;
-    ring.frustumCulled = false;
-    this.engine.scene.add(ring);
-    this.telegraph = ring;
+    const make = (geometry: THREE.BufferGeometry, colour: number): THREE.Mesh => {
+      const mesh = new THREE.Mesh(
+        geometry,
+        new THREE.MeshBasicMaterial({
+          color: colour,
+          transparent: true,
+          opacity: 0,
+          depthWrite: false,
+          side: THREE.DoubleSide,
+        }),
+      );
+      mesh.visible = false;
+      mesh.frustumCulled = false;
+      this.engine.scene.add(mesh);
+      return mesh;
+    };
+
+    // Slash: a thin ring. Sweep: a wide arc. Slam: a filled disc.
+    const ring = new THREE.RingGeometry(0.55, 0.72, 28);
+    ring.rotateX(-Math.PI / 2);
+    const arc = new THREE.RingGeometry(0.3, 0.62, 24, 1, -1.9, 3.8);
+    arc.rotateX(-Math.PI / 2);
+    const disc = new THREE.CircleGeometry(0.7, 28);
+    disc.rotateX(-Math.PI / 2);
+
+    this.telegraphs = {
+      slash: make(ring, 0xff5a4a),
+      sweep: make(arc, 0xffa14a),
+      slam: make(disc, 0xff3a2a),
+    };
   }
 
   private updateTelegraph(): void {
-    const ring = this.telegraph;
-    if (!ring) return;
+    const shapes = this.telegraphs;
+    if (!shapes) return;
 
     let best: { enemy: Enemy; progress: number } | null = null;
     for (const enemy of this.enemies) {
@@ -1282,19 +1343,19 @@ class Game {
       if (!best || progress > best.progress) best = { enemy, progress };
     }
 
-    if (!best) {
-      ring.visible = false;
-      return;
-    }
+    for (const shape of Object.values(shapes)) shape.visible = false;
+    if (!best) return;
 
     const { enemy, progress } = best;
-    ring.visible = true;
-    ring.position.set(enemy.position.x, enemy.position.y + 0.06, enemy.position.z);
+    const shape = shapes[enemy.attackVariant] ?? shapes.slash;
+    shape.visible = true;
+    shape.position.set(enemy.position.x, enemy.position.y + 0.06, enemy.position.z);
+    shape.rotation.y = enemy.root.rotation.y;
     const reach = enemy.stats.attackRange + 0.6;
-    // Shrinks inward as the blow lands: the ring closes to the real reach.
+    // Shrinks inward as the blow lands: the shape closes to the real reach.
     const scale = reach * (1.35 - progress * 0.35);
-    ring.scale.set(scale, 1, scale);
-    (ring.material as THREE.MeshBasicMaterial).opacity = 0.25 + progress * 0.55;
+    shape.scale.set(scale, 1, scale);
+    (shape.material as THREE.MeshBasicMaterial).opacity = 0.25 + progress * 0.55;
     // A tiny pulse on the body so the enemy itself reads as winding up.
     enemy.root.scale.setScalar(1 + Math.sin(progress * Math.PI) * 0.04);
   }

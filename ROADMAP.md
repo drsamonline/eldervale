@@ -54,7 +54,8 @@ Six phases, built in order. A phase is only "done" when its exit criteria are ch
 | **v0.23.0** | Direction and mood | Waypoint chevron · snow · enemy voices |
 | **v0.24.0** | Tools and space | Frame-log harness · save export/import · dungeon upper floor |
 | **v0.25.0** | Consequences | Arena portcullis · gear sets · branching quest pair |
-| **v0.26.0** (current) | Readability | Attack telegraphs · hearth crafting · free photo camera |
+| **v0.26.0** | Readability | Attack telegraphs · hearth crafting · free photo camera |
+| **v0.27.0** (current) | Payoff | Telegraph shapes per attack · arena chest · photo shutter |
 | **v1.0.0** | Ship | Real-GPU profiling pass, audio mix, mobile pass, E2E smoke in CI |
 | **v1.1.0** | Combat depth | Block/parry, dodge roll, equipment slots, boss arena trigger |
 | **v1.2.0** | World | Second village, fast travel, weather, fishing/mining |
