@@ -59,7 +59,8 @@ Six phases, built in order. A phase is only "done" when its exit criteria are ch
 | **v0.28.0** | Reach | World-changing quest chain · archer strafe · accessibility settings |
 | **v0.29.0** | Assurance | Dispose audit + leak test · E2E smoke in CI · frost cultist |
 | **v0.30.0** | Authoring | Third boss + closing arc · JSON structures · mobile tuning |
-| **v0.31.0** (current) | Home and air | Eight cottage interiors · ambient beds · structure editor page |
+| **v0.31.0** | Home and air | Eight cottage interiors · ambient beds · structure editor page |
+| **v0.32.0** (current) | Visible and recorded | Gear on the model · quest journal · data documentation |
 | **v1.0.0** | Ship | Real-GPU profiling pass, audio mix, mobile pass, E2E smoke in CI |
 | **v1.1.0** | Combat depth | Block/parry, dodge roll, equipment slots, boss arena trigger |
 | **v1.2.0** | World | Second village, fast travel, weather, fishing/mining |

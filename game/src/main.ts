@@ -340,6 +340,7 @@ class Game {
     this.bus.on('inventory:changed', () => {
       this.player?.setBonuses(this.inventory.bonuses());
       this.player?.setWeaponType(this.weaponDamageType());
+      this.player?.setGearVisual(this.inventory.equippedArmourId(), this.inventory.equippedTrinketId());
       this.refreshKnownRecipes();
     });
 
@@ -703,6 +704,7 @@ class Game {
     this.player.xpNext = Math.round(100 * Math.pow(1.35, this.player.level - 1));
     this.player.setEquipped(this.inventory.equipped);
     this.player.setBonuses(this.inventory.bonuses());
+    this.player.setGearVisual(this.inventory.equippedArmourId(), this.inventory.equippedTrinketId());
     this.player.setSkillModifiers(this.skills.modifiers());
     this.player.setWeaponType(this.weaponDamageType());
 

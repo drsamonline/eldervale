@@ -191,6 +191,15 @@ export class InventorySystem {
     this.changed();
   }
 
+  /** What is worn in the armour and trinket slots, for the player's visuals. */
+  equippedArmourId(): string | null {
+    return this.armor;
+  }
+
+  equippedTrinketId(): string | null {
+    return this.trinket;
+  }
+
   /** Set id → how many of its pieces are equipped. */
   setProgress(): Array<{ set: GearSet; worn: number; complete: boolean }> {
     const worn = [this.equipped, this.armor, this.trinket].filter(Boolean) as string[];

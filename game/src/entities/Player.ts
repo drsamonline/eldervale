@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { Entity, scratch } from './Entity';
+import { Entity, disposeObject, scratch } from './Entity';
 import type { CharacterAsset } from '../core/AssetManager';
 import type { InputManager } from '../core/InputManager';
 import type { EventBus } from '../core/EventBus';
@@ -142,6 +142,8 @@ export class Player extends Entity {
   /** Distance walked since the last footstep, in metres. */
   private stepDistance = 0;
   private photoMode = false;
+  private gearMeshes: THREE.Mesh[] = [];
+  private gearKey = '';
   private readonly freeCamPos = new THREE.Vector3();
   private freeCamYaw = 0;
   private freeCamPitch = 0;
@@ -245,6 +247,83 @@ export class Player extends Entity {
     this.freeCamPos.copy(this.deps.camera.position);
     this.freeCamYaw = this.camYaw;
     this.freeCamPitch = this.camPitch;
+  }
+
+  /**
+   * Equipped gear is visible: armour becomes a plate on the chest bone (so it
+   * follows the animation), trinkets a small glow at the belt. Rebuilt only when
+   * the combination changes.
+   */
+  setGearVisual(armourId: string | null, trinketId: string | null): void {
+    const key = `${armourId ?? ''}|${trinketId ?? ''}`;
+    if (key === this.gearKey) return;
+    this.gearKey = key;
+
+    // Detach and free whatever was there. The meshes hang off bones, so a
+    // single parent each — remove from that parent, then dispose.
+    for (const mesh of this.gearMeshes) {
+      mesh.removeFromParent();
+      mesh.geometry.dispose();
+      const material = mesh.material as THREE.Material | THREE.Material[];
+      if (Array.isArray(material)) material.forEach((m) => m.dispose());
+      else material.dispose();
+    }
+    this.gearMeshes = [];
+    if (!armourId && !trinketId) return;
+
+    const chest = this.root.getObjectByName('chest') ?? this.root;
+    const hips = this.root.getObjectByName('hips') ?? this.root;
+
+    const ARMOUR: Record<string, { colour: number; bulk: number }> = {
+      leather_vest: { colour: 0x6b4a2a, bulk: 1.1 },
+      warden_plate: { colour: 0x8a8f96, bulk: 1.22 },
+    };
+    const TRINKET: Record<string, number> = {
+      tooth_charm: 0xe8e0c0,
+      bog_heart: 0x6fa88a,
+      choir_bell: 0xbfe6ff,
+    };
+
+    if (armourId && ARMOUR[armourId]) {
+      const spec = ARMOUR[armourId];
+      const plate = new THREE.Mesh(
+        new THREE.BoxGeometry(0.42 * spec.bulk, 0.34 * spec.bulk, 0.3 * spec.bulk),
+        new THREE.MeshStandardMaterial({ color: spec.colour, roughness: 0.7, metalness: 0.25 }),
+      );
+      plate.position.set(0, 0.06, 0.02);
+      plate.castShadow = true;
+      chest.add(plate);
+      this.gearMeshes.push(plate);
+
+      // Plate shoulders read as armour at gameplay distance.
+      if (armourId === 'warden_plate') {
+        for (const side of [-1, 1]) {
+          const pad = new THREE.Mesh(
+            new THREE.BoxGeometry(0.2, 0.12, 0.26),
+            new THREE.MeshStandardMaterial({ color: spec.colour, roughness: 0.6, metalness: 0.35 }),
+          );
+          pad.position.set(side * 0.26, 0.14, 0);
+          chest.add(pad);
+          this.gearMeshes.push(pad);
+        }
+      }
+    }
+
+    if (trinketId && TRINKET[trinketId] !== undefined) {
+      const colour = TRINKET[trinketId];
+      const bead = new THREE.Mesh(
+        new THREE.IcosahedronGeometry(0.07, 0),
+        new THREE.MeshStandardMaterial({
+          color: colour,
+          emissive: new THREE.Color(colour),
+          emissiveIntensity: 0.7,
+          roughness: 0.35,
+        }),
+      );
+      bead.position.set(0, -0.02, 0.16);
+      hips.add(bead);
+      this.gearMeshes.push(bead);
+    }
   }
 
   toggleHidden(): void {

@@ -83,6 +83,33 @@ export class QuestLogUI {
       this.list.appendChild(card);
     }
 
+    // Completed quests, newest first, with the line written when they closed.
+    const journal = [...this.quests.journal].reverse();
+    if (journal.length > 0) {
+      const heading = document.createElement('h3');
+      heading.textContent = 'Journal';
+      heading.style.marginTop = '14px';
+      this.list.appendChild(heading);
+      for (const entry of journal) {
+        const def = this.quests.getDef(entry.id);
+        if (!def) continue;
+        const card = document.createElement('div');
+        card.className = 'quest-card done';
+        const when = new Date(entry.at).toLocaleDateString();
+        const note = entry.note ?? def.description;
+        const skipped = entry.skipped?.length
+          ? `<div class="journal-branch">Left undone: ${entry.skipped.map(escapeHtml).join(', ')}</div>`
+          : '';
+        card.innerHTML =
+          `<h4>${escapeHtml(def.title)}</h4>` +
+          `<p>${escapeHtml(note)}</p>` +
+          skipped +
+          `<div class="quest-reward">${when}</div>`;
+        this.list.appendChild(card);
+      }
+      return;
+    }
+
     const completed = [...this.quests.completed];
     if (completed.length > 0) {
       const heading = document.createElement('h3');

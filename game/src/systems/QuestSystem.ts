@@ -23,6 +23,8 @@ export interface QuestDef {
   requires?: string[];
   /** Mutually exclusive quests: taking one closes the other for good. */
   excludes?: string[];
+  /** One line written into the journal when the quest is completed. */
+  journalNote?: string;
   objectives: QuestObjective[];
   rewards: { xp: number; items: QuestRewardItem[] };
 }
@@ -50,6 +52,8 @@ export interface QuestDeps {
  */
 export class QuestSystem {
   readonly completed = new Set<string>();
+  /** Completed quests in the order they were finished, with the branch taken. */
+  readonly journal: Array<{ id: string; at: number; note?: string; skipped?: string[] }> = [];
   /** The one quest the HUD pins and the minimap points at. */
   tracked: string | null = null;
   readonly acknowledged = new Set<string>();
@@ -176,6 +180,12 @@ export class QuestSystem {
 
     this.runtime.delete(quest.def.id);
     this.completed.add(quest.def.id);
+    this.journal.push({
+      id: quest.def.id,
+      at: Date.now(),
+      note: quest.def.journalNote,
+      skipped: this.branchNotes(quest.def.id),
+    });
     this.bus.emit('quest:completed', { id: quest.def.id, title: quest.def.title });
     this.bus.emit('toast', { text: `Quest complete: ${quest.def.title}`, kind: 'good' });
 
@@ -194,12 +204,31 @@ export class QuestSystem {
       .join(' · ');
   }
 
-  toSave(): { active: SaveQuest[]; completed: string[]; tracked?: string | null } {
+  /** Branch lines for the journal: which of a quest's alternatives went untaken. */
+  private branchNotes(id: string): string[] {
+    const def = this.defs.get(id);
+    if (!def?.excludes?.length) return [];
+    return def.excludes
+      .filter((other) => !this.completed.has(other) && !this.runtime.has(other))
+      .map((other) => this.defs.get(other)?.title ?? other);
+  }
+
+  toSave(): {
+    active: SaveQuest[];
+    completed: string[];
+    tracked?: string | null;
+    journal?: Array<{ id: string; at: number }>;
+  } {
     const active: SaveQuest[] = [];
     for (const quest of this.runtime.values()) {
       active.push({ id: quest.def.id, progress: [...quest.progress] });
     }
-    return { active, completed: [...this.completed], tracked: this.tracked };
+    return {
+      active,
+      completed: [...this.completed],
+      tracked: this.tracked,
+      journal: this.journal.map((entry) => ({ id: entry.id, at: entry.at })),
+    };
   }
 
   /** Accepts v3 `{id, progress}` entries; a bare id string restores at zero. */
@@ -224,6 +253,15 @@ export class QuestSystem {
         Math.min(objective.count, Math.max(0, Math.floor(saved[index] ?? 0))),
       );
       this.runtime.set(id, { def, progress });
+    }
+    // Rebuild the journal from the save, oldest first, filling in the notes.
+    this.journal.length = 0;
+    const saved = (data as { journal?: Array<{ id: string; at: number }> }).journal ?? [];
+    const ordered = [...saved].sort((a, b) => a.at - b.at);
+    for (const entry of ordered) {
+      const def = this.defs.get(entry.id);
+      if (!def) continue;
+      this.journal.push({ id: entry.id, at: entry.at, note: def.journalNote });
     }
     if (data.tracked && this.runtime.has(data.tracked)) this.tracked = data.tracked;
     else this.tracked = this.runtime.keys().next().value ?? null;

@@ -208,7 +208,8 @@
             "count": 1
           }
         ]
-      }
+      },
+      "journalNote": "You burned the nest out. The road north is quiet, and Tavin owes you."
     },
     {
       "id": "q_nest_spare",
@@ -236,7 +237,8 @@
             "count": 1
           }
         ]
-      }
+      },
+      "journalNote": "You left the nest standing and walked the bank instead."
     },
     {
       "id": "q_vale",
@@ -261,7 +263,8 @@
             "count": 3
           }
         ]
-      }
+      },
+      "journalNote": "The shrine is lit and the vale has a heart again."
     },
     {
       "id": "q_choir",
@@ -290,7 +293,8 @@
             "count": 4
           }
         ]
-      }
+      },
+      "journalNote": "The singing stopped. The glass was clear the next morning."
     }
   ]
 }
