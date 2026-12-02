@@ -308,6 +308,11 @@
         transition: width 0.15s linear;
       }
 
+      /* Reduced motion: kill the decorative loops, keep the state changes. */
+      body.reduced-motion #skill-pip { animation: none; }
+      body.reduced-motion #save-flash { transition: none; }
+      body.reduced-motion #vignette { transition: none; }
+
       #photo-bar {
         position: absolute; left: 50%; bottom: 22px; transform: translateX(-50%);
         font-size: 11px; letter-spacing: 0.18em; text-transform: uppercase; color: #cfe0e4;
@@ -515,6 +520,15 @@
           <div class="set-row"><label for="set-volume">Master volume</label><input id="set-volume" type="range" min="0" max="100" value="70" /></div>
           <div class="set-row"><label for="set-sens">Mouse sensitivity</label><input id="set-sens" type="range" min="10" max="300" value="100" /></div>
           <div class="set-row"><label for="set-invert">Invert Y axis</label><input id="set-invert" type="checkbox" /></div>
+          <div class="set-row">
+            <label for="set-palette">Colour palette</label>
+            <select id="set-palette">
+              <option value="default" selected>Default</option>
+              <option value="deuteranopia">Deuteranopia (red-green)</option>
+              <option value="protanopia">Protanopia (red-blind)</option>
+            </select>
+          </div>
+          <div class="set-row"><label for="set-motion">Reduce motion</label><input id="set-motion" type="checkbox" /></div>
           <div class="set-row">
             <label for="set-quality">Quality preset</label>
             <select id="set-quality">

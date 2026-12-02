@@ -13,6 +13,10 @@
               "next": "accepted"
             },
             {
+              "text": "The shrine stone \u2014 is it still there?",
+              "next": "vale"
+            },
+            {
               "text": "What about the northern road?",
               "next": "road"
             },
@@ -96,6 +100,40 @@
               "quest": "q_road"
             }
           ]
+        },
+        "vale": {
+          "text": "Under Sena's floor, where it has been since the flood. If the road is walked, tell her. She will light it and the vale will have a heart again.",
+          "choices": [
+            {
+              "text": "I'll tell her.",
+              "action": "accept",
+              "quest": "q_vale",
+              "next": "vale_accepted"
+            },
+            {
+              "text": "Later.",
+              "action": "close"
+            }
+          ]
+        },
+        "vale_accepted": {
+          "text": "Go gently. She has waited a long time for an excuse.",
+          "choices": [
+            {
+              "text": "I will.",
+              "action": "close"
+            }
+          ]
+        },
+        "turnin_vale": {
+          "text": "The light is up. I can see it from here. Whatever else the vale loses, it will not lose that.",
+          "choices": [
+            {
+              "text": "It suits the village.",
+              "action": "turnin",
+              "quest": "q_vale"
+            }
+          ]
         }
       }
     },
@@ -158,6 +196,10 @@
               "action": "accept",
               "quest": "q_herbs",
               "next": "accepted"
+            },
+            {
+              "text": "The elder sent me about the shrine.",
+              "next": "shrine"
             },
             {
               "text": "Anything across the river?",
@@ -247,6 +289,16 @@
               "text": "Gladly.",
               "action": "turnin",
               "quest": "q_far"
+            }
+          ]
+        },
+        "shrine": {
+          "text": "He still remembers it. All right \u2014 help me shift the stone and I will set the light myself.",
+          "choices": [
+            {
+              "text": "Let's lift it.",
+              "action": "turnin",
+              "quest": "q_vale"
             }
           ]
         }

@@ -144,6 +144,10 @@ export class WorldBuilder {
   readonly doors: Array<{ name: string; x: number; z: number; y: number; yaw: number }> = [];
   /** Where the player appears inside, and the door that leads back out. */
   readonly interiorSpawn = new THREE.Vector3(-140, 3.6, 132);
+  /** Shrine at the village edge — dark until the vale quest completes. */
+  private shrineGroup: THREE.Group | null = null;
+  private shrineLight: THREE.PointLight | null = null;
+  private shrineLit = false;
   /** Loot chest on the Warden's platform; sealed until the boss dies. */
   arenaChest = { x: 62, y: 8.4, z: -80, opened: false, unlocked: false };
   private chestLid: THREE.Object3D | null = null;
@@ -174,6 +178,7 @@ export class WorldBuilder {
 
   build(terrain: Terrain, dayNight: DayNight): void {
     this.buildVillage(terrain, dayNight);
+    this.buildShrine(terrain);
     this.buildDungeonUpper();
     this.buildBridge();
     this.buildNorthVillage(terrain);
@@ -596,6 +601,60 @@ export class WorldBuilder {
         maxY: deckY + 1.1,
       });
     }
+  }
+
+  /** A stone shrine by the well, dark until 'A Light in the Vale' completes. */
+  private buildShrine(terrain: Terrain): void {
+    const x = 0;
+    const z = 14;
+    const y = terrain.sampleHeight(x, z);
+    const group = new THREE.Group();
+    group.position.set(x, y, z);
+
+    const stone = new THREE.MeshStandardMaterial({ color: 0x8a8378, roughness: 0.9 });
+    const base = new THREE.Mesh(new THREE.CylinderGeometry(1.5, 1.7, 0.4, 8), stone);
+    base.position.y = 0.2;
+    base.receiveShadow = true;
+    const pillar = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.45, 1.8, 6), stone);
+    pillar.position.y = 1.2;
+    pillar.castShadow = true;
+
+    const orb = new THREE.Mesh(
+      new THREE.IcosahedronGeometry(0.42, 1),
+      new THREE.MeshStandardMaterial({
+        color: 0xffd76a,
+        emissive: new THREE.Color(0xffb43a),
+        emissiveIntensity: 0,
+        roughness: 0.3,
+      }),
+    );
+    orb.position.y = 2.5;
+
+    const light = new THREE.PointLight(0xffc266, 0, 20, 2);
+    light.position.y = 2.6;
+
+    group.add(base, pillar, orb, light);
+    this.group.add(group);
+    this.shrineGroup = group;
+    this.shrineLight = light;
+    this.colliders.push({ x, z, r: 1.6, minY: y - 1, maxY: y + 1.2 });
+  }
+
+  /** Lights the shrine; safe to call more than once. */
+  activateShrine(): void {
+    if (this.shrineLit) return;
+    this.shrineLit = true;
+    if (this.shrineLight) this.shrineLight.intensity = 22;
+    this.shrineGroup?.traverse((child) => {
+      const mesh = child as THREE.Mesh;
+      if (!mesh.isMesh) return;
+      const material = mesh.material as THREE.MeshStandardMaterial;
+      if (material.emissive) material.emissiveIntensity = 1.6;
+    });
+  }
+
+  get isShrineLit(): boolean {
+    return this.shrineLit;
   }
 
   /** Called when the Warden dies: the chest becomes lootable. */

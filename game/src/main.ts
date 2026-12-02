@@ -150,6 +150,7 @@ class Game {
   private statsVisible = false;
   /** Auto quality steps the preset down/up from measured frame time. */
   private autoQuality = readQualityOverride() === null;
+  private reducedMotion = false;
   private frameTimeAvg = 16.7;
   private qualityCooldown = 0;
   private sessionTime = 0;
@@ -177,6 +178,8 @@ class Game {
     sensitivity: DEFAULT_SETTINGS.sensitivity,
     invertY: DEFAULT_SETTINGS.invertY,
     quality: readQualityOverride() ?? DEFAULT_SETTINGS.quality,
+    palette: DEFAULT_SETTINGS.palette,
+    reducedMotion: DEFAULT_SETTINGS.reducedMotion,
   };
 
   private readonly questDefs: QuestsFile['quests'];
@@ -352,6 +355,10 @@ class Game {
       }
     });
     this.bus.on('level:up', () => this.audio.play('levelup'));
+    this.bus.on('quest:completed', (p) => {
+      if (p.id === 'q_vale') this.world.activateShrine();
+    });
+
     this.bus.on('quest:completed', () => {
       this.audio.play('quest');
       this.save();
@@ -396,6 +403,25 @@ class Game {
     this.input.exitPointerLock();
   }
 
+  /** Palette swaps the HUD accent colours; reduced motion stops decorative loops. */
+  private applyAccessibility(settings: GameSettings): void {
+    const palettes: Record<string, { gold: string; teal: string; blood: string }> = {
+      default: { gold: '#e8c479', teal: '#4fd1c5', blood: '#d9534f' },
+      // Red-green: move the "danger" hue to orange and the "safe" hue to blue.
+      deuteranopia: { gold: '#f0b429', teal: '#4cc9f0', blood: '#f3722c' },
+      protanopia: { gold: '#ffd166', teal: '#06d6a0', blood: '#ef476f' },
+    };
+    const palette = palettes[settings.palette] ?? palettes.default!;
+    const root = document.documentElement.style;
+    root.setProperty('--gold', palette.gold);
+    root.setProperty('--teal', palette.teal);
+    root.setProperty('--blood', palette.blood);
+
+    document.body.classList.toggle('reduced-motion', settings.reducedMotion);
+    this.reducedMotion = settings.reducedMotion;
+    this.minimap?.setPalette(settings.palette);
+  }
+
   private applySettings(settings: GameSettings): void {
     this.settings.volume = settings.volume;
     this.settings.sensitivity = settings.sensitivity;
@@ -405,6 +431,7 @@ class Game {
     this.input.setSensitivity(settings.sensitivity);
     this.input.setInvertY(settings.invertY);
     this.engine.setQuality(settings.quality);
+    this.applyAccessibility(settings);
   }
 
   // ------------------------------------------------------------- game start
@@ -643,6 +670,11 @@ class Game {
       sensitivity: save.settings.sensitivity,
       invertY: save.settings.invertY,
       quality: save.settings.quality,
+      palette:
+        save.settings.palette === 'deuteranopia' || save.settings.palette === 'protanopia'
+          ? save.settings.palette
+          : 'default',
+      reducedMotion: save.settings.reducedMotion === true,
     });
     if (save.settings.bindings) this.input.applyBindings(save.settings.bindings as never);
 
@@ -1357,7 +1389,7 @@ class Game {
     shape.scale.set(scale, 1, scale);
     (shape.material as THREE.MeshBasicMaterial).opacity = 0.25 + progress * 0.55;
     // A tiny pulse on the body so the enemy itself reads as winding up.
-    enemy.root.scale.setScalar(1 + Math.sin(progress * Math.PI) * 0.04);
+    if (!this.reducedMotion) enemy.root.scale.setScalar(1 + Math.sin(progress * Math.PI) * 0.04);
   }
 
   /** A floating chevron over the player's head, aimed at the tracked objective. */
@@ -1405,7 +1437,7 @@ class Game {
     arrow.visible = true;
     arrow.position.set(
       player.position.x,
-      player.position.y + 2.35 + Math.sin(this.waypointPhase) * 0.08,
+      player.position.y + 2.35 + (this.reducedMotion ? 0 : Math.sin(this.waypointPhase) * 0.08),
       player.position.z,
     );
     arrow.rotation.y = Math.atan2(dx, dz);

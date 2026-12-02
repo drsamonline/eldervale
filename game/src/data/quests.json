@@ -237,6 +237,31 @@
           }
         ]
       }
+    },
+    {
+      "id": "q_vale",
+      "title": "A Light in the Vale",
+      "description": "Sena has kept the old shrine stone since the flood. Walk the road, then tell her the vale is safe \u2014 she will light it again.",
+      "giver": "elder",
+      "requires": [
+        "q_road"
+      ],
+      "objectives": [
+        {
+          "type": "talk",
+          "targetId": "villager_b",
+          "count": 1
+        }
+      ],
+      "rewards": {
+        "xp": 400,
+        "items": [
+          {
+            "id": "health_potion",
+            "count": 3
+          }
+        ]
+      }
     }
   ]
 }

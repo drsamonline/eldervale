@@ -53,7 +53,7 @@
 
 | ID | Enhancement | Impact | Effort |
 | --- | --- | --- | --- |
-| Q-01 | ~~Quest chains + branching pairs~~ shipped | High | — |
+| Q-01 | ~~Quest chains + branching pairs + a world-changing finale~~ shipped | High | — |
 | Q-02 | Timed quests and a fail state with a recovery path | Med | M |
 | Q-03 | Objective markers in the world (beam of light) and on a minimap | High | M |
 | Q-04 | Dialogue conditions (show a branch only if a quest is complete / item held) | High | S |

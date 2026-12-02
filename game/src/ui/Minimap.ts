@@ -42,6 +42,7 @@ export class Minimap {
   private readonly fog: HTMLCanvasElement;
   private readonly fogCtx: CanvasRenderingContext2D | null;
   private maskDirty = true;
+  private colours = { enemy: '#e0574f', boss: '#ff8a3a', npc: '#e8c479', herb: '#6fe3c4' };
 
   constructor(canvas: HTMLCanvasElement, compass: HTMLCanvasElement) {
     this.canvas = canvas;
@@ -58,6 +59,17 @@ export class Minimap {
     this.fog.width = canvas.width;
     this.fog.height = canvas.height;
     this.fogCtx = this.fog.getContext('2d');
+  }
+
+  /** Enemy dots are the ones that matter for colour-blind players. */
+  setPalette(palette: 'default' | 'deuteranopia' | 'protanopia'): void {
+    if (palette === 'deuteranopia') {
+      this.colours = { enemy: '#f3722c', boss: '#ffd166', npc: '#4cc9f0', herb: '#a7f3d0' };
+    } else if (palette === 'protanopia') {
+      this.colours = { enemy: '#ef476f', boss: '#ffd166', npc: '#06d6a0', herb: '#b8e6ff' };
+    } else {
+      this.colours = { enemy: '#e0574f', boss: '#ff8a3a', npc: '#e8c479', herb: '#6fe3c4' };
+    }
   }
 
   private cellIndex(x: number, z: number): number {
@@ -179,7 +191,7 @@ export class Minimap {
     }
 
     // Herbs.
-    ctx.fillStyle = '#6fe3c4';
+    ctx.fillStyle = this.colours.herb;
     for (const herb of data.herbs) {
       if (!herb.object.visible) continue;
       if (!this.isExplored(herb.position.x, herb.position.z)) continue;
@@ -187,7 +199,7 @@ export class Minimap {
     }
 
     // NPCs.
-    ctx.fillStyle = '#e8c479';
+    ctx.fillStyle = this.colours.npc;
     for (const npc of data.npcs) {
       if (!this.isExplored(npc.position.x, npc.position.z)) continue;
       this.dot(ctx, npc.position.x, npc.position.z, data, cx, cy, scale, 3);
@@ -197,7 +209,7 @@ export class Minimap {
     for (const enemy of data.enemies) {
       if (enemy.isDead) continue;
       if (!this.isExplored(enemy.position.x, enemy.position.z)) continue;
-      ctx.fillStyle = enemy.boss ? '#ff8a3a' : '#e0574f';
+      ctx.fillStyle = enemy.boss ? this.colours.boss : this.colours.enemy;
       this.dot(ctx, enemy.position.x, enemy.position.z, data, cx, cy, scale, enemy.boss ? 4.5 : 3);
     }
 

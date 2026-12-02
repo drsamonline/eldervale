@@ -69,6 +69,9 @@ export class Enemy extends Entity {
   private slowTime = 0;
   private slowFactor = 1;
   private voiceCooldown = 0;
+  /** Which way an archer is circling; flips every couple of seconds. */
+  private strafeDir = 1;
+  private strafeTimer = 0;
 
   private readonly deps: EnemyDeps;
   private readonly mixer: THREE.AnimationMixer;
@@ -372,10 +375,29 @@ export class Enemy extends Entity {
           this.play('walk', 0.2);
           break;
         }
-        // Archers kite: they back off when the player closes, hold the line at range.
-        if (this.ranged && dist < 5.5) this.moveAway(playerPos, this.effSpeed * 0.85, dt);
-        else if (this.ranged && dist < 11) this.velocity.multiplyScalar(0.85);
-        else this.moveTowards(playerPos, this.effSpeed, dt);
+        // Archers kite: back off when closed on, circle at range, close otherwise.
+        this.strafeTimer -= dt;
+        if (this.strafeTimer <= 0) {
+          this.strafeTimer = 1.4 + Math.random() * 1.6;
+          this.strafeDir = Math.random() < 0.5 ? -1 : 1;
+        }
+        if (this.ranged && dist < 5.5) {
+          this.moveAway(playerPos, this.effSpeed * 0.85, dt);
+        } else if (this.ranged && dist < 11) {
+          // Sidestep: perpendicular to the line of sight, so arrows are harder
+          // to trade with and the archer never stands still in the open.
+          const dx = playerPos.x - this.position.x;
+          const dz = playerPos.z - this.position.z;
+          const len = Math.hypot(dx, dz) || 1;
+          const strafeX = (-dz / len) * this.strafeDir;
+          const strafeZ = (dx / len) * this.strafeDir;
+          const speed = this.effSpeed * 0.45;
+          const accel = Math.min(1, 8 * dt);
+          this.velocity.x += (strafeX * speed - this.velocity.x) * accel;
+          this.velocity.z += (strafeZ * speed - this.velocity.z) * accel;
+        } else {
+          this.moveTowards(playerPos, this.effSpeed, dt);
+        }
         this.faceTowards(playerPos, dt, 10);
         this.play('run', 0.15);
         const canReach = this.ranged ? dist < this.effRange && dist > 3.2 : dist < this.effRange;

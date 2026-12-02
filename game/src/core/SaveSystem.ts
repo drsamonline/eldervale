@@ -72,6 +72,8 @@ export interface SaveDataV3 {
     invertY: boolean;
     quality: 'low' | 'medium' | 'high';
     bindings: Record<string, string[]>;
+    palette?: string;
+    reducedMotion?: boolean;
   };
 }
 
@@ -103,7 +105,11 @@ interface SaveDataV1 {
   timeOfDay: number;
 }
 
+export type Palette = 'default' | 'deuteranopia' | 'protanopia';
+
 export interface SettingsSnapshot {
+  palette: Palette;
+  reducedMotion: boolean;
   volume: number;
   sensitivity: number;
   invertY: boolean;
@@ -112,6 +118,8 @@ export interface SettingsSnapshot {
 }
 
 export const DEFAULT_SETTINGS: SettingsSnapshot = {
+  palette: 'default',
+  reducedMotion: false,
   volume: 0.7,
   sensitivity: 1,
   invertY: false,

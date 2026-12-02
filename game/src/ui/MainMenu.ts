@@ -9,6 +9,8 @@ export interface GameSettings {
   sensitivity: number;
   invertY: boolean;
   quality: Quality;
+  palette: 'default' | 'deuteranopia' | 'protanopia';
+  reducedMotion: boolean;
 }
 
 export interface MainMenuOptions {
@@ -62,6 +64,8 @@ export class MainMenu {
   private readonly sensInput = el<HTMLInputElement>('set-sens');
   private readonly invertInput = el<HTMLInputElement>('set-invert');
   private readonly qualitySelect = el<HTMLSelectElement>('set-quality');
+  private readonly paletteSelect = el<HTMLSelectElement>('set-palette');
+  private readonly motionCheck = el<HTMLInputElement>('set-motion');
   private readonly bindsRoot = el('binds');
   private readonly settingsClose = el<HTMLButtonElement>('settings-close');
 
@@ -105,6 +109,18 @@ export class MainMenu {
       this.settings.invertY = this.invertInput.checked;
       this.opts.onSettingsChanged(this.settings);
     });
+    this.paletteSelect.addEventListener('change', () => {
+      const value = this.paletteSelect.value;
+      this.settings.palette =
+        value === 'deuteranopia' || value === 'protanopia' ? value : 'default';
+      this.opts.onSettingsChanged(this.settings);
+    });
+
+    this.motionCheck.addEventListener('change', () => {
+      this.settings.reducedMotion = this.motionCheck.checked;
+      this.opts.onSettingsChanged(this.settings);
+    });
+
     this.qualitySelect.addEventListener('change', () => {
       const value = this.qualitySelect.value;
       this.settings.quality = value === 'low' || value === 'high' ? value : 'medium';
