@@ -44,7 +44,7 @@ A vertical slice of an action RPG: one village, one dungeon, a forest, a river, 
 | **Quests** | 11 data-driven quests (kill / collect / talk) · **prerequisite chains** (`requires`) · **branching pairs** that close each other off · **a journal** recording each completed quest with the branch you left undone · **a chain that changes the world** (finish *A Light in the Vale* and the village shrine lights for good) · **tracked quest** pinned in the HUD, on the minimap and by a floating chevron · objectives advance on the event bus · rewards auto-granted |
 | **NPCs** | 4 villagers · idle look-around · floating `!` / `?` markers · typewriter dialogue with branching choices |
 | **Inventory** | Equipped gear shows on the model (chest plate, shoulder pads, trinket glow) · 20 slots · stacking · **recipe discovery** · **three equipment slots** · **gear sets** (Trophy Kit, Drowned Regalia) that add a bonus when every piece is worn · potions · **crafting** (5 recipes) · enemies drop loot |
-| **Saves** | **3 manual slots** with a picker (level, HP, quests, timestamp, rename, delete, **export / import JSON**) · a "Saved" flash on every write · versioned v3 JSON · quest objective progress persisted · autosave 60 s + on completion · v1 → v2 → v3 migration · corrupt save recovers instead of throwing |
+| **Saves** | **3 manual slots** with a picker (thumbnail, level, HP, quests, timestamp, rename, delete, **export / import JSON**) · a "Saved" flash on every write · versioned v3 JSON · quest objective progress persisted · autosave 60 s + on completion · v1 → v2 → v3 migration · corrupt save recovers instead of throwing |
 | **Input** | Rebindable action map · pointer-lock mouse look · gamepad · **touch stick + four buttons, shown only on coarse-pointer devices** |
 | **HUD** | HP / stamina / XP bars · **skill-point pip** · hotbar · quest tracker · **boss health bar** · **fog-of-war minimap** · **scrolling compass** · toasts · damage vignette |
 | **Touch** | 78 px thumb targets, 132 px stick lifted clear of the hotbar, safe-area insets |
@@ -96,7 +96,7 @@ Click the canvas to lock the pointer. URL flags: `?quality=low|medium|high`, `?p
 | NPCs, dialogue, quests, inventory, XP | No quest chains / prerequisites |
 | HUD, menus, settings, rebinding, touch, PWA | Touch verified in an emulated 390×844 viewport, not on hardware |
 | Save v3 with 3 slots, picker, delete, objective progress, migration | Cloud/export saves |
-| Budgets measured, 55 unit tests behind a coverage gate + a headless E2E smoke in CI, adaptive quality, frame-log harness | Real-device performance |
+| Budgets measured, 56 unit tests behind a coverage gate + a headless E2E smoke in CI, adaptive quality, frame-log harness | Real-device performance |
 
 Full breakdown: **[ROADMAP.md](ROADMAP.md)** · Backlog of 84 items: **[ENHANCEMENTS.md](ENHANCEMENTS.md)** · Build order and gates: **[PLAN.md](PLAN.md)** · Module map: **[documentation/architecture.md](documentation/architecture.md)**
 

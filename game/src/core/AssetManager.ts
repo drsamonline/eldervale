@@ -31,7 +31,8 @@ export type CharacterId =
   | 'archer'
   | 'bog'
   | 'cultist'
-  | 'choir';
+  | 'choir'
+  | 'knight';
 
 export interface CharacterAsset {
   root: THREE.Object3D;
@@ -116,6 +117,15 @@ const CULTIST_PALETTE: Palette = {
   accent: 0x8fd6ff,
   metal: 0x5a6b7d,
   dark: 0x1a2230,
+};
+
+/** Steel plate and a tower shield — the shielded knight. */
+const KNIGHT_PALETTE: Palette = {
+  skin: 0xc9a382,
+  cloth: 0x4a5560,
+  accent: 0xb8c4cf,
+  metal: 0x9aa6b2,
+  dark: 0x232b33,
 };
 
 /** Tall, robed, frost-white — the third boss. */
@@ -599,6 +609,10 @@ function buildProceduralCharacter(id: CharacterId): CharacterAsset {
     palette = CULTIST_PALETTE;
     bulk = 0.86;
     scale = 0.9;
+  } else if (id === 'knight') {
+    palette = KNIGHT_PALETTE;
+    bulk = 1.18;
+    scale = 1.06;
   } else if (id === 'choir') {
     palette = CHOIR_PALETTE;
     bulk = 1.05;

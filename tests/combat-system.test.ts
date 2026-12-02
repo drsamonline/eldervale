@@ -37,6 +37,7 @@ function makeEnemy(overrides: Record<string, unknown> = {}) {
     hp: 100,
     stats: { hp: 100, attackRange: 2, windup: 0.5 },
     damageMultiplier: (type: string) => (type === 'fire' ? 1.5 : type === 'frost' ? 0.5 : 1),
+    guardMultiplier: () => 1,
     takeDamage: vi.fn(() => true),
     applyBurn: vi.fn(),
     applySlow: vi.fn(),
@@ -130,6 +131,26 @@ describe('CombatSystem', () => {
 
     expect((armoured as unknown as { takeDamage: ReturnType<typeof vi.fn> }).takeDamage).toHaveBeenCalledWith(
       1, 0, 0, 0,
+    );
+  });
+
+  it('cuts a shielded hit to a tenth', () => {
+    const { combat } = makeCombat();
+    const knight = makeEnemy({ guardMultiplier: () => 0.1 });
+    combat.setEnemies([knight] as never);
+
+    combat.playerSwing({
+      origin: new THREE.Vector3(0, 0, 0),
+      forward,
+      range: 2.4,
+      halfAngle: 0.9,
+      damage: 20,
+      knockback: 0,
+      damageType: 'physical',
+    });
+
+    expect((knight as unknown as { takeDamage: ReturnType<typeof vi.fn> }).takeDamage).toHaveBeenCalledWith(
+      2, 0, 0, 0,
     );
   });
 

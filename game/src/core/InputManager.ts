@@ -146,6 +146,11 @@ export class InputManager {
   }
 
   // ---------------------------------------------------------------- bindings
+  /** Drops every custom binding and returns to the shipped defaults. */
+  resetBindings(): void {
+    this.bindings = { ...DEFAULT_BINDINGS };
+  }
+
   applyBindings(partial: Partial<Bindings>): void {
     for (const key of Object.keys(partial) as ActionName[]) {
       const value = partial[key];

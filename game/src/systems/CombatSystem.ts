@@ -183,14 +183,23 @@ export class CombatSystem {
       }
 
       const type = params.damageType ?? 'physical';
-      // Elemental resistance: hounds fear fire, brutes shrug it off.
-      const damage = Math.max(1, Math.round(params.damage * enemy.damageMultiplier(type)));
+      // Elemental resistance, then the shield: a knight facing you absorbs the
+      // hit, so the answer is to parry and strike while it is staggered.
+      const guard = enemy.guardMultiplier(params.origin.x, params.origin.z);
+      const damage = Math.max(1, Math.round(params.damage * enemy.damageMultiplier(type) * guard));
       const landed = enemy.takeDamage(damage, params.origin.x, params.origin.z, params.knockback);
       if (landed) {
         hits++;
         if (type === 'fire') enemy.applyBurn(3, 3);
         else if (type === 'frost') enemy.applySlow(3, 0.55);
-        const colour = type === 'fire' ? 0xff9a4a : type === 'frost' ? 0x8fd6ff : 0xffd166;
+        const colour =
+          guard < 1
+            ? 0x9fb3bb
+            : type === 'fire'
+              ? 0xff9a4a
+              : type === 'frost'
+                ? 0x8fd6ff
+                : 0xffd166;
         this.spawnNumber(`${damage}`, enemy.position, colour);
         this.hitstopTimer = HITSTOP_SECONDS;
         this.audio.play('hit');

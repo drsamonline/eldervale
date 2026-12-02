@@ -1,5 +1,5 @@
 import { el } from './HUD';
-import { SaveSystem, SAVE_SLOTS } from '../core/SaveSystem';
+import { DEFAULT_SETTINGS, SaveSystem, SAVE_SLOTS } from '../core/SaveSystem';
 import type { ActionName, InputManager } from '../core/InputManager';
 import type { AudioManager } from '../audio/AudioManager';
 import type { Quality } from '../core/Engine';
@@ -66,6 +66,7 @@ export class MainMenu {
   private readonly qualitySelect = el<HTMLSelectElement>('set-quality');
   private readonly paletteSelect = el<HTMLSelectElement>('set-palette');
   private readonly motionCheck = el<HTMLInputElement>('set-motion');
+  private readonly resetButton = el<HTMLButtonElement>('set-reset');
   private readonly bindsRoot = el('binds');
   private readonly settingsClose = el<HTMLButtonElement>('settings-close');
 
@@ -119,6 +120,19 @@ export class MainMenu {
     this.motionCheck.addEventListener('change', () => {
       this.settings.reducedMotion = this.motionCheck.checked;
       this.opts.onSettingsChanged(this.settings);
+    });
+
+    this.resetButton.addEventListener('click', () => {
+      this.settings.volume = DEFAULT_SETTINGS.volume;
+      this.settings.sensitivity = DEFAULT_SETTINGS.sensitivity;
+      this.settings.invertY = DEFAULT_SETTINGS.invertY;
+      this.settings.quality = DEFAULT_SETTINGS.quality;
+      this.settings.palette = DEFAULT_SETTINGS.palette;
+      this.settings.reducedMotion = DEFAULT_SETTINGS.reducedMotion;
+      this.opts.input.resetBindings();
+      this.syncInputs();
+      this.opts.onSettingsChanged(this.settings);
+      this.renderBinds();
     });
 
     this.qualitySelect.addEventListener('change', () => {
@@ -251,6 +265,7 @@ export class MainMenu {
         const when = summary.timestamp ? new Date(summary.timestamp).toLocaleString() : 'unknown';
         const label = summary.name ? `Slot ${slot} · ${summary.name}` : `Slot ${slot}`;
         meta.innerHTML =
+          (summary.thumb ? `<img class="slot-thumb" src="${summary.thumb}" alt="" />` : '') +
           `<b>${label}</b>Level ${summary.level} · ${summary.hp} HP · ` +
           `${summary.quests} active quest${summary.quests === 1 ? '' : 's'}<br />${when}`;
       }

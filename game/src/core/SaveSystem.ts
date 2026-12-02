@@ -19,6 +19,7 @@ export function slotKey(slot: number): string {
 
 export interface SlotSummary {
   name: string;
+  thumb: string;
   slot: number;
   empty: boolean;
   level: number;
@@ -42,6 +43,8 @@ export interface SaveDataV3 {
   version: 3;
   /** Player-chosen label for the slot. */
   name?: string;
+  /** 128x72 JPEG of the view when the slot was written. */
+  thumb?: string;
   timestamp: number;
   player: {
     pos: [number, number, number];
@@ -281,7 +284,17 @@ export class SaveSystem {
   }
 
   static summary(slot: number): SlotSummary {
-    const empty: SlotSummary = { slot, empty: true, level: 0, hp: 0, quests: 0, timestamp: 0, version: 0, name: '' };
+    const empty: SlotSummary = {
+      slot,
+      empty: true,
+      level: 0,
+      hp: 0,
+      quests: 0,
+      timestamp: 0,
+      version: 0,
+      name: '',
+      thumb: '',
+    };
     try {
       const raw = localStorage.getItem(slotKey(slot));
       if (!raw) return empty;
@@ -298,6 +311,7 @@ export class SaveSystem {
         timestamp: isFiniteNumber(rec.timestamp) ? rec.timestamp : 0,
         version: isFiniteNumber(rec.version) ? rec.version : 1,
         name: typeof rec.name === 'string' ? rec.name : '',
+        thumb: typeof rec.thumb === 'string' && rec.thumb.startsWith('data:image/') ? rec.thumb : '',
       };
     } catch {
       return empty;

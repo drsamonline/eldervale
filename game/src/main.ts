@@ -66,6 +66,7 @@ const DROPS: Record<string, Array<{ id: string; count: number }>> = {
   bog: [{ id: 'bog_heart', count: 1 }, { id: 'health_potion', count: 3 }],
   cultist: [{ id: 'herb', count: 2 }, { id: 'health_potion', count: 1 }],
   choir: [{ id: 'choir_bell', count: 1 }, { id: 'health_potion', count: 4 }],
+  knight: [{ id: 'health_potion', count: 2 }, { id: 'goblin_ear', count: 1 }],
   alpha: [{ id: 'herb', count: 2 }, { id: 'health_potion', count: 1 }],
 };
 
@@ -614,7 +615,9 @@ class Game {
                     ? 'cultist'
                     : type === 'choir'
                       ? 'choir'
-                      : 'goblin';
+                      : type === 'knight'
+                        ? 'knight'
+                        : 'goblin';
     const asset = this.assets.createCharacter(characterId);
     const enemy = new Enemy(
       asset,
@@ -636,6 +639,7 @@ class Game {
         boss: options.boss === true,
         ranged: def.ranged === true,
         elite: def.elite === true,
+        guard: def.guard === true,
         arena: options.arena,
       },
       {
@@ -670,8 +674,11 @@ class Game {
   // ------------------------------------------------------------- save/load
   private save(): void {
     if (!this.player) return;
+    const thumb = this.captureThumb();
     const data: SaveDataV3 = {
       version: 3,
+      ...(thumb ? { thumb } : {}),
+      name: SaveSystem.summary(this.activeSlot).name || undefined,
       timestamp: Date.now(),
       player: {
         pos: [this.player.position.x, this.player.position.y, this.player.position.z],
@@ -1005,6 +1012,23 @@ class Game {
    * Photo mode: hides the HUD, stops the player and leaves mouse-look and zoom on
    * the orbit camera so you can frame a shot without the game moving under you.
    */
+  /** A small JPEG of the current view, stored with the save. */
+  private captureThumb(): string | null {
+    try {
+      this.engine.render();
+      const canvas = document.createElement('canvas');
+      canvas.width = 128;
+      canvas.height = 72;
+      const context = canvas.getContext('2d');
+      if (!context) return null;
+      context.drawImage(this.engine.canvas, 0, 0, canvas.width, canvas.height);
+      return canvas.toDataURL('image/jpeg', 0.55);
+    } catch {
+      // A lost context or a blocked canvas is not worth failing a save over.
+      return null;
+    }
+  }
+
   /** Renders once more, then saves the canvas — no preserveDrawingBuffer needed. */
   private captureScreenshot(): void {
     this.engine.render();

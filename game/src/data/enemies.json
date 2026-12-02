@@ -133,5 +133,20 @@
       "fire": 1.4,
       "frost": 0.5
     }
+  },
+  "knight": {
+    "name": "Shield Knight",
+    "hp": 95,
+    "damage": 16,
+    "speed": 2.0,
+    "xp": 90,
+    "attackRange": 2.6,
+    "attackCooldown": 1.6,
+    "windup": 0.9,
+    "resist": {
+      "fire": 1.0,
+      "frost": 1.2
+    },
+    "guard": true
   }
 }

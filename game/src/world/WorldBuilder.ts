@@ -46,7 +46,8 @@ export type EnemySpawnType =
   | 'alpha'
   | 'bog'
   | 'cultist'
-  | 'choir';
+  | 'choir'
+  | 'knight';
 
 export interface EnemySpawn {
   id: string;
@@ -1246,7 +1247,7 @@ export class WorldBuilder {
       z: number;
       radius: number;
       count: number;
-      type: 'goblin' | 'hound' | 'archer' | 'brute' | 'alpha' | 'cultist';
+      type: 'goblin' | 'hound' | 'archer' | 'brute' | 'alpha' | 'cultist' | 'knight';
     }> = [
       { x: 44, z: 34, radius: 9, count: 2, type: 'goblin' },
       { x: -46, z: 30, radius: 10, count: 2, type: 'hound' },
@@ -1255,6 +1256,7 @@ export class WorldBuilder {
       { x: -30, z: 96, radius: 7, count: 1, type: 'brute' },
       { x: 34, z: 84, radius: 8, count: 1, type: 'alpha' },
       { x: -22, z: 118, radius: 7, count: 2, type: 'cultist' },
+      { x: 56, z: -50, radius: 6, count: 2, type: 'knight' },
     ];
     let id = 0;
     for (const zone of zones) {

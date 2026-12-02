@@ -14,6 +14,8 @@ export interface EnemyStats {
   elite?: boolean;
   /** Damage multipliers per element: 1.5 = weak to it, 0.6 = resists it. */
   resist?: { fire?: number; frost?: number };
+  /** Carries a shield: frontal hits are mostly absorbed unless staggered. */
+  guard?: boolean;
   hp: number;
   damage: number;
   speed: number;
@@ -69,6 +71,8 @@ export class Enemy extends Entity {
   private slowTime = 0;
   private slowFactor = 1;
   private voiceCooldown = 0;
+  /** True when this enemy carries a shield; see absorbs(). */
+  private guard = false;
   /** Which way an archer is circling; flips every couple of seconds. */
   private strafeDir = 1;
   private strafeTimer = 0;
@@ -100,6 +104,7 @@ export class Enemy extends Entity {
       ranged?: boolean;
       elite?: boolean;
       arena?: { x: number; z: number; r: number };
+      guard?: boolean;
     },
     deps: EnemyDeps,
   ) {
@@ -112,6 +117,7 @@ export class Enemy extends Entity {
     this.elite = opts.elite === true;
     this.arena = opts.arena ?? null;
     this.awake = this.arena === null;
+    this.guard = opts.guard === true;
     this.radius = this.boss ? 0.75 : this.elite ? 0.55 : 0.42;
     this.height = this.boss ? 2.6 : this.elite ? 1.9 : 1.5;
     if (this.elite) asset.root.scale.multiplyScalar(1.22);
@@ -549,6 +555,23 @@ export class Enemy extends Entity {
     let delta = ((targetYaw - this.root.rotation.y + Math.PI) % (Math.PI * 2)) - Math.PI;
     if (delta < -Math.PI) delta += Math.PI * 2;
     this.root.rotation.y += delta * Math.min(1, rate * dt);
+  }
+
+  /**
+   * A shielded enemy facing the blow takes a tenth of it. Parrying puts it in
+   * the stagger state, which drops the guard — that is the intended answer.
+   */
+  guardMultiplier(fromX: number, fromZ: number): number {
+    if (!this.guard || this.state === 'stagger' || this.state === 'dead') return 1;
+    const dx = fromX - this.position.x;
+    const dz = fromZ - this.position.z;
+    const length = Math.hypot(dx, dz);
+    if (length < 0.001) return 1;
+    // The rig faces +Z in its own space; the yaw rotates that into the world.
+    const facingX = Math.sin(this.root.rotation.y);
+    const facingZ = Math.cos(this.root.rotation.y);
+    const dot = (dx / length) * facingX + (dz / length) * facingZ;
+    return dot < -0.35 ? 0.1 : 1;
   }
 
   /** Element multiplier for this enemy; 1 when it has no opinion. */

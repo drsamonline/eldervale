@@ -336,6 +336,10 @@
       .recipe .short { color: #e0574f; }
       .recipe .meta.locked b { color: #5d7078; }
       .quest-card.tracked { border-left: 2px solid var(--gold); }
+      .slot-thumb {
+        float: left; width: 76px; height: 43px; margin: 0 10px 4px 0;
+        border-radius: 4px; border: 1px solid rgba(255, 255, 255, 0.12); object-fit: cover;
+      }
       .quest-card.done { opacity: 0.82; border-left: 2px solid rgba(79, 209, 197, 0.4); }
       .journal-branch { font-size: 11px; color: #e0574f; margin-top: 4px; }
       .tracked-tag { display: block; margin-top: 8px; font-size: 10px; letter-spacing: 0.14em; color: var(--gold); }
@@ -402,7 +406,7 @@
         #inv-detail { border-left: 0; padding-left: 0; border-top: 1px solid rgba(255,255,255,0.08); padding-top: 10px; }
       }
     </style>
-    <script type="module" crossorigin src="/eldervale/play/assets/index-YsS8qiqF.js"></script>
+    <script type="module" crossorigin src="/eldervale/play/assets/index-Dudvc6Bu.js"></script>
     <link rel="modulepreload" crossorigin href="/eldervale/play/assets/three-Bv5xWQHg.js">
     <link rel="modulepreload" crossorigin href="/eldervale/play/assets/postfx-DtR371zw.js">
     <link rel="modulepreload" crossorigin href="/eldervale/play/assets/audio-B3uvysex.js">
@@ -552,6 +556,7 @@
             </select>
           </div>
           <div class="set-row"><label for="set-motion">Reduce motion</label><input id="set-motion" type="checkbox" /></div>
+          <div class="set-row"><label>Reset</label><button id="set-reset" class="small">Restore defaults</button></div>
           <div class="set-row">
             <label for="set-quality">Quality preset</label>
             <select id="set-quality">
