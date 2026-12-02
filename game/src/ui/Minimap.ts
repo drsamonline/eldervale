@@ -11,6 +11,8 @@ export interface MinimapData {
   npcs: NPC[];
   herbs: HerbSpawn[];
   colliders: Collider[];
+  /** Tracked-objective pin, in world space. */
+  marker?: { x: number; z: number } | null;
 }
 
 const RANGE_METRES = 68;
@@ -202,6 +204,21 @@ export class Minimap {
     ctx.restore();
 
     this.drawFog(data, cx, cy, scale);
+
+    // Tracked objective: a gold diamond with a ring, always on top of the fog.
+    if (data.marker) {
+      const mx = cx + (data.marker.x - data.playerX) * scale;
+      const my = cy + (data.marker.z - data.playerZ) * scale;
+      ctx.save();
+      ctx.translate(mx, my);
+      ctx.rotate(Math.PI / 4);
+      ctx.fillStyle = '#ffd76a';
+      ctx.fillRect(-4, -4, 8, 8);
+      ctx.strokeStyle = 'rgba(255, 215, 106, 0.55)';
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(-6.5, -6.5, 13, 13);
+      ctx.restore();
+    }
 
     // Player arrow at the centre, pointing where they face.
     ctx.save();

@@ -79,6 +79,20 @@
         background: linear-gradient(180deg, transparent, rgba(4, 8, 10, 0.85));
       }
 
+      .gallery {
+        display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+        gap: 14px; max-width: 1120px; margin: 26px auto 0; padding: 0 20px;
+      }
+      .gallery figure { margin: 0; }
+      .gallery img {
+        width: 100%; display: block; border-radius: 10px;
+        border: 1px solid rgba(232, 196, 121, 0.18);
+        box-shadow: 0 14px 40px rgba(0, 0, 0, 0.45);
+      }
+      .gallery figcaption {
+        font-size: 11px; color: #5d7078; letter-spacing: 0.06em; margin-top: 8px; text-align: center;
+      }
+
       .strip { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin: 34px 0 0; }
       .pill {
         font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase;
@@ -160,14 +174,25 @@
       </div>
 
       <div class="strip">
-        <span class="pill"><b>~281 KB</b> gzipped</span>
+        <span class="pill"><b>~288 KB</b> gzipped</span>
         <span class="pill"><b>0</b> external assets</span>
         <span class="pill"><b>~60</b> draw calls</span>
         <span class="pill"><b>3</b> save slots</span>
-        <span class="pill"><b>27</b> tests</span>
-        <span class="pill"><b>6</b> quests</span>
+        <span class="pill"><b>45</b> tests</span>
+        <span class="pill"><b>7</b> quests</span>
         <span class="pill"><b>60 Hz</b> fixed step</span>
         <span class="pill"><b>three.js</b> r160</span>
+      </div>
+
+      <div class="gallery">
+        <figure>
+          <img src="assets/shot-menu.png" alt="Main menu with the save-slot picker open" loading="lazy" />
+          <figcaption>Main menu · three slots with level, HP, quest count and timestamp</figcaption>
+        </figure>
+        <figure>
+          <img src="assets/shot-hud.png" alt="Gameplay HUD: vitals, compass, fog-of-war minimap and hotbar" loading="lazy" />
+          <figcaption>In game · vitals, compass, fog-of-war minimap, hotbar, skill pip</figcaption>
+        </figure>
       </div>
     </header>
 
@@ -246,7 +271,7 @@
           <tr><th>Budget</th><th>Target</th><th>Measured</th></tr>
         </thead>
         <tbody>
-          <tr><td>Bundle (gzipped)</td><td class="num">&lt; 25 MB</td><td class="num">287 KB</td></tr>
+          <tr><td>Bundle (gzipped)</td><td class="num">&lt; 25 MB</td><td class="num">288 KB</td></tr>
           <tr><td>Draw calls</td><td class="num">≤ 150</td><td class="num">~60</td></tr>
           <tr><td>Visible triangles</td><td class="num">≤ 300k</td><td class="num">~62k</td></tr>
           <tr><td>Terrain</td><td class="num">≤ 65k tris</td><td class="num">32,768 tris</td></tr>
@@ -278,12 +303,13 @@
         <div class="phase"><span class="n">16</span><span class="t">Content<small>Cottage interiors · fire + frost weapons · elites</small></span><span class="tag done">Shipped</span></div>
         <div class="phase"><span class="n">17</span><span class="t">Breadth<small>Second boss · elemental resistances · touch controls</small></span><span class="tag done">Shipped</span></div>
         <div class="phase"><span class="n">18</span><span class="t">Fit and finish<small>Adaptive render scale · boss bar · recipe discovery</small></span><span class="tag done">Shipped</span></div>
+        <div class="phase"><span class="n">19</span><span class="t">Navigation<small>Autosave flash · slot rename · quest tracking + map pin</small></span><span class="tag done">Shipped</span></div>
       </div>
     </section>
 
     <footer>
       <div class="wrap">
-        <span>Ashes of Eldervale · v0.21.0 · PolyForm Noncommercial 1.0.0</span>
+        <span>Ashes of Eldervale · v0.22.0 · PolyForm Noncommercial 1.0.0</span>
         <span><a href="https://github.com/drsamonline/eldervale">GitHub</a> · <a href="https://drsamonline.github.io/">All projects</a></span>
       </div>
     </footer>

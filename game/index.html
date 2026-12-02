@@ -101,8 +101,10 @@
       #stam-fill { background: linear-gradient(90deg, #2f6b8c, #59c6d8); }
       #xp-fill { background: linear-gradient(90deg, #6b5a1f, var(--gold)); height: 6px; }
       #level-badge {
-        position: absolute; top: 16px; left: 18px; transform: translate(-4px, -100%);
-        font-size: 11px; color: var(--gold); letter-spacing: 0.12em;
+        /* Inline above the bars: absolutely positioned it collided with the HP
+           bar as soon as the vitals column got narrow. */
+        align-self: flex-start;
+        font-size: 11px; color: var(--gold); letter-spacing: 0.12em; margin-bottom: 2px;
       }
       .xp-wrap { margin-top: 2px; }
 
@@ -276,6 +278,14 @@
       .skill-node.locked { opacity: 0.45; }
       .skill-node:disabled { cursor: default; }
 
+      #save-flash {
+        position: absolute; right: 18px; bottom: 92px; font-size: 10px; letter-spacing: 0.22em;
+        text-transform: uppercase; color: #9fb3bb; background: rgba(8, 14, 18, 0.72);
+        border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 4px; padding: 5px 10px;
+        transition: opacity 0.5s ease-out; opacity: 1;
+      }
+      #save-flash.hidden { opacity: 0; }
+
       #boss-bar {
         position: absolute; top: 54px; left: 50%; transform: translateX(-50%);
         width: min(420px, 60vw); text-align: center;
@@ -317,6 +327,8 @@
       .recipe .ok { color: #7ee0a4; }
       .recipe .short { color: #e0574f; }
       .recipe .meta.locked b { color: #5d7078; }
+      .quest-card.tracked { border-left: 2px solid var(--gold); }
+      .tracked-tag { display: block; margin-top: 8px; font-size: 10px; letter-spacing: 0.14em; color: var(--gold); }
 
       /* ---------- Save slots ---------- */
       #slots-list { display: flex; flex-direction: column; gap: 8px; }
@@ -400,6 +412,7 @@
         <div id="hotbar"></div>
         <div id="crosshair"></div>
         <div id="stats" class="hidden"></div>
+        <div id="save-flash" class="hidden">Saved</div>
         <div id="boss-bar" class="hidden">
           <div id="boss-name">The Warden</div>
           <div id="boss-track"><div id="boss-fill"></div></div>

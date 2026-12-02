@@ -82,7 +82,7 @@
 | U-01 | ~~Minimap + compass + fog of war~~ shipped | High | — |
 | U-02 | Settings: FOV, brightness, subtitles, HUD scale | Med | S |
 | U-03 | Pause menu screenshot thumbnail on the Continue button | Low | S |
-| U-04 | ~~Multiple save slots + picker + delete~~ shipped | High | — |
+| U-04 | ~~Save slots, picker, delete, rename, save flash~~ shipped | High | — |
 | U-05 | Controller glyph swapping (Xbox / DualSense) from the detected pad | Med | S |
 | U-06 | First-run tutorial prompts that retire once each action is used | High | S |
 | U-07 | Damage-number styling per damage type and a crit variant | Low | S |

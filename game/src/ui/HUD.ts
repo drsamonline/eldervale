@@ -40,6 +40,8 @@ export class HUD {
   private readonly stats = el('stats');
   private readonly vignette = el('vignette');
   private readonly skillPip = el('skill-pip');
+  private readonly saveFlash = el('save-flash');
+  private saveFlashTimer = 0;
 
   private vignetteTimer = 0;
   private lastHotbarKey = '';
@@ -51,6 +53,10 @@ export class HUD {
       this.flashDamage();
     });
     bus.on('toast', (p) => this.toast(p.text, p.kind));
+    bus.on('game:saved', () => {
+      this.saveFlash.classList.remove('hidden');
+      this.saveFlashTimer = 2.2;
+    });
     bus.on('skills:changed', (p) => {
       this.skillPip.classList.toggle('hidden', p.points <= 0);
     });
@@ -117,6 +123,10 @@ export class HUD {
   }
 
   update(dt: number): void {
+    if (this.saveFlashTimer > 0) {
+      this.saveFlashTimer -= dt;
+      if (this.saveFlashTimer <= 0) this.saveFlash.classList.add('hidden');
+    }
     if (this.vignetteTimer > 0) {
       this.vignetteTimer -= dt;
       if (this.vignetteTimer <= 0) this.vignette.style.opacity = '0';

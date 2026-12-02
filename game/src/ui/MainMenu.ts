@@ -202,8 +202,9 @@ export class MainMenu {
         meta.innerHTML = `<b>Slot ${slot}</b>Empty`;
       } else {
         const when = summary.timestamp ? new Date(summary.timestamp).toLocaleString() : 'unknown';
+        const label = summary.name ? `Slot ${slot} · ${summary.name}` : `Slot ${slot}`;
         meta.innerHTML =
-          `<b>Slot ${slot}</b>Level ${summary.level} · ${summary.hp} HP · ` +
+          `<b>${label}</b>Level ${summary.level} · ${summary.hp} HP · ` +
           `${summary.quests} active quest${summary.quests === 1 ? '' : 's'}<br />${when}`;
       }
 
@@ -233,6 +234,18 @@ export class MainMenu {
       }
 
       actions.appendChild(button);
+      if (!summary.empty) {
+        const rename = document.createElement('button');
+        rename.className = 'small';
+        rename.textContent = 'Rename';
+        rename.addEventListener('click', () => {
+          const name = window.prompt(`Name for slot ${slot}?`, summary.name);
+          if (name === null) return;
+          SaveSystem.renameSlot(slot, name);
+          this.renderSlots();
+        });
+        actions.appendChild(rename);
+      }
       // Destructive action last so the primary button stays left-most.
       if (!summary.empty) {
         const del = document.createElement('button');

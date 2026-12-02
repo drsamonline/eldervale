@@ -7,7 +7,10 @@ export class QuestLogUI {
   private readonly list = el('quest-list');
   private readonly closeButton = el<HTMLButtonElement>('quest-close');
 
-  constructor(private readonly quests: QuestSystem) {
+  constructor(
+    private readonly quests: QuestSystem,
+    private readonly onTrack: () => void = () => undefined,
+  ) {
     this.closeButton.addEventListener('click', () => this.close());
   }
 
@@ -42,8 +45,9 @@ export class QuestLogUI {
     }
 
     for (const quest of active) {
+      const tracked = quest.def.id === this.quests.tracked;
       const card = document.createElement('div');
-      card.className = 'quest-card';
+      card.className = tracked ? 'quest-card tracked' : 'quest-card';
       const objectives = quest.def.objectives
         .map((objective, index) => {
           const have = Math.min(objective.count, quest.progress[index] ?? 0);
@@ -57,6 +61,25 @@ export class QuestLogUI {
       const rewards = quest.def.rewards.items.map((i) => `${i.count}× ${i.id.replace(/_/g, ' ')}`).join(', ');
       card.innerHTML = `<h4>${escapeHtml(quest.def.title)}</h4><p>${escapeHtml(quest.def.description)}</p><ul>${objectives}</ul>
         <div class="quest-reward">Reward: ${quest.def.rewards.xp} XP${rewards ? ` · ${rewards}` : ''}</div>`;
+
+      if (tracked) {
+        const pinned = document.createElement('small');
+        pinned.className = 'tracked-tag';
+        pinned.textContent = '★ tracked on the map';
+        card.appendChild(pinned);
+      } else {
+        const track = document.createElement('button');
+        track.className = 'small';
+        track.textContent = 'Track';
+        track.style.marginTop = '8px';
+        track.addEventListener('click', () => {
+          this.quests.setTracked(quest.def.id);
+          this.onTrack();
+          this.render();
+        });
+        card.appendChild(track);
+      }
+
       this.list.appendChild(card);
     }
 

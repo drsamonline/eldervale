@@ -48,6 +48,8 @@ export interface QuestDeps {
  */
 export class QuestSystem {
   readonly completed = new Set<string>();
+  /** The one quest the HUD pins and the minimap points at. */
+  tracked: string | null = null;
   readonly acknowledged = new Set<string>();
 
   private readonly defs = new Map<string, QuestDef>();
@@ -98,10 +100,28 @@ export class QuestSystem {
     return missing.map((req) => this.defs.get(req)?.title ?? req).join(', ');
   }
 
+  setTracked(id: string | null): void {
+    if (id !== null && !this.runtime.has(id)) return;
+    this.tracked = id;
+    this.bus.emit('quest:updated', { id: id ?? '' });
+  }
+
+  /** The tracked quest's first unfinished objective, or null. */
+  trackedObjective(): { questId: string; type: ObjectiveType; targetId: string } | null {
+    if (!this.tracked) return null;
+    const quest = this.runtime.get(this.tracked);
+    if (!quest) return null;
+    const index = quest.def.objectives.findIndex((objective, i) => (quest.progress[i] ?? 0) < objective.count);
+    if (index < 0) return null;
+    const objective = quest.def.objectives[index]!;
+    return { questId: quest.def.id, type: objective.type, targetId: objective.targetId };
+  }
+
   accept(id: string): boolean {
     if (!this.isAvailable(id)) return false;
     const def = this.defs.get(id)!;
     this.runtime.set(id, { def, progress: def.objectives.map(() => 0) });
+    if (!this.tracked) this.tracked = id;
     this.bus.emit('quest:accepted', { id, title: def.title });
     this.bus.emit('toast', { text: `Quest accepted: ${def.title}`, kind: 'info' });
     this.bus.emit('quest:updated', { id });
@@ -170,19 +190,24 @@ export class QuestSystem {
       .join(' · ');
   }
 
-  toSave(): { active: SaveQuest[]; completed: string[] } {
+  toSave(): { active: SaveQuest[]; completed: string[]; tracked?: string | null } {
     const active: SaveQuest[] = [];
     for (const quest of this.runtime.values()) {
       active.push({ id: quest.def.id, progress: [...quest.progress] });
     }
-    return { active, completed: [...this.completed] };
+    return { active, completed: [...this.completed], tracked: this.tracked };
   }
 
   /** Accepts v3 `{id, progress}` entries; a bare id string restores at zero. */
-  fromSave(data: { active: Array<SaveQuest | string>; completed: string[] }): void {
+  fromSave(data: {
+    active: Array<SaveQuest | string>;
+    completed: string[];
+    tracked?: string | null;
+  }): void {
     this.runtime.clear();
     this.completed.clear();
     this.acknowledged.clear();
+    this.tracked = null;
     for (const id of data.completed) if (this.defs.has(id)) this.completed.add(id);
     for (const entry of data.active) {
       const id = typeof entry === 'string' ? entry : entry.id;
@@ -196,12 +221,15 @@ export class QuestSystem {
       );
       this.runtime.set(id, { def, progress });
     }
+    if (data.tracked && this.runtime.has(data.tracked)) this.tracked = data.tracked;
+    else this.tracked = this.runtime.keys().next().value ?? null;
   }
 
   reset(): void {
     this.runtime.clear();
     this.completed.clear();
     this.acknowledged.clear();
+    this.tracked = null;
   }
 }
 

@@ -18,6 +18,7 @@ export function slotKey(slot: number): string {
 }
 
 export interface SlotSummary {
+  name: string;
   slot: number;
   empty: boolean;
   level: number;
@@ -39,6 +40,8 @@ export interface SaveQuest {
 
 export interface SaveDataV3 {
   version: 3;
+  /** Player-chosen label for the slot. */
+  name?: string;
   timestamp: number;
   player: {
     pos: [number, number, number];
@@ -54,6 +57,7 @@ export interface SaveDataV3 {
   quests: {
     active: SaveQuest[];
     completed: string[];
+    tracked?: string | null;
   };
   skills?: { points: number; unlocked: string[] };
   recipes?: string[];
@@ -236,8 +240,16 @@ export class SaveSystem {
   }
 
   /** Cheap header read for the slot picker — never throws. */
+  /** Renames a slot in place; a no-op when the slot is empty. */
+  static renameSlot(slot: number, name: string): boolean {
+    const data = SaveSystem.readSlot(slot);
+    if (!data) return false;
+    data.name = name.slice(0, 24);
+    return SaveSystem.writeSlot(slot, data);
+  }
+
   static summary(slot: number): SlotSummary {
-    const empty: SlotSummary = { slot, empty: true, level: 0, hp: 0, quests: 0, timestamp: 0, version: 0 };
+    const empty: SlotSummary = { slot, empty: true, level: 0, hp: 0, quests: 0, timestamp: 0, version: 0, name: '' };
     try {
       const raw = localStorage.getItem(slotKey(slot));
       if (!raw) return empty;
@@ -253,6 +265,7 @@ export class SaveSystem {
         quests: active,
         timestamp: isFiniteNumber(rec.timestamp) ? rec.timestamp : 0,
         version: isFiniteNumber(rec.version) ? rec.version : 1,
+        name: typeof rec.name === 'string' ? rec.name : '',
       };
     } catch {
       return empty;
@@ -395,6 +408,7 @@ export class SaveSystem {
       quests: {
         active: asQuestArray(quests.active),
         completed: asStringArray(quests.completed),
+        tracked: null,
       },
       skills: asSkills((old as { skills?: unknown }).skills),
       world: asWorld(old.world),
@@ -425,6 +439,7 @@ export class SaveSystem {
       quests: {
         active: asQuestArray(quests.active),
         completed: asStringArray(quests.completed),
+        tracked: typeof quests.tracked === 'string' ? quests.tracked : null,
       },
       skills: asSkills(rec.skills),
       recipes: asStringArray(rec.recipes),

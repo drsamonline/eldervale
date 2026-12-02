@@ -296,7 +296,7 @@ class Game {
     this.skillsUI = new SkillsUI(this.skills, this.audio, () => {
       this.player?.setSkillModifiers(this.skills.modifiers());
     });
-    this.questLogUI = new QuestLogUI(this.quests);
+    this.questLogUI = new QuestLogUI(this.quests, () => this.refreshQuestTracker());
 
     this.menu = new MainMenu({
       settings: this.settings,
@@ -1221,7 +1221,46 @@ class Game {
       npcs: this.npcs,
       herbs: this.world.herbs,
       colliders: this.world.colliders,
+      marker: this.questMarker(),
     });
+  }
+
+  /** Where the tracked objective lives, for the minimap pin. */
+  private questMarker(): { x: number; z: number } | null {
+    const objective = this.quests.trackedObjective();
+    const player = this.player;
+    if (!objective || !player) return null;
+
+    if (objective.type === 'talk') {
+      const npc = this.npcs.find((n) => n.dialogueId === objective.targetId);
+      return npc ? { x: npc.position.x, z: npc.position.z } : null;
+    }
+
+    if (objective.type === 'collect') {
+      let best: { x: number; z: number } | null = null;
+      let bestDist = Infinity;
+      for (const herb of this.world.herbs) {
+        if (!herb.object.visible) continue;
+        const d = herb.position.distanceTo(player.position);
+        if (d < bestDist) {
+          bestDist = d;
+          best = { x: herb.position.x, z: herb.position.z };
+        }
+      }
+      return best;
+    }
+
+    let best: { x: number; z: number } | null = null;
+    let bestDist = Infinity;
+    for (const enemy of this.enemies) {
+      if (enemy.isDead || enemy.type !== objective.targetId) continue;
+      const d = enemy.position.distanceTo(player.position);
+      if (d < bestDist) {
+        bestDist = d;
+        best = { x: enemy.position.x, z: enemy.position.z };
+      }
+    }
+    return best;
   }
 
   private renderScene(alpha: number, dt: number): void {
@@ -1234,8 +1273,14 @@ class Game {
   }
 
   private refreshQuestTracker(): void {
-    const entries: TrackerEntry[] = this.quests.active.map((quest) => ({
-      title: quest.def.title,
+    // The tracked quest is pinned to the top of the HUD list.
+    const ordered = [...this.quests.active].sort((a, b) => {
+      const at = a.def.id === this.quests.tracked ? 0 : 1;
+      const bt = b.def.id === this.quests.tracked ? 0 : 1;
+      return at - bt;
+    });
+    const entries: TrackerEntry[] = ordered.map((quest) => ({
+      title: quest.def.id === this.quests.tracked ? `★ ${quest.def.title}` : quest.def.title,
       detail: this.quests.progressText(quest),
       done: false,
     }));
