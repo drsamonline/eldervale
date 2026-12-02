@@ -26,7 +26,8 @@ export type CharacterId =
   | 'elder'
   | 'goblin'
   | 'hound'
-  | 'warden';
+  | 'warden'
+  | 'archer';
 
 export interface CharacterAsset {
   root: THREE.Object3D;
@@ -93,6 +94,15 @@ const GOBLIN_PALETTE: Palette = {
   accent: 0x8a6a3a,
   metal: 0x77706a,
   dark: 0x2a2620,
+};
+
+/** Leaner, taller goblin with a bone-white accent — the archer. */
+const ARCHER_PALETTE: Palette = {
+  skin: 0x7fa35a,
+  cloth: 0x3c3326,
+  accent: 0xc9bfa0,
+  metal: 0x6f6a5e,
+  dark: 0x27231c,
 };
 
 /** Hunched, grey, fast — reads as a beast at gameplay distance. */
@@ -510,6 +520,10 @@ function buildProceduralCharacter(id: CharacterId): CharacterAsset {
     palette = WARDEN_PALETTE;
     bulk = 1.18;
     scale = 1.45;
+  } else if (id === 'archer') {
+    palette = ARCHER_PALETTE;
+    bulk = 0.88;
+    scale = 0.82;
   }
 
   const specs = humanoidBones(palette, bulk);

@@ -1,4 +1,5 @@
 import { el } from './HUD';
+import { SaveSystem, SAVE_SLOTS } from '../core/SaveSystem';
 import type { ActionName, InputManager } from '../core/InputManager';
 import type { AudioManager } from '../audio/AudioManager';
 import type { Quality } from '../core/Engine';
@@ -14,8 +15,10 @@ export interface MainMenuOptions {
   settings: GameSettings;
   input: InputManager;
   audio: AudioManager;
-  onNewGame: () => void;
-  onContinue: () => void;
+  /** Fresh run in the chosen slot (overwrites it). */
+  onNewGame: (slot: number) => void;
+  /** Load the chosen slot. */
+  onContinue: (slot: number) => void;
   onSettingsChanged: (settings: GameSettings) => void;
   onBindingsChanged: () => void;
 }
@@ -59,6 +62,12 @@ export class MainMenu {
   private readonly bindsRoot = el('binds');
   private readonly settingsClose = el<HTMLButtonElement>('settings-close');
 
+  private readonly slotsRoot = el('slots');
+  private readonly slotsTitle = el('slots-title');
+  private readonly slotsList = el('slots-list');
+  private readonly slotsClose = el<HTMLButtonElement>('slots-close');
+  private slotMode: 'load' | 'new' = 'load';
+
   private readonly opts: MainMenuOptions;
   private readonly settings: GameSettings;
   private listeningAction: ActionName | null = null;
@@ -69,12 +78,13 @@ export class MainMenu {
 
     this.newButton.addEventListener('click', () => {
       this.opts.audio.play('ui');
-      this.opts.onNewGame();
+      this.openSlots('new');
     });
     this.continueButton.addEventListener('click', () => {
       this.opts.audio.play('ui');
-      this.opts.onContinue();
+      this.openSlots('load');
     });
+    this.slotsClose.addEventListener('click', () => this.closeSlots());
     this.menuSettingsButton.addEventListener('click', () => this.openSettings());
     this.settingsClose.addEventListener('click', () => this.closeSettings());
     this.pauseSettingsButton.addEventListener('click', () => this.openSettings());
@@ -119,6 +129,7 @@ export class MainMenu {
   showMenu(canContinue: boolean): void {
     this.menuRoot.classList.remove('hidden');
     this.continueButton.disabled = !canContinue;
+    this.closeSlots();
     this.syncInputs();
   }
 
@@ -157,6 +168,66 @@ export class MainMenu {
 
   get isSettingsOpen(): boolean {
     return !this.settingsRoot.classList.contains('hidden');
+  }
+
+  // ---------------------------------------------------------------- slots
+  get isSlotsOpen(): boolean {
+    return !this.slotsRoot.classList.contains('hidden');
+  }
+
+  openSlots(mode: 'load' | 'new'): void {
+    this.slotMode = mode;
+    this.slotsTitle.textContent = mode === 'load' ? 'Load game' : 'New game — choose a slot';
+    this.renderSlots();
+    this.slotsRoot.classList.remove('hidden');
+  }
+
+  closeSlots(): void {
+    this.slotsRoot.classList.add('hidden');
+  }
+
+  private renderSlots(): void {
+    this.slotsList.innerHTML = '';
+    for (let slot = 1; slot <= SAVE_SLOTS; slot++) {
+      const summary = SaveSystem.summary(slot);
+      const row = document.createElement('div');
+      row.className = summary.empty ? 'slot-row empty' : 'slot-row';
+
+      const meta = document.createElement('div');
+      meta.className = 'meta';
+      if (summary.empty) {
+        meta.innerHTML = `<b>Slot ${slot}</b>Empty`;
+      } else {
+        const when = summary.timestamp ? new Date(summary.timestamp).toLocaleString() : 'unknown';
+        meta.innerHTML =
+          `<b>Slot ${slot}</b>Level ${summary.level} · ${summary.hp} HP · ` +
+          `${summary.quests} active quest${summary.quests === 1 ? '' : 's'}<br />${when}`;
+      }
+
+      const button = document.createElement('button');
+      button.className = summary.empty ? 'small' : 'small primary';
+      if (this.slotMode === 'load') {
+        button.textContent = summary.empty ? 'Empty' : 'Load';
+        button.disabled = summary.empty;
+        button.addEventListener('click', () => {
+          if (summary.empty) return;
+          this.opts.audio.play('ui');
+          this.closeSlots();
+          this.opts.onContinue(slot);
+        });
+      } else {
+        button.textContent = summary.empty ? 'Start' : 'Overwrite';
+        button.addEventListener('click', () => {
+          if (!summary.empty && !window.confirm(`Overwrite slot ${slot}? This cannot be undone.`)) return;
+          this.opts.audio.play('ui');
+          this.closeSlots();
+          this.opts.onNewGame(slot);
+        });
+      }
+
+      row.append(meta, button);
+      this.slotsList.appendChild(row);
+    }
   }
 
   private renderBinds(): void {

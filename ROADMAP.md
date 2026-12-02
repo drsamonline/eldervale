@@ -25,20 +25,24 @@ Six phases, built in order. A phase is only "done" when its exit criteria are ch
 | 30 fps on mid-range mobile | ⬜ needs hardware |
 | 5-minute soak with zero console output | ⬜ needs a longer run |
 | Quest objective progress persisted (save v3) | ✅ |
+| Ranged enemy + projectile pool | ✅ |
+| Boss phases (3) | ✅ |
+| Multi-slot saves + picker | ✅ |
 
 ## Releases
 
 | Version | Theme | Contents |
 | --- | --- | --- |
 | **v0.9.0** | Vertical slice | All six phases except the hardware-dependent checks in phase 6 |
-| **v0.10.0** (current) | Depth pass | Save v3 (objective progress) · 0.35 m step-up · hound + Warden boss · 4th quest |
+| **v0.10.0** | Depth pass | Save v3 (objective progress) · 0.35 m step-up · hound + Warden boss · 4th quest |
+| **v0.11.0** (current) | Combat depth | Ranged archers + projectile pool · Warden 3-phase scaling · 3 save slots with a picker |
 | **v1.0.0** | Ship | Real-GPU profiling pass, audio mix, mobile pass, automated tests |
-| **v1.1.0** | Combat depth | Block/parry, dodge roll, equipment slots, ranged enemy |
+| **v1.1.0** | Combat depth | Block/parry, dodge roll, equipment slots, boss arena trigger |
 | **v1.2.0** | World | Second village, fast travel, weather, fishing/mining |
 
 ## Known gaps carried into v1.0
 
-- No ranged enemy yet; the Warden has one attack pattern, not phases.
+- The Warden scales speed/wind-up/reach by phase but has one attack animation, not three distinct patterns.
 - Dungeon has no ceiling except over room B, so the third-person camera stays usable.
 - No mantle onto ledges higher than 0.35 m.
 - Touch layout is wired but unverified on hardware.

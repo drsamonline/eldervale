@@ -22,6 +22,7 @@ export interface EnemyDeps {
   world: WorldBuilder;
   bus: EventBus;
   onHitPlayer: (damage: number, fromX: number, fromZ: number) => void;
+  spawnProjectile: (origin: THREE.Vector3, direction: THREE.Vector3, damage: number, speed: number) => void;
 }
 
 const ALERT_RANGE = 10;
@@ -43,6 +44,9 @@ export class Enemy extends Entity {
   hp: number;
   state: EnemyState = 'patrol';
   readonly boss: boolean;
+  readonly ranged: boolean;
+  /** Boss only: 1 → 2 → 3 as health drops, each phase faster and longer-reaching. */
+  bossPhase = 1;
 
   private readonly deps: EnemyDeps;
   private readonly mixer: THREE.AnimationMixer;
@@ -61,7 +65,7 @@ export class Enemy extends Entity {
 
   constructor(
     asset: CharacterAsset,
-    opts: { id: string; type: string; stats: EnemyStats; patrolRadius: number; boss?: boolean },
+    opts: { id: string; type: string; stats: EnemyStats; patrolRadius: number; boss?: boolean; ranged?: boolean },
     deps: EnemyDeps,
   ) {
     super(opts.id);
@@ -69,6 +73,7 @@ export class Enemy extends Entity {
     this.stats = opts.stats;
     this.hp = opts.stats.hp;
     this.boss = opts.boss === true;
+    this.ranged = opts.ranged === true;
     this.radius = this.boss ? 0.75 : 0.42;
     this.height = this.boss ? 2.6 : 1.5;
     this.deps = deps;
@@ -133,13 +138,41 @@ export class Enemy extends Entity {
     this.currentAction = action;
   }
 
+  /**
+   * The attack clip is cosmetic: the FSM owns the timing, because a slow wind-up
+   * (archer 0.55 s, Warden 0.75 s) outlasts the 0.5 s swing and a clip-driven
+   * transition would cancel the shot before it fired.
+   */
   private readonly onFinished = (event: { action: THREE.AnimationAction }): void => {
-    const name = event.action.getClip().name;
-    if (name === 'attack1' && this.state === 'attack') {
-      this.state = 'chase';
-      this.cooldown = this.stats.attackCooldown;
-    }
+    void event;
   };
+
+  // Boss phases shorten the wind-up, speed up the walk and lengthen the reach so
+  // the same attack reads differently as the fight goes on.
+  private get effSpeed(): number {
+    return this.stats.speed * (1 + 0.22 * (this.bossPhase - 1));
+  }
+
+  private get effWindup(): number {
+    return this.stats.windup * (1 - 0.16 * (this.bossPhase - 1));
+  }
+
+  private get effCooldown(): number {
+    return this.stats.attackCooldown * (1 - 0.24 * (this.bossPhase - 1));
+  }
+
+  private get effRange(): number {
+    return this.stats.attackRange + (this.boss ? 0.7 * (this.bossPhase - 1) : 0);
+  }
+
+  private updateBossPhase(): void {
+    if (!this.boss || this.state === 'dead') return;
+    const ratio = this.hp / this.stats.hp;
+    const phase = ratio > 0.66 ? 1 : ratio > 0.33 ? 2 : 3;
+    if (phase === this.bossPhase) return;
+    this.bossPhase = phase;
+    this.deps.bus.emit('toast', { text: `The Warden — phase ${phase}`, kind: 'bad' });
+  }
 
   /** Returns true when the hit landed (false if the enemy is already dead). */
   takeDamage(amount: number, fromX: number, fromZ: number, knockback: number): boolean {
@@ -190,6 +223,8 @@ export class Enemy extends Entity {
     const playerPos = scratch.v1.copy(this.playerTarget);
     const dist = Math.hypot(playerPos.x - this.position.x, playerPos.z - this.position.z);
 
+    this.updateBossPhase();
+
     if (this.healthBarTimer > 0) {
       this.healthBarTimer -= dt;
       if (this.healthBarTimer <= 0) this.healthBar.visible = false;
@@ -212,22 +247,30 @@ export class Enemy extends Entity {
         if (this.stateTimer <= 0) this.state = dist < ALERT_RANGE * 1.6 ? 'chase' : 'patrol';
         break;
 
-      case 'chase':
+      case 'chase': {
         if (!this.playerAlive || dist > LOSE_RANGE) {
           this.state = 'patrol';
           this.play('walk', 0.2);
           break;
         }
-        this.moveTowards(playerPos, this.stats.speed, dt);
+        // Archers kite: they back off when the player closes, hold the line at range.
+        if (this.ranged && dist < 5.5) this.moveAway(playerPos, this.effSpeed * 0.85, dt);
+        else if (this.ranged && dist < 11) this.velocity.multiplyScalar(0.85);
+        else this.moveTowards(playerPos, this.effSpeed, dt);
         this.faceTowards(playerPos, dt, 10);
         this.play('run', 0.15);
-        if (dist < this.stats.attackRange && this.cooldown <= 0) {
+        const canReach = this.ranged ? dist < this.effRange && dist > 3.2 : dist < this.effRange;
+        if (canReach && this.cooldown <= 0) {
           this.state = 'attack';
           this.attackTimer = 0;
           this.didDamage = false;
           this.play('attack1', 0.08);
+          // Stretch or compress the 0.5 s swing so it reads with the wind-up.
+          const swing = this.actions.get('attack1');
+          if (swing) swing.setEffectiveTimeScale(Math.max(0.5, Math.min(2, 0.5 / this.effWindup)));
         }
         break;
+      }
 
       case 'attack': {
         this.attackTimer += dt;
@@ -235,15 +278,22 @@ export class Enemy extends Entity {
         this.velocity.x *= 0.8;
         this.velocity.z *= 0.8;
         // Damage lands at the end of the wind-up, and only if still in reach.
-        if (!this.didDamage && this.attackTimer >= this.stats.windup) {
+        if (!this.didDamage && this.attackTimer >= this.effWindup) {
           this.didDamage = true;
-          if (dist < this.stats.attackRange + 0.8 && this.playerAlive) {
+          if (this.ranged) {
+            if (this.playerAlive) {
+              const origin = new THREE.Vector3(this.position.x, this.position.y + 1.25, this.position.z);
+              const direction = new THREE.Vector3().subVectors(playerPos, origin);
+              direction.y += 0.55; // aim a little high so the arc drops onto the torso
+              this.deps.spawnProjectile(origin, direction, this.stats.damage, 15);
+            }
+          } else if (dist < this.effRange + 0.8 && this.playerAlive) {
             this.deps.onHitPlayer(this.stats.damage, this.position.x, this.position.z);
           }
         }
-        if (this.attackTimer > this.stats.windup + 0.45) {
+        if (this.attackTimer > this.effWindup + 0.45) {
           this.state = 'chase';
-          this.cooldown = this.stats.attackCooldown;
+          this.cooldown = this.effCooldown;
         }
         break;
       }
@@ -303,6 +353,15 @@ export class Enemy extends Entity {
     this.patrolCenter.set(x, 0, z);
     this.patrolTarget.copy(this.patrolCenter);
     this.stateTimer = 0;
+  }
+
+  private moveAway(target: THREE.Vector3, speed: number, dt: number): void {
+    const dx = this.position.x - target.x;
+    const dz = this.position.z - target.z;
+    const len = Math.hypot(dx, dz) || 1;
+    const accel = Math.min(1, 8 * dt);
+    this.velocity.x += ((dx / len) * speed - this.velocity.x) * accel;
+    this.velocity.z += ((dz / len) * speed - this.velocity.z) * accel;
   }
 
   private moveTowards(target: THREE.Vector3, speed: number, dt: number): void {

@@ -232,6 +232,18 @@
       .bind-btn { min-width: 108px; padding: 6px 10px; font-size: 11px; letter-spacing: 0.06em; text-transform: none; }
       .bind-btn.listening { border-color: var(--teal); color: var(--teal); }
 
+      /* ---------- Save slots ---------- */
+      #slots-list { display: flex; flex-direction: column; gap: 8px; }
+      .slot-row {
+        display: grid; grid-template-columns: 1fr auto; gap: 10px; align-items: center;
+        border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 8px; padding: 10px 12px;
+        background: rgba(255, 255, 255, 0.02);
+      }
+      .slot-row .meta { font-size: 12px; color: var(--ink-dim); line-height: 1.5; }
+      .slot-row .meta b { display: block; color: var(--ink); font-size: 13px; letter-spacing: 0.06em; }
+      .slot-row.empty .meta { color: #5d7078; }
+      .slot-row button { min-width: 96px; }
+
       /* ---------- Touch controls ---------- */
       #touch { position: absolute; inset: 0; z-index: 30; pointer-events: none; }
       #stick-zone { position: absolute; left: 0; bottom: 0; width: 45%; height: 55%; pointer-events: auto; }
@@ -263,7 +275,7 @@
         #inv-detail { border-left: 0; padding-left: 0; border-top: 1px solid rgba(255,255,255,0.08); padding-top: 10px; }
       }
     </style>
-    <script type="module" crossorigin src="/eldervale/play/assets/index-DsI1sW4L.js"></script>
+    <script type="module" crossorigin src="/eldervale/play/assets/index-ClkO88Ti.js"></script>
     <link rel="modulepreload" crossorigin href="/eldervale/play/assets/three-BOf0Ecn7.js">
     <link rel="modulepreload" crossorigin href="/eldervale/play/assets/audio-B3uvysex.js">
   </head>
@@ -338,6 +350,15 @@
           <h3>Quest Log</h3>
           <div id="quest-list"></div>
           <div class="close-row"><button id="quest-close" class="small">Close [Tab]</button></div>
+        </div>
+      </div>
+
+      <!-- ================= Save slots ================= -->
+      <div id="slots" class="modal hidden">
+        <div class="panel" style="width: min(440px, 92vw)">
+          <h3 id="slots-title">Load game</h3>
+          <div id="slots-list"></div>
+          <div class="close-row"><button id="slots-close" class="small">Cancel</button></div>
         </div>
       </div>
 

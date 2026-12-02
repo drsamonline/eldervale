@@ -29,5 +29,16 @@
     "attackCooldown": 1.8,
     "windup": 0.75,
     "boss": true
+  },
+  "archer": {
+    "name": "Goblin Archer",
+    "hp": 32,
+    "damage": 8,
+    "speed": 3.2,
+    "xp": 40,
+    "attackRange": 12,
+    "attackCooldown": 2,
+    "windup": 0.55,
+    "ranged": true
   }
 }

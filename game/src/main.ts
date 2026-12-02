@@ -43,7 +43,7 @@ interface ItemsFile {
   }>;
 }
 
-type EnemyFile = Record<string, EnemyStats & { name: string }>;
+type EnemyFile = Record<string, EnemyStats & { name: string; ranged?: boolean }>;
 
 type InteractTarget = { kind: 'npc'; npc: NPC } | { kind: 'herb'; herb: HerbSpawn } | { kind: 'lever' } | null;
 
@@ -104,6 +104,7 @@ class Game {
   private fps = 0;
   private statsVisible = false;
   private currentTarget: InteractTarget = null;
+  private activeSlot = 1;
   private killedEnemyIds = new Set<string>();
   private collectedHerbIds = new Set<string>();
   private hadPointerLock = false;
@@ -216,8 +217,8 @@ class Game {
       settings: this.settings,
       input: this.input,
       audio: this.audio,
-      onNewGame: () => void this.startGame(null),
-      onContinue: () => void this.continueGame(),
+      onNewGame: (slot) => void this.startGame(null, slot),
+      onContinue: (slot) => void this.loadSlot(slot),
       onSettingsChanged: (settings) => this.applySettings(settings),
       onBindingsChanged: () => this.save(),
     });
@@ -274,10 +275,12 @@ class Game {
   }
 
   // ------------------------------------------------------------- game start
-  private async startGame(save: SaveDataV3 | null): Promise<void> {
+  private async startGame(save: SaveDataV3 | null, slot = 1): Promise<void> {
     this.menu.hideMenu();
     this.menu.hidePause();
+    this.menu.closeSlots();
     this.clearEntities();
+    this.activeSlot = slot;
     this.state = 'playing';
 
     const asset = this.assets.createCharacter('player' as CharacterId);
@@ -320,6 +323,8 @@ class Game {
     }
 
     this.combat.setEnemies(this.enemies);
+    this.combat.setProjectileTarget(this.player);
+    this.combat.setGroundSampler((x, z) => this.terrain.sampleHeight(x, z));
     this.hud.show();
     this.refreshQuestTracker();
     this.refreshMarkers();
@@ -339,16 +344,27 @@ class Game {
     this.input.requestPointerLock();
   }
 
-  private async continueGame(): Promise<void> {
-    const save = SaveSystem.read();
+  /** Loads a specific slot; used by the slot picker and the death handler. */
+  private async loadSlot(slot: number): Promise<void> {
+    const save = SaveSystem.readSlot(slot);
     if (SaveSystem.lastLoadFailed) {
       this.hud.toast('Save unreadable — starting a fresh game', 'bad');
-      SaveSystem.clear();
-      await this.startGame(null);
+      SaveSystem.clearSlot(slot);
+      await this.startGame(null, slot);
       return;
     }
-    await this.startGame(save);
-    if (save) this.hud.toast('Welcome back', 'good');
+    await this.startGame(save, slot);
+    if (save) this.hud.toast(`Loaded slot ${slot}`, 'good');
+  }
+
+  /** Death / fallback path: newest slot, or a fresh run when nothing is saved. */
+  private async continueGame(): Promise<void> {
+    const slot = SaveSystem.latestSlot();
+    if (slot === null) {
+      await this.startGame(null, 1);
+      return;
+    }
+    await this.loadSlot(slot);
   }
 
   private clearEntities(): void {
@@ -384,7 +400,13 @@ class Game {
       const def = this.enemyDefs[spawn.type];
       if (!def) continue;
       const characterId: CharacterId =
-        spawn.type === 'hound' ? 'hound' : spawn.type === 'warden' ? 'warden' : 'goblin';
+        spawn.type === 'hound'
+          ? 'hound'
+          : spawn.type === 'warden'
+            ? 'warden'
+            : spawn.type === 'archer'
+              ? 'archer'
+              : 'goblin';
       const asset = this.assets.createCharacter(characterId);
       const enemy = new Enemy(
         asset,
@@ -402,6 +424,7 @@ class Game {
           },
           patrolRadius: spawn.patrolRadius,
           boss: spawn.boss === true,
+          ranged: def.ranged === true,
         },
         {
           terrain: this.terrain,
@@ -413,6 +436,9 @@ class Game {
               this.combat.damagePlayer();
               this.hud.flashDamage();
             }
+          },
+          spawnProjectile: (origin, direction, damage, speed) => {
+            this.combat.fireProjectile(origin, direction, damage, speed);
           },
         },
       );
@@ -452,7 +478,7 @@ class Game {
         bindings: this.input.getBindings() as unknown as Record<string, string[]>,
       },
     };
-    if (SaveSystem.write(data)) this.bus.emit('game:saved', { at: data.timestamp });
+    if (SaveSystem.writeSlot(this.activeSlot, data)) this.bus.emit('game:saved', { at: data.timestamp });
   }
 
   private applySave(save: SaveDataV3): void {

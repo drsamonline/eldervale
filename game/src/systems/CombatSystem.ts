@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import type { EventBus } from '../core/EventBus';
 import type { AudioManager } from '../audio/AudioManager';
 import type { Enemy } from '../entities/Enemy';
+import type { Player } from '../entities/Player';
 
 export interface SwingParams {
   origin: THREE.Vector3;
@@ -23,6 +24,16 @@ interface DamageNumber {
 
 const HITSTOP_SECONDS = 0.06;
 const NUMBER_POOL_SIZE = 24;
+const PROJECTILE_POOL_SIZE = 12;
+const PROJECTILE_LIFETIME = 3.2;
+
+interface Projectile {
+  mesh: THREE.Mesh;
+  velocity: THREE.Vector3;
+  life: number;
+  damage: number;
+  active: boolean;
+}
 
 /**
  * Melee hit resolution, hit-stop and the pooled floating damage numbers.
@@ -38,6 +49,16 @@ export class CombatSystem {
   private readonly bus: EventBus;
   private readonly audio: AudioManager;
   private readonly scratchVec = new THREE.Vector3();
+  private readonly projectiles: Projectile[] = [];
+  private playerTarget: Player | null = null;
+  private groundAt: ((x: number, z: number) => number) | null = null;
+  private readonly projectileGeometry = new THREE.SphereGeometry(0.09, 6, 5);
+  private readonly projectileMaterial = new THREE.MeshStandardMaterial({
+    color: 0xffd9a0,
+    emissive: new THREE.Color(0xff9a4a),
+    emissiveIntensity: 1.6,
+    roughness: 0.5,
+  });
 
   constructor(scene: THREE.Scene, bus: EventBus, audio: AudioManager) {
     this.scene = scene;
@@ -46,7 +67,75 @@ export class CombatSystem {
     this.buildPool();
   }
 
+  /** Who enemy projectiles can hit, and where the ground is. */
+  setProjectileTarget(player: Player | null): void {
+    this.playerTarget = player;
+  }
+
+  setGroundSampler(fn: (x: number, z: number) => number): void {
+    this.groundAt = fn;
+  }
+
+  private buildProjectiles(): void {
+    for (let i = 0; i < PROJECTILE_POOL_SIZE; i++) {
+      const mesh = new THREE.Mesh(this.projectileGeometry, this.projectileMaterial);
+      mesh.visible = false;
+      mesh.castShadow = false;
+      this.scene.add(mesh);
+      this.projectiles.push({ mesh, velocity: new THREE.Vector3(), life: 0, damage: 0, active: false });
+    }
+  }
+
+  /** Spawns an arrow/bolt from the pool. `direction` need not be normalised. */
+  fireProjectile(origin: THREE.Vector3, direction: THREE.Vector3, damage: number, speed: number): void {
+    const projectile = this.projectiles.find((p) => !p.active);
+    if (!projectile) return;
+    projectile.active = true;
+    projectile.life = PROJECTILE_LIFETIME;
+    projectile.damage = damage;
+    projectile.mesh.position.copy(origin);
+    projectile.mesh.visible = true;
+    projectile.velocity.copy(direction).normalize().multiplyScalar(speed);
+  }
+
+  private updateProjectiles(dt: number): void {
+    const player = this.playerTarget;
+    for (const projectile of this.projectiles) {
+      if (!projectile.active) continue;
+      projectile.life -= dt;
+      if (projectile.life <= 0) {
+        projectile.active = false;
+        projectile.mesh.visible = false;
+        continue;
+      }
+
+      projectile.mesh.position.addScaledVector(projectile.velocity, dt);
+      // Slight drop so shots read as physical rather than laser-straight.
+      projectile.velocity.y -= 1.2 * dt;
+
+      if (player && player.alive) {
+        // Body-height hit test: a cylinder is overkill for one target.
+        const dx = projectile.mesh.position.x - player.position.x;
+        const dz = projectile.mesh.position.z - player.position.z;
+        const dy = projectile.mesh.position.y - (player.position.y + 1.0);
+        if (dx * dx + dz * dz < 0.55 * 0.55 && Math.abs(dy) < 1.1) {
+          const landed = player.takeDamage(projectile.damage, projectile.mesh.position.x, projectile.mesh.position.z);
+          if (landed) this.audio.play('hurt');
+          projectile.active = false;
+          projectile.mesh.visible = false;
+          continue;
+        }
+      }
+
+      if (this.groundAt && projectile.mesh.position.y <= this.groundAt(projectile.mesh.position.x, projectile.mesh.position.z)) {
+        projectile.active = false;
+        projectile.mesh.visible = false;
+      }
+    }
+  }
+
   private buildPool(): void {
+    this.buildProjectiles();
     for (let i = 0; i < NUMBER_POOL_SIZE; i++) {
       const canvas = document.createElement('canvas');
       canvas.width = 128;
@@ -133,6 +222,7 @@ export class CombatSystem {
 
   update(dt: number): void {
     if (this.hitstopTimer > 0) this.hitstopTimer -= dt;
+    this.updateProjectiles(dt);
 
     for (const entry of this.numbers) {
       if (entry.life <= 0) continue;
@@ -163,6 +253,12 @@ export class CombatSystem {
       (entry.sprite.material as THREE.Material).dispose();
     }
     this.numbers.length = 0;
+    for (const projectile of this.projectiles) {
+      this.scene.remove(projectile.mesh);
+    }
+    this.projectiles.length = 0;
+    this.projectileGeometry.dispose();
+    this.projectileMaterial.dispose();
     this.enemies.length = 0;
   }
 }

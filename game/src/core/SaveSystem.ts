@@ -9,6 +9,23 @@
 
 export const SAVE_VERSION = 3;
 export const SAVE_KEY = 'eldervale.save';
+/** Three manual slots. Slot 1 keeps the original key so old saves still load. */
+export const SAVE_SLOTS = 3;
+
+export function slotKey(slot: number): string {
+  const clamped = Math.min(SAVE_SLOTS, Math.max(1, Math.floor(slot)));
+  return clamped === 1 ? SAVE_KEY : `${SAVE_KEY}.slot${clamped}`;
+}
+
+export interface SlotSummary {
+  slot: number;
+  empty: boolean;
+  level: number;
+  hp: number;
+  quests: number;
+  timestamp: number;
+  version: number;
+}
 
 export interface SaveSlotItem {
   id: string;
@@ -177,17 +194,60 @@ export class SaveSystem {
   static lastLoadFailed = false;
 
   static hasSave(): boolean {
+    return this.latestSlot() !== null;
+  }
+
+  static hasSlot(slot: number): boolean {
     try {
-      return localStorage.getItem(SAVE_KEY) !== null;
+      return localStorage.getItem(slotKey(slot)) !== null;
     } catch {
       return false;
     }
   }
 
-  static write(data: SaveDataV3): boolean {
+  /** Newest slot with data, or null when every slot is empty. */
+  static latestSlot(): number | null {
+    let best: number | null = null;
+    let bestTime = -1;
+    for (let slot = 1; slot <= SAVE_SLOTS; slot++) {
+      const summary = this.summary(slot);
+      if (!summary || summary.empty) continue;
+      if (summary.timestamp > bestTime) {
+        bestTime = summary.timestamp;
+        best = slot;
+      }
+    }
+    return best;
+  }
+
+  /** Cheap header read for the slot picker — never throws. */
+  static summary(slot: number): SlotSummary {
+    const empty: SlotSummary = { slot, empty: true, level: 0, hp: 0, quests: 0, timestamp: 0, version: 0 };
+    try {
+      const raw = localStorage.getItem(slotKey(slot));
+      if (!raw) return empty;
+      const rec = JSON.parse(raw) as Record<string, unknown>;
+      const player = (rec.player ?? {}) as Record<string, unknown>;
+      const quests = (rec.quests ?? {}) as Record<string, unknown>;
+      const active = Array.isArray(quests.active) ? quests.active.length : 0;
+      return {
+        slot,
+        empty: false,
+        level: isFiniteNumber(player.level) ? player.level : 1,
+        hp: isFiniteNumber(player.hp) ? player.hp : 0,
+        quests: active,
+        timestamp: isFiniteNumber(rec.timestamp) ? rec.timestamp : 0,
+        version: isFiniteNumber(rec.version) ? rec.version : 1,
+      };
+    } catch {
+      return empty;
+    }
+  }
+
+  static writeSlot(slot: number, data: SaveDataV3): boolean {
     try {
       const payload: SaveDataV3 = { ...data, version: SAVE_VERSION, timestamp: Date.now() };
-      localStorage.setItem(SAVE_KEY, JSON.stringify(payload));
+      localStorage.setItem(slotKey(slot), JSON.stringify(payload));
       return true;
     } catch (err) {
       console.warn('[SaveSystem] write failed (storage full or blocked)', err);
@@ -195,11 +255,30 @@ export class SaveSystem {
     }
   }
 
+  static clearSlot(slot: number): void {
+    try {
+      localStorage.removeItem(slotKey(slot));
+    } catch {
+      /* storage blocked */
+    }
+  }
+
+  /** Legacy entry point: writes slot 1. */
+  static write(data: SaveDataV3): boolean {
+    return this.writeSlot(1, data);
+  }
+
+  /** Legacy entry point: reads the newest slot. */
   static read(): SaveDataV3 | null {
+    const slot = this.latestSlot();
+    return slot === null ? null : this.readSlot(slot);
+  }
+
+  static readSlot(slot: number): SaveDataV3 | null {
     this.lastLoadFailed = false;
     let raw: string | null = null;
     try {
-      raw = localStorage.getItem(SAVE_KEY);
+      raw = localStorage.getItem(slotKey(slot));
     } catch {
       this.lastLoadFailed = true;
       return null;
