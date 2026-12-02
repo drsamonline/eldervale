@@ -18,7 +18,10 @@ export type SfxName =
   | 'step_wood'
   | 'block'
   | 'parry'
-  | 'thunder';
+  | 'thunder'
+  | 'growl'
+  | 'death_cry'
+  | 'step_wet';
 
 /**
  * Howler-driven audio.
@@ -149,6 +152,9 @@ export class AudioManager {
       block: { duration: 0.18, from: 820, to: 380, wave: 'square', decay: 14, gain: 0.28, transient: 0.35 },
       parry: { duration: 0.32, from: 1200, to: 1900, wave: 'sine', decay: 6, gain: 0.34 },
       thunder: { duration: 1.4, from: 90, to: 45, wave: 'noise', decay: 2.2, gain: 0.42, transient: 0.5 },
+      growl: { duration: 0.42, from: 130, to: 78, wave: 'saw', decay: 5, gain: 0.16 },
+      death_cry: { duration: 0.6, from: 320, to: 70, wave: 'square', decay: 4, gain: 0.2 },
+      step_wet: { duration: 0.12, from: 700, to: 220, wave: 'noise', decay: 18, gain: 0.14 },
     };
 
     for (const [name, recipe] of Object.entries(recipes) as Array<[SfxName, ToneOptions]>) {
@@ -173,7 +179,7 @@ export class AudioManager {
   }
 
   /** Footstep with a small random pitch shift so a walk cycle does not loop. */
-  playFootstep(surface: 'grass' | 'stone' | 'wood'): void {
+  playFootstep(surface: 'grass' | 'stone' | 'wood' | 'wet'): void {
     if (this.muted) return;
     const sound = this.sounds.get(`step_${surface}` as SfxName);
     if (!sound) return;

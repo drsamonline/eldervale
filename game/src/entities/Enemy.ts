@@ -24,6 +24,7 @@ export interface EnemyStats {
 }
 
 export interface EnemyDeps {
+  audio?: { play(name: 'growl' | 'death_cry' | 'swing'): void };
   terrain: Terrain;
   world: WorldBuilder;
   bus: EventBus;
@@ -66,6 +67,7 @@ export class Enemy extends Entity {
   private burnDps = 0;
   private slowTime = 0;
   private slowFactor = 1;
+  private voiceCooldown = 0;
 
   private readonly deps: EnemyDeps;
   private readonly mixer: THREE.AnimationMixer;
@@ -278,7 +280,19 @@ export class Enemy extends Entity {
     return true;
   }
 
+  /** Only enemies near the player make noise, or the mix turns into a chorus. */
+  private say(sound: 'growl' | 'death_cry' | 'swing', minGap = 0.6): void {
+    if (this.voiceCooldown > 0) return;
+    const d = this.position.distanceTo(this.playerTarget);
+    if (d > 22) return;
+    this.voiceCooldown = minGap;
+    this.deps.audio?.play(sound);
+  }
+
   private die(): void {
+    // A death cry ignores the voice cooldown — it is the last thing this enemy says.
+    this.voiceCooldown = 0;
+    this.say('death_cry', 0);
     this.state = 'dead';
     this.alive = false;
     this.healthBar.visible = false;
@@ -302,6 +316,7 @@ export class Enemy extends Entity {
     const dist = Math.hypot(playerPos.x - this.position.x, playerPos.z - this.position.z);
 
     this.updateBossPhase();
+    if (this.voiceCooldown > 0) this.voiceCooldown -= dt;
 
     // Damage over time, applied in fixed steps so it is frame-rate independent.
     if (this.burnTime > 0) {
@@ -341,6 +356,7 @@ export class Enemy extends Entity {
         break;
 
       case 'alert':
+        this.say('growl', 1.4);
         this.stateTimer -= dt;
         this.faceTowards(playerPos, dt, 8);
         if (this.stateTimer <= 0) this.state = dist < ALERT_RANGE * 1.6 ? 'chase' : 'patrol';
@@ -364,6 +380,7 @@ export class Enemy extends Entity {
           this.attackTimer = 0;
           this.didDamage = false;
           this.pickAttackVariant();
+          this.say('swing', 0.5);
           this.play('attack1', 0.08);
           // Stretch or compress the 0.5 s swing so it reads with the wind-up.
           const swing = this.actions.get('attack1');

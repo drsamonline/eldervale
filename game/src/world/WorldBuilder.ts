@@ -956,8 +956,12 @@ export class WorldBuilder {
    * Footstep surface at a point. The dungeon floor slab spans x 52…72,
    * z −81…−39 (origin 62,−56 plus a 20×42 slab), everything else is meadow.
    */
-  surfaceAt(x: number, z: number): 'grass' | 'stone' | 'wood' {
+  /** Set by the weather each frame; above 0.35 grass counts as wet. */
+  wetness = 0;
+
+  surfaceAt(x: number, z: number): 'grass' | 'stone' | 'wood' | 'wet' {
     if (x > 52 && x < 72 && z > -81 && z < -39) return 'stone';
+    if (this.wetness > 0.35) return 'wet';
     return 'grass';
   }
 

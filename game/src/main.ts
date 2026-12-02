@@ -124,6 +124,8 @@ class Game {
   private readonly bossFill = el('boss-fill');
   /** Recipes the player has held every ingredient for at least once. */
   private readonly knownRecipes = new Set<string>();
+  private waypointArrow: THREE.Mesh | null = null;
+  private waypointPhase = 0;
   private questLogUI!: QuestLogUI;
   private menu!: MainMenu;
   private loading!: LoadingScreen;
@@ -226,6 +228,7 @@ class Game {
 
     this.world = new WorldBuilder();
     this.world.build(this.terrain, this.dayNight);
+    this.buildWaypoint();
     this.engine.scene.add(this.world.group);
 
     this.loading.setProgress(0.86, 'systems');
@@ -562,6 +565,7 @@ class Game {
           arena: spawn.arena,
         },
         {
+          audio: this.audio,
           terrain: this.terrain,
           world: this.world,
           bus: this.bus,
@@ -972,12 +976,14 @@ class Game {
     const fog = this.engine.scene.fog;
     if (fog instanceof THREE.Fog) {
       this.weather.update(dt, player.position, this.dayNight.sun, this.dayNight.hemi, fog);
+      this.world.wetness = this.weather.intensity;
     }
     this.terrain.update(dt, this.dayNight.sunDir, this.dayNight.sunColor);
 
     this.updateInteraction();
     this.updateHud(dt);
     this.updateBossBar();
+    this.updateWaypoint(dt);
     this.updateMinimap(dt);
 
     this.autosaveTimer += dt;
@@ -1165,6 +1171,57 @@ class Game {
     );
     this.hud.update(dt);
     this.dialogueUI.update(dt);
+  }
+
+  /** A floating chevron over the player's head, aimed at the tracked objective. */
+  private buildWaypoint(): void {
+    const geometry = new THREE.ConeGeometry(0.16, 0.46, 4);
+    // Cone points +Y by default; lay it flat so it points along +Z.
+    geometry.rotateX(Math.PI / 2);
+    const material = new THREE.MeshStandardMaterial({
+      color: 0xffd76a,
+      emissive: new THREE.Color(0xffb43a),
+      emissiveIntensity: 0.9,
+      roughness: 0.4,
+      metalness: 0,
+      transparent: true,
+      opacity: 0.9,
+    });
+    const arrow = new THREE.Mesh(geometry, material);
+    arrow.visible = false;
+    arrow.frustumCulled = false;
+    this.engine.scene.add(arrow);
+    this.waypointArrow = arrow;
+  }
+
+  private updateWaypoint(dt: number): void {
+    const arrow = this.waypointArrow;
+    const player = this.player;
+    if (!arrow || !player) return;
+
+    const marker = this.questMarker();
+    if (!marker) {
+      arrow.visible = false;
+      return;
+    }
+
+    const dx = marker.x - player.position.x;
+    const dz = marker.z - player.position.z;
+    const dist = Math.hypot(dx, dz);
+    // No arrow for something you are already standing on.
+    if (dist < 6 || this.photoMode) {
+      arrow.visible = false;
+      return;
+    }
+
+    this.waypointPhase += dt * 2.4;
+    arrow.visible = true;
+    arrow.position.set(
+      player.position.x,
+      player.position.y + 2.35 + Math.sin(this.waypointPhase) * 0.08,
+      player.position.z,
+    );
+    arrow.rotation.y = Math.atan2(dx, dz);
   }
 
   /** Shows the nearest awake boss's health above the compass. */

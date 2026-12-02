@@ -15,6 +15,8 @@ const FADE_SPEED = 0.22;
  */
 export class Weather {
   intensity = 0;
+  /** 'rain' or 'snow' — picked when a cycle flips. */
+  mode: 'rain' | 'snow' = 'rain';
 
   private target = 0;
   private timer = 80;
@@ -93,6 +95,7 @@ export class Weather {
     if (this.timer <= 0) {
       this.target = this.target > 0.5 ? 0 : 1;
       this.timer = this.target > 0.5 ? 55 + Math.random() * 55 : 90 + Math.random() * 70;
+      if (this.target > 0.5) this.mode = Math.random() < 0.4 ? 'snow' : 'rain';
       this.onStateChange?.(this.target > 0.5);
     }
 
@@ -119,9 +122,11 @@ export class Weather {
     hemi.intensity *= (1 - 0.2 * wet) * (1 + 2.4 * this.flash);
     fog.far *= 1 - 0.3 * wet;
     if (this.terrainMaterial) {
-      this.terrainMaterial.roughness = 0.96 - 0.46 * wet;
-      this.terrainMaterial.metalness = 0.16 * wet;
-      this.terrainMaterial.color.setScalar(1 - 0.18 * wet);
+      // Snow settles rather than soaks: less glossy, and it lightens the ground.
+      const snow = this.mode === 'snow' ? wet : 0;
+      this.terrainMaterial.roughness = 0.96 - 0.46 * wet + 0.34 * snow;
+      this.terrainMaterial.metalness = 0.16 * wet * (1 - snow);
+      this.terrainMaterial.color.setScalar(1 - 0.18 * wet + 0.34 * snow);
     }
 
     if (this.intensity < 0.02) {
@@ -130,15 +135,21 @@ export class Weather {
     }
 
     this.points.visible = true;
-    this.material.opacity = 0.55 * this.intensity;
+    this.material.opacity = (this.mode === 'snow' ? 0.85 : 0.55) * this.intensity;
+    this.material.size = this.mode === 'snow' ? 0.14 : 0.09;
+    this.material.color.setHex(this.mode === 'snow' ? 0xf2f7ff : 0xbcd7e6);
     this.points.position.set(focus.x, focus.y, focus.z);
 
     const baseY = focus.y - 6;
-    const wind = 2.5 * this.intensity;
+    const snow = this.mode === 'snow';
+    const wind = (snow ? 1.1 : 2.5) * this.intensity;
+    const fallScale = snow ? 0.28 : 1;
     for (let i = 0; i < PARTICLE_COUNT; i++) {
       const iy = i * 3 + 1;
-      this.positions[iy] = this.positions[iy]! - this.speeds[i]! * dt;
+      this.positions[iy] = this.positions[iy]! - this.speeds[i]! * fallScale * dt;
       this.positions[i * 3] = this.positions[i * 3]! + wind * dt;
+      // Snow drifts sideways as it falls.
+      if (snow) this.positions[i * 3 + 2] = this.positions[i * 3 + 2]! + Math.sin(this.positions[iy]! * 0.6 + i) * 0.35 * dt;
       if (this.positions[iy]! < -6) {
         this.positions[iy] = BOX.y - 6;
         this.positions[i * 3] = (Math.random() - 0.5) * BOX.x;

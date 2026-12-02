@@ -15,7 +15,7 @@ Sword, sprint, quest, save — Three.js r160 + TypeScript + Vite, and every tree
 [![three.js](https://img.shields.io/badge/three.js-r160-000000?style=flat-square&logo=three.js&logoColor=white)](https://threejs.org)
 [![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178c6?style=flat-square&logo=typescript&logoColor=white)](tsconfig.json)
 [![External assets](https://img.shields.io/badge/external_assets-0-2dd4bf?style=flat-square)](assets/CREDITS.md)
-[![Bundle](https://img.shields.io/badge/bundle-288_KB_gz-2dd4bf?style=flat-square)](#budgets)
+[![Bundle](https://img.shields.io/badge/bundle-289_KB_gz-2dd4bf?style=flat-square)](#budgets)
 [![Draw calls](https://img.shields.io/badge/draw_calls-~60%20%2F%20150-2dd4bf?style=flat-square)](#budgets)
 [![Roadmap](https://img.shields.io/badge/roadmap-6_phases-e8c479?style=flat-square)](ROADMAP.md)
 [![Enhancements](https://img.shields.io/badge/backlog-84_items-e8c479?style=flat-square)](ENHANCEMENTS.md)
@@ -33,20 +33,21 @@ A vertical slice of an action RPG: one village, one dungeon, a forest, a river, 
 | | |
 | --- | --- |
 | **Interiors** | Every cottage door opens the same shared room (hearth, table, bed, chest) and the exit returns you to the door you used |
+| **Weather** | Rain **or snow** on a 55–160 s cycle · wet surfaces · lightning and thunder in heavy rain · footsteps switch to a wet splash |
 | **World** | 320 m heightfield · 8 cottages, well, fences, 6 lanterns · walled dungeon with lever door · **stone bridge over an unswimmable river** · **far-bank village** with four houses, a well and a ferryman · ~460 instanced trees in 3 LOD tiers · 6-minute day/night cycle · rain, wet surfaces, lightning and thunder |
 | **Progression** | XP and levels · **one skill point per level** across three branches (Blade / Guard / Wanderer, 9 nodes) · **free respec** · levels gate nothing else, the tree does |
 | **Damage types** | Physical / fire / frost weapons · fire burns for 3 s, frost slows to 55 % · **per-enemy resistances** (hounds fear fire, brutes shrug it off, Marrow resists both) · two craftable blades |
 | **Combat** | 2-hit light combo + heavy · **block** cuts a frontal blow to 20 % for stamina · **parry** (0.25 s) negates and staggers · **dodge roll** with 0.35 s i-frames · guard break at zero stamina · 120 ms wind-up · 60 ms hit-stop · pooled damage numbers |
 | **Enemies** | Goblin FSM: patrol → alert (10 m) → chase → attack → stagger → dead · vale hounds (fast, fragile) · **goblin archers** that kite, lead their shots and fire three-arrow volleys · **the Warden**: 340 HP, sleeps in its arena, wakes when you enter, unlocks sweep and slam attacks across three phases |
 | **Photo mode** | `P` hides the HUD, freezes the player and leaves mouse-look and zoom on the orbit camera |
-| **Quests** | 7 data-driven quests (kill / collect / talk) · **prerequisite chains** (`requires`) · **tracked quest** pinned in the HUD with a gold pin on the minimap · objectives advance on the event bus · rewards auto-granted |
+| **Quests** | 7 data-driven quests (kill / collect / talk) · **prerequisite chains** (`requires`) · **tracked quest** pinned in the HUD, pinned on the minimap and pointed at by a floating chevron · objectives advance on the event bus · rewards auto-granted |
 | **NPCs** | 4 villagers · idle look-around · floating `!` / `?` markers · typewriter dialogue with branching choices |
 | **Inventory** | 20 slots · stacking · **recipe discovery** (a recipe is learned once you hold every ingredient) · **three equipment slots** (weapon / armour / trinket) that change max HP, damage, damage reduction and stamina regen · potions · **crafting** (5 recipes) · enemies drop loot |
 | **Saves** | **3 manual slots** with a picker (level, HP, quests, timestamp, rename, delete) · a "Saved" flash on every write · versioned v3 JSON · quest objective progress persisted · autosave 60 s + on completion · v1 → v2 → v3 migration · corrupt save recovers instead of throwing |
 | **Input** | Rebindable action map · pointer-lock mouse look · gamepad · **touch stick + four buttons, shown only on coarse-pointer devices** |
 | **HUD** | HP / stamina / XP bars · **skill-point pip** · hotbar · quest tracker · **boss health bar** · **fog-of-war minimap** · **scrolling compass** · toasts · damage vignette |
 | **Install** | PWA manifest + service worker — installs to the home screen and runs offline after the first load |
-| **Audio** | Howler with synthesised SFX · footsteps pitched by surface (grass / stone) |
+| **Audio** | Howler with synthesised SFX · footsteps by surface (grass / stone / wet) · enemies growl on alert, swing on attack, cry out on death |
 
 ---
 
@@ -120,7 +121,7 @@ Gameplay runs on a fixed 1/60 s accumulator (max 5 steps per frame); rendering i
 
 | Budget | Target | Measured |
 | --- | --- | --- |
-| Bundle (gzipped) | < 25 MB | **288 KB** |
+| Bundle (gzipped) | < 25 MB | **289 KB** |
 | Draw calls | ≤ 150 | **~60** |
 | Visible triangles | ≤ 300k | **~62k** |
 | Terrain | ≤ 65k tris | 32,768 |
