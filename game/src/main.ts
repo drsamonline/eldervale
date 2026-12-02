@@ -158,7 +158,7 @@ class Game {
   private sessionTime = 0;
   private currentTarget: InteractTarget = null;
   /** Where the interior exit should put the player back. */
-  private lastDoor: { x: number; z: number; yaw: number } | null = null;
+  private lastDoor: { x: number; z: number; yaw: number; index: number } | null = null;
   private activeSlot = 1;
   private killedEnemyIds = new Set<string>();
   private collectedHerbIds = new Set<string>();
@@ -430,6 +430,7 @@ class Game {
     this.settings.invertY = settings.invertY;
     this.settings.quality = settings.quality;
     this.audio.setVolume(settings.volume);
+    this.audio.startAmbience();
     this.input.setSensitivity(settings.sensitivity);
     this.input.setInvertY(settings.invertY);
     this.engine.setQuality(settings.quality);
@@ -1089,6 +1090,7 @@ class Game {
     if (fog instanceof THREE.Fog) {
       this.weather.update(dt, player.position, this.dayNight.sun, this.dayNight.hemi, fog);
       this.world.wetness = this.weather.intensity;
+      this.updateAmbience(player.position);
     }
     this.terrain.update(dt, this.dayNight.sunDir, this.dayNight.sunColor);
 
@@ -1174,20 +1176,17 @@ class Game {
       best = { kind: 'chest' };
     }
 
-    const hearthDist = Math.hypot(
-      this.world.interiorHearth.x - player.position.x,
-      this.world.interiorHearth.z - player.position.z,
-    );
+    const hearth =
+      (this.lastDoor ? this.world.interiors[this.lastDoor.index]?.hearth : null) ?? this.world.interiorHearth;
+    const hearthDist = Math.hypot(hearth.x - player.position.x, hearth.z - player.position.z);
     if (hearthDist < 2.6 && hearthDist < bestDist) {
       bestDist = hearthDist;
       best = { kind: 'hearth' };
     }
 
     if (this.lastDoor) {
-      const d = Math.hypot(
-        this.world.interiorExit.x - player.position.x,
-        this.world.interiorExit.z - player.position.z,
-      );
+      const exit = this.world.interiors[this.lastDoor.index]?.exit ?? this.world.interiorExit;
+      const d = Math.hypot(exit.x - player.position.x, exit.z - player.position.z);
       if (d < 2.6 && d < bestDist) {
         bestDist = d;
         best = { kind: 'exit' };
@@ -1238,9 +1237,12 @@ class Game {
     }
 
     if (target.kind === 'door') {
-      this.lastDoor = { x: target.door.x, z: target.door.z, yaw: target.door.yaw };
-      const spawn = this.world.interiorSpawn;
-      this.player?.snapTo(spawn.x, spawn.y, spawn.z, Math.PI);
+      const index = this.world.doors.indexOf(target.door);
+      const room = this.world.interiors[Math.max(0, index)] ?? this.world.interiors[0];
+      this.lastDoor = { x: target.door.x, z: target.door.z, yaw: target.door.yaw, index: Math.max(0, index) };
+      if (room) {
+        this.player?.snapTo(room.spawn.x, room.spawn.y, room.spawn.z, Math.PI);
+      }
       this.audio.play('door');
       this.hud.toast(`Inside ${target.door.name}`, 'info');
       return;
@@ -1447,6 +1449,26 @@ class Game {
       player.position.z,
     );
     arrow.rotation.y = Math.atan2(dx, dz);
+  }
+
+  /**
+   * Wind is always present, the river rises as you approach it (it runs east to
+   * west at z = 0), and the hearth only speaks up indoors.
+   */
+  private updateAmbience(position: THREE.Vector3): void {
+    const riverDistance = Math.abs(position.z);
+    const river = Math.max(0, 1 - riverDistance / 34);
+    const roomIndex = this.world.interiors.findIndex(
+      (room) => Math.hypot(room.spawn.x - position.x, room.spawn.z - position.z) < 16,
+    );
+    const indoors = roomIndex >= 0;
+    this.world.placeInteriorLight(roomIndex);
+    const shrineFire = Math.hypot(position.x - 0, position.z - 14) < 12 ? 0.5 : 0;
+    this.audio.setAmbience({
+      wind: 0.6 + this.weather.intensity * 0.4,
+      river,
+      fire: indoors ? 0.9 : shrineFire,
+    });
   }
 
   /** Shows the nearest awake boss's health above the compass. */

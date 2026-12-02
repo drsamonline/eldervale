@@ -144,7 +144,30 @@ export class WorldBuilder {
   /** One entry per cottage door; every door leads to the same shared room. */
   readonly doors: Array<{ name: string; x: number; z: number; y: number; yaw: number }> = [];
   /** Where the player appears inside, and the door that leads back out. */
+  /** One entry per cottage room; doors[i] leads to interiors[i]. */
+  readonly interiors: Array<{
+    name: string;
+    spawn: THREE.Vector3;
+    exit: THREE.Vector3;
+    hearth: THREE.Vector3;
+  }> = [];
+  /** Kept for the first room so older call sites still work. */
   readonly interiorSpawn = new THREE.Vector3(-140, 3.6, 132);
+  private interiorLight: THREE.PointLight | null = null;
+
+  /** Lights the room the player is standing in; call with -1 when outside. */
+  placeInteriorLight(index: number): void {
+    const light = this.interiorLight;
+    if (!light) return;
+    const room = this.interiors[index];
+    if (!room) {
+      light.intensity = 0;
+      return;
+    }
+    light.intensity = 12;
+    light.position.set(room.hearth.x, room.hearth.y + 1.3, room.hearth.z);
+  }
+
   /** Shrine at the village edge — dark until the vale quest completes. */
   private shrineGroup: THREE.Group | null = null;
   private shrineLight: THREE.PointLight | null = null;
@@ -184,7 +207,7 @@ export class WorldBuilder {
     this.buildDungeonUpper();
     this.buildBridge();
     this.buildNorthVillage(terrain);
-    this.buildInterior(terrain);
+    this.buildInteriors(terrain);
     this.buildDungeon();
     this.buildForest(terrain);
     this.buildHerbs(terrain);
@@ -483,72 +506,113 @@ export class WorldBuilder {
    * (a flat pad at -140, 140). Every door teleports here; the exit teleports you
    * back to the door you used, which is cheaper and steadier than eight rooms.
    */
-  private buildInterior(terrain: Terrain): void {
-    const cx = -140;
-    const cz = 138;
-    const baseY = terrain.sampleHeight(cx, cz);
-    const parts: THREE.BufferGeometry[] = [];
+  /**
+   * Eight cottage interiors, one per door, laid out on pads beyond the map ring.
+   * Each room shares the shell (walls, ceiling, doorway) but takes its own
+   * furniture layout, wall colour and hearth position, so no two doors lead to
+   * the same place.
+   */
+  private buildInteriors(terrain: Terrain): void {
     const w = 12;
     const d = 10;
     const h = 3.4;
 
-    parts.push(box(w + 1.2, 0.4, d + 1.2, 0, 0.2, 0, 0x6b5540)); // floor
-    parts.push(box(w, h, 0.4, 0, h / 2, -d / 2, 0x8a7256)); // back wall
-    parts.push(box(0.4, h, d, -w / 2, h / 2, 0, 0x8a7256)); // left
-    parts.push(box(0.4, h, d, w / 2, h / 2, 0, 0x8a7256)); // right
-    // Front wall in two pieces with a doorway between them.
-    parts.push(box(4.4, h, 0.4, -3.8, h / 2, d / 2, 0x8a7256));
-    parts.push(box(4.4, h, 0.4, 3.8, h / 2, d / 2, 0x8a7256));
-    parts.push(box(3.2, 0.9, 0.4, 0, h - 0.45, d / 2, 0x8a7256));
-    parts.push(box(13, 0.4, 11, 0, h + 0.2, 0, 0x5a4530)); // ceiling
+    for (let i = 0; i < 8; i++) {
+      const cx = -148 + (i % 2) * 20;
+      const cz = 112 + Math.floor(i / 2) * 14;
+      const baseY = terrain.sampleHeight(cx, cz);
+      const parts: THREE.BufferGeometry[] = [];
+      // Alternate the timber tone so rooms read as different houses.
+      const wallColour = i % 2 === 0 ? 0x8a7256 : 0x7d6a52;
+      const floorColour = i % 3 === 0 ? 0x6b5540 : 0x5f4c39;
 
-    // Hearth, table, bed and a chest — enough to read as a home.
-    parts.push(box(2.4, 1.6, 1.2, 0, 0.8, -d / 2 + 0.9, 0x6a6258));
-    parts.push(box(1.4, 0.9, 0.3, 0, 0.9, -d / 2 + 1.55, 0xff8a3a)); // fire glow
-    parts.push(box(2.6, 0.18, 1.4, -3.2, 1.05, 1.4, 0x7a5f42)); // table
-    parts.push(box(0.18, 1, 0.18, -4.2, 0.5, 0.9, 0x5a4530));
-    parts.push(box(0.18, 1, 0.18, -2.2, 0.5, 1.9, 0x5a4530));
-    parts.push(box(2, 0.5, 1.2, 3.6, 0.55, 1.8, 0x8a7a5c)); // bed
-    parts.push(box(2, 0.25, 0.6, 3.6, 0.85, 1.4, 0xb8ab8c));
-    parts.push(box(1.1, 0.8, 0.8, 4.4, 0.7, -1.6, 0x6a4a2a)); // chest
+      parts.push(box(w + 1.2, 0.4, d + 1.2, 0, 0.2, 0, floorColour));
+      parts.push(box(w, h, 0.4, 0, h / 2, -d / 2, wallColour));
+      parts.push(box(0.4, h, d, -w / 2, h / 2, 0, wallColour));
+      parts.push(box(0.4, h, d, w / 2, h / 2, 0, wallColour));
+      parts.push(box(4.4, h, 0.4, -3.8, h / 2, d / 2, wallColour));
+      parts.push(box(4.4, h, 0.4, 3.8, h / 2, d / 2, wallColour));
+      parts.push(box(3.2, 0.9, 0.4, 0, h - 0.45, d / 2, wallColour));
+      parts.push(box(13, 0.4, 11, 0, h + 0.2, 0, 0x5a4530));
 
-    const merged = mergeGeometries(parts, false);
-    parts.forEach((g) => g.dispose());
-    if (merged) {
-      merged.translate(cx, baseY, cz);
-      const mesh = new THREE.Mesh(merged, PROP_MATERIAL);
-      mesh.name = 'interior';
-      mesh.castShadow = true;
-      mesh.receiveShadow = true;
-      this.group.add(mesh);
-      this.cameraObstacles.push(mesh);
+      // Hearth: always on the back wall, but left, centre or right per room.
+      const hearthX = [-3.6, 0, 3.6][i % 3]!;
+      parts.push(box(2.4, 1.6, 1.2, hearthX, 0.8, -d / 2 + 0.9, 0x6a6258));
+      parts.push(box(1.4, 0.9, 0.3, hearthX, 0.9, -d / 2 + 1.55, 0xff8a3a));
+
+      // Furniture variants, cycled so neighbours differ.
+      const variant = i % 4;
+      if (variant === 0) {
+        parts.push(box(2.6, 0.18, 1.4, -3.2, 1.05, 1.4, 0x7a5f42));
+        parts.push(box(0.18, 1, 0.18, -4.2, 0.5, 0.9, 0x5a4530));
+        parts.push(box(0.18, 1, 0.18, -2.2, 0.5, 1.9, 0x5a4530));
+        parts.push(box(2, 0.5, 1.2, 3.6, 0.55, 1.8, 0x8a7a5c));
+        parts.push(box(2, 0.25, 0.6, 3.6, 0.85, 1.4, 0xb8ab8c));
+      } else if (variant === 1) {
+        // Two beds and a shelf — a family room.
+        parts.push(box(1.8, 0.5, 1.1, -3.8, 0.55, 2, 0x8a7a5c));
+        parts.push(box(1.8, 0.5, 1.1, -3.8, 0.55, -0.6, 0x8a7a5c));
+        parts.push(box(3, 0.2, 0.4, 2.6, 1.6, -d / 2 + 0.5, 0x6a4a2a));
+      } else if (variant === 2) {
+        // Workshop: bench, stool, crate stack.
+        parts.push(box(3.4, 0.16, 1.1, 2.4, 1, 0.6, 0x7a5f42));
+        parts.push(box(0.4, 1, 0.4, 1.2, 0.5, 0.6, 0x5a4530));
+        parts.push(box(0.4, 1, 0.4, 3.6, 0.5, 0.6, 0x5a4530));
+        parts.push(box(1, 1, 1, -4, 0.5, 0.8, 0x6a4a2a));
+        parts.push(box(0.8, 0.8, 0.8, -4, 1.4, 0.8, 0x7a5a36));
+      } else {
+        // Storeroom: barrels and a long table.
+        parts.push(box(2.8, 0.18, 1.2, 0, 1.05, 1.2, 0x7a5f42));
+        parts.push(cyl(0.45, 0.45, 1.1, 8, -3.6, 0.55, -1.4, 0x6a4a2a));
+        parts.push(cyl(0.45, 0.45, 1.1, 8, -2.5, 0.55, -1.9, 0x6a4a2a));
+        parts.push(box(1.1, 0.8, 0.8, 4.4, 0.7, -1.6, 0x6a4a2a));
+      }
+
+      const merged = mergeGeometries(parts, false);
+      parts.forEach((g) => g.dispose());
+      if (merged) {
+        merged.translate(cx, baseY, cz);
+        const mesh = new THREE.Mesh(merged, PROP_MATERIAL);
+        mesh.name = `interior-${i}`;
+        mesh.castShadow = true;
+        mesh.receiveShadow = true;
+        this.group.add(mesh);
+        this.cameraObstacles.push(mesh);
+      }
+
+      const wall = (minX: number, maxX: number, minZ: number, maxZ: number) => {
+        this.colliders.push({
+          minX: cx + minX,
+          maxX: cx + maxX,
+          minZ: cz + minZ,
+          maxZ: cz + maxZ,
+          minY: baseY,
+          maxY: baseY + h,
+        });
+      };
+      wall(-w / 2 - 0.2, w / 2 + 0.2, -d / 2 - 0.2, -d / 2 + 0.2);
+      wall(-w / 2 - 0.2, -w / 2 + 0.2, -d / 2, d / 2);
+      wall(w / 2 - 0.2, w / 2 + 0.2, -d / 2, d / 2);
+      wall(-w / 2, -1.6, d / 2 - 0.2, d / 2 + 0.2);
+      wall(1.6, w / 2, d / 2 - 0.2, d / 2 + 0.2);
+
+      this.interiors.push({
+        name: `Room ${i + 1}`,
+        spawn: new THREE.Vector3(cx, baseY + 0.1, cz + d / 2 - 1.6),
+        exit: new THREE.Vector3(cx, baseY + 0.1, cz + d / 2 - 0.4),
+        hearth: new THREE.Vector3(cx + hearthX, baseY + 0.1, cz - d / 2 + 1.8),
+      });
     }
 
-    // Walls stop you walking out of the room.
-    const wall = (minX: number, maxX: number, minZ: number, maxZ: number) => {
-      this.colliders.push({
-        minX: cx + minX,
-        maxX: cx + maxX,
-        minZ: cz + minZ,
-        maxZ: cz + maxZ,
-        minY: baseY,
-        maxY: baseY + h,
-      });
-    };
-    wall(-w / 2 - 0.2, w / 2 + 0.2, -d / 2 - 0.2, -d / 2 + 0.2);
-    wall(-w / 2 - 0.2, -w / 2 + 0.2, -d / 2, d / 2);
-    wall(w / 2 - 0.2, w / 2 + 0.2, -d / 2, d / 2);
-    wall(-w / 2, -1.6, d / 2 - 0.2, d / 2 + 0.2);
-    wall(1.6, w / 2, d / 2 - 0.2, d / 2 + 0.2);
+    // One light, moved to whichever room the player is in: eight live point
+    // lights would cost every material in the scene, indoors or not.
+    this.interiorLight = new THREE.PointLight(0xff9a4a, 0, 14, 2);
+    this.group.add(this.interiorLight);
 
-    // A point light so the room is not lit by the sky alone.
-    const hearth = new THREE.PointLight(0xff9a4a, 14, 14, 2);
-    hearth.position.set(cx, baseY + 1.4, cz - d / 2 + 1.4);
-    this.group.add(hearth);
-
-    this.interiorHearth.set(cx, baseY + 0.1, cz - d / 2 + 1.8);
-    this.interiorSpawn.set(cx, baseY + 0.1, cz + d / 2 - 1.6);
-    this.interiorExit.set(cx, baseY + 0.1, cz + d / 2 - 0.4);
+    const first = this.interiors[0]!;
+    this.interiorSpawn.copy(first.spawn);
+    this.interiorExit.copy(first.exit);
+    this.interiorHearth.copy(first.hearth);
   }
 
   /** Stone span across the river — the only dry way to the far bank. */
@@ -1356,7 +1420,9 @@ export class WorldBuilder {
     // interior, which is parked beyond the ring on its own flat pad.
     const limit = this.worldRadius;
     const d = Math.hypot(position.x, position.z);
-    const inInterior = Math.hypot(position.x + 140, position.z - 138) < 19;
+    // The eight cottage rooms live outside the ring, in their own zone.
+    const inInterior =
+      position.x < -96 && position.x > -162 && position.z > 100 && position.z < 166;
     if (d > limit && !inInterior) {
       position.x = (position.x / d) * limit;
       position.z = (position.z / d) * limit;

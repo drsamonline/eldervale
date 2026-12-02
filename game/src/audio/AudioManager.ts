@@ -130,6 +130,10 @@ export class AudioManager {
   private readonly sounds = new Map<SfxName, Howl>();
   private volume = 0.7;
   private muted = false;
+  /** Ambience runs on its own context so Howler's pooling stays untouched. */
+  private ambienceCtx: AudioContext | null = null;
+  private ambienceMaster: GainNode | null = null;
+  private ambience: { wind: GainNode; river: GainNode; fire: GainNode } | null = null;
 
   constructor() {
     const recipes: Record<SfxName, ToneOptions> = {
@@ -179,6 +183,64 @@ export class AudioManager {
   }
 
   /** Footstep with a small random pitch shift so a walk cycle does not loop. */
+  /**
+   * Starts three looping noise beds once, then leaves them at zero gain. Noise
+   * is generated into a 4 s buffer and looped, so there is no file to load and
+   * the loop point is inaudible.
+   */
+  startAmbience(): void {
+    if (this.ambience) return;
+    const Ctor =
+      window.AudioContext ??
+      (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+    if (!Ctor) return;
+    const ctx = new Ctor();
+    void ctx.resume();
+    this.ambienceCtx = ctx;
+    const master = ctx.createGain();
+    master.gain.value = this.muted ? 0 : this.volume;
+    master.connect(ctx.destination);
+    this.ambienceMaster = master;
+
+    const seconds = 4;
+    const buffer = ctx.createBuffer(1, ctx.sampleRate * seconds, ctx.sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+
+    const bed = (filterType: BiquadFilterType, frequency: number, q: number): GainNode => {
+      const source = ctx.createBufferSource();
+      source.buffer = buffer;
+      source.loop = true;
+      const filter = ctx.createBiquadFilter();
+      filter.type = filterType;
+      filter.frequency.value = frequency;
+      filter.Q.value = q;
+      const gain = ctx.createGain();
+      gain.gain.value = 0;
+      source.connect(filter).connect(gain).connect(master);
+      source.start();
+      return gain;
+    };
+
+    this.ambience = {
+      wind: bed('lowpass', 420, 0.7),
+      river: bed('bandpass', 900, 0.9),
+      fire: bed('highpass', 2400, 0.6),
+    };
+  }
+
+  /** 0..1 per bed; called every frame with distance-scaled values. */
+  setAmbience(levels: { wind: number; river: number; fire: number }): void {
+    if (!this.ambience || !this.ambienceCtx) return;
+    const now = this.ambienceCtx.currentTime;
+    const set = (node: GainNode, value: number): void => {
+      node.gain.setTargetAtTime(Math.max(0, Math.min(1, value)), now, 0.4);
+    };
+    set(this.ambience.wind, levels.wind * 0.05);
+    set(this.ambience.river, levels.river * 0.07);
+    set(this.ambience.fire, levels.fire * 0.035);
+  }
+
   playFootstep(surface: 'grass' | 'stone' | 'wood' | 'wet'): void {
     if (this.muted) return;
     const sound = this.sounds.get(`step_${surface}` as SfxName);
@@ -195,6 +257,7 @@ export class AudioManager {
     this.volume = Math.max(0, Math.min(1, v));
     this.muted = this.volume <= 0.001;
     Howler.volume(this.volume);
+    if (this.ambienceMaster) this.ambienceMaster.gain.value = this.muted ? 0 : this.volume;
   }
 
   getVolume(): number {
@@ -202,6 +265,10 @@ export class AudioManager {
   }
 
   dispose(): void {
+    void this.ambienceCtx?.close();
+    this.ambienceCtx = null;
+    this.ambienceMaster = null;
+    this.ambience = null;
     for (const sound of this.sounds.values()) sound.unload();
     this.sounds.clear();
   }

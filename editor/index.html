@@ -1,0 +1,464 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Eldervale · structure editor</title>
+<style>
+  :root {
+    --ink: #e8f0f2; --dim: #7e949c; --gold: #e8c479; --teal: #4fd1c5;
+    --panel: #121b20; --line: rgba(255,255,255,0.08); --bad: #e0574f;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; height: 100vh; display: flex; font: 13px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace;
+    background: #0a1216; color: var(--ink); overflow: hidden;
+  }
+  #plan { flex: 1; display: block; cursor: crosshair; }
+  aside {
+    width: 340px; background: var(--panel); border-left: 1px solid var(--line);
+    display: flex; flex-direction: column; overflow: hidden;
+  }
+  header { padding: 12px 14px; border-bottom: 1px solid var(--line); }
+  header h1 { margin: 0 0 2px; font-size: 13px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--gold); }
+  header p { margin: 0; font-size: 11px; color: var(--dim); }
+  #list { flex: 1; overflow: auto; padding: 8px; }
+  .item {
+    border: 1px solid var(--line); border-radius: 6px; padding: 8px; margin-bottom: 8px; cursor: pointer;
+  }
+  .item.sel { border-color: var(--gold); background: rgba(232,196,121,0.06); }
+  .item b { font-size: 12px; }
+  .item small { display: block; color: var(--dim); font-size: 10px; }
+  #inspector { border-top: 1px solid var(--line); padding: 10px 12px; max-height: 45%; overflow: auto; }
+  #inspector.hidden { display: none; }
+  label { display: block; font-size: 10px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--dim); margin: 8px 0 2px; }
+  input[type="text"], input[type="number"], select {
+    width: 100%; background: #0b1418; color: var(--ink); border: 1px solid var(--line);
+    border-radius: 4px; padding: 5px 7px; font: inherit;
+  }
+  .row { display: flex; gap: 6px; }
+  .row > * { flex: 1; }
+  input[type="color"] { width: 100%; height: 30px; background: none; border: 1px solid var(--line); border-radius: 4px; }
+  button {
+    font: inherit; background: #1b2a30; color: var(--ink); border: 1px solid var(--line);
+    border-radius: 5px; padding: 6px 10px; cursor: pointer;
+  }
+  button:hover { border-color: var(--gold); }
+  button.primary { background: rgba(232,196,121,0.16); border-color: rgba(232,196,121,0.4); color: var(--gold); }
+  button.danger { color: var(--bad); border-color: rgba(224,87,79,0.35); }
+  footer { padding: 10px 12px; border-top: 1px solid var(--line); display: flex; gap: 6px; flex-wrap: wrap; }
+  #note { padding: 0 12px 10px; font-size: 10px; color: var(--dim); }
+  .hint { position: absolute; left: 14px; bottom: 12px; font-size: 11px; color: var(--dim); pointer-events: none; }
+</style>
+</head>
+<body>
+<canvas id="plan"></canvas>
+<div class="hint">click the grid to add · click a marker to select · drag to move</div>
+
+<aside>
+  <header>
+    <h1>Structure editor</h1>
+    <p>Writes <code>game/src/data/structures.json</code></p>
+  </header>
+
+  <div id="list"></div>
+
+  <div id="inspector" class="hidden">
+    <label for="f-id">Id</label>
+    <input id="f-id" type="text" />
+    <div class="row">
+      <div><label for="f-x">X</label><input id="f-x" type="number" step="0.5" /></div>
+      <div><label for="f-z">Z</label><input id="f-z" type="number" step="0.5" /></div>
+    </div>
+
+    <label>Parts <span id="part-count" style="color:var(--dim)"></span></label>
+    <div id="parts"></div>
+    <button id="add-part" style="margin-top:8px;width:100%">+ part</button>
+
+    <button id="delete" class="danger" style="margin-top:10px;width:100%">Delete structure</button>
+  </div>
+
+  <footer>
+    <button id="export" class="primary">Export JSON</button>
+    <button id="import">Import…</button>
+    <button id="reset">Reload file</button>
+  </footer>
+  <div id="note"></div>
+</aside>
+
+<input id="file" type="file" accept="application/json,.json" hidden />
+
+<script>
+/* A plan-view editor for the game's data-driven props. It edits the same shape
+   the world builder reads, so exporting and dropping the file in is the whole
+   workflow. World space is -160..160 on both axes, matching the terrain. */
+
+const WORLD = 160;
+const canvas = document.getElementById('plan');
+const ctx = canvas.getContext('2d');
+const listEl = document.getElementById('list');
+const inspector = document.getElementById('inspector');
+const partsEl = document.getElementById('parts');
+const noteEl = document.getElementById('note');
+
+let structures = [];
+let selected = -1;
+let drag = null;
+
+const SHAPES = ['box', 'cyl', 'cone'];
+const SIZE_FIELDS = {
+  box: ['width', 'height', 'depth'],
+  cyl: ['radiusTop', 'radiusBottom', 'height', 'segments'],
+  cone: ['radius', 'height', 'segments'],
+};
+
+function hexToCss(n) {
+  return '#' + (n >>> 0).toString(16).padStart(6, '0');
+}
+function cssToHex(v) {
+  return parseInt(v.replace('#', ''), 16);
+}
+
+/* ------------------------------------------------------------------ view */
+function resize() {
+  const rect = canvas.getBoundingClientRect();
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  canvas.width = Math.round(rect.width * dpr);
+  canvas.height = Math.round(rect.height * dpr);
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  draw();
+}
+
+function scale() {
+  return Math.min(canvas.clientWidth, canvas.clientHeight) / (WORLD * 2.1);
+}
+function toScreen(x, z) {
+  const s = scale();
+  return {
+    x: canvas.clientWidth / 2 + x * s,
+    y: canvas.clientHeight / 2 + z * s,
+  };
+}
+function toWorld(px, py) {
+  const s = scale();
+  return {
+    x: (px - canvas.clientWidth / 2) / s,
+    z: (py - canvas.clientHeight / 2) / s,
+  };
+}
+
+function draw() {
+  ctx.clearRect(0, 0, canvas.clientWidth, canvas.clientHeight);
+  ctx.fillStyle = '#0a1216';
+  ctx.fillRect(0, 0, canvas.clientWidth, canvas.clientHeight);
+
+  // Grid every 20 world units.
+  ctx.strokeStyle = 'rgba(255,255,255,0.05)';
+  ctx.lineWidth = 1;
+  for (let v = -WORLD; v <= WORLD; v += 20) {
+    const a = toScreen(v, -WORLD);
+    const b = toScreen(v, WORLD);
+    ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+    const c = toScreen(-WORLD, v);
+    const d = toScreen(WORLD, v);
+    ctx.beginPath(); ctx.moveTo(c.x, c.y); ctx.lineTo(d.x, d.y); ctx.stroke();
+  }
+
+  // Axes.
+  ctx.strokeStyle = 'rgba(232,196,121,0.18)';
+  const o = toScreen(0, 0);
+  ctx.beginPath(); ctx.moveTo(0, o.y); ctx.lineTo(canvas.clientWidth, o.y); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(o.x, 0); ctx.lineTo(o.x, canvas.clientHeight); ctx.stroke();
+
+  const s = scale();
+  structures.forEach((structure, index) => {
+    // Footprint from the widest part.
+    let radius = 1;
+    for (const part of structure.parts) {
+      const width = part.shape === 'box' ? Math.max(part.size[0], part.size[2]) : part.size[0] * 2;
+      radius = Math.max(radius, width / 2);
+    }
+    const p = toScreen(structure.x, structure.z);
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, Math.max(6, radius * s), 0, Math.PI * 2);
+    ctx.fillStyle = index === selected ? 'rgba(232,196,121,0.28)' : 'rgba(79,209,197,0.14)';
+    ctx.fill();
+    ctx.strokeStyle = index === selected ? '#e8c479' : 'rgba(79,209,197,0.6)';
+    ctx.lineWidth = index === selected ? 2 : 1;
+    ctx.stroke();
+
+    ctx.fillStyle = index === selected ? '#e8c479' : '#9fb3bb';
+    ctx.font = '11px ui-monospace, monospace';
+    ctx.textAlign = 'center';
+    ctx.fillText(structure.id, p.x, p.y - Math.max(6, radius * s) - 6);
+  });
+}
+
+/* --------------------------------------------------------------- editing */
+function select(index) {
+  selected = index;
+  renderList();
+  renderInspector();
+  draw();
+}
+
+function renderList() {
+  listEl.innerHTML = '';
+  if (structures.length === 0) {
+    listEl.innerHTML = '<p style="color:var(--dim);font-size:11px">No structures. Click the plan to add one.</p>';
+  }
+  structures.forEach((structure, index) => {
+    const el = document.createElement('div');
+    el.className = index === selected ? 'item sel' : 'item';
+    el.innerHTML = `<b>${structure.id}</b><small>${structure.x}, ${structure.z} · ${structure.parts.length} parts</small>`;
+    el.addEventListener('click', () => select(index));
+    listEl.appendChild(el);
+  });
+}
+
+function renderInspector() {
+  const structure = structures[selected];
+  if (!structure) {
+    inspector.classList.add('hidden');
+    return;
+  }
+  inspector.classList.remove('hidden');
+  document.getElementById('f-id').value = structure.id;
+  document.getElementById('f-x').value = structure.x;
+  document.getElementById('f-z').value = structure.z;
+
+  partsEl.innerHTML = '';
+  document.getElementById('part-count').textContent = `(${structure.parts.length})`;
+
+  structure.parts.forEach((part, partIndex) => {
+    const wrap = document.createElement('div');
+    wrap.style.cssText = 'border:1px solid var(--line);border-radius:5px;padding:6px;margin-bottom:6px';
+
+    const shape = document.createElement('select');
+    SHAPES.forEach((name) => {
+      const option = document.createElement('option');
+      option.value = name;
+      option.textContent = name;
+      if (name === part.shape) option.selected = true;
+      shape.appendChild(option);
+    });
+    shape.addEventListener('change', () => {
+      part.shape = shape.value;
+      part.size = part.shape === 'box' ? [1, 1, 1] : part.shape === 'cyl' ? [0.5, 0.5, 2, 8] : [1, 2, 8];
+      renderInspector();
+      draw();
+    });
+
+    const colour = document.createElement('input');
+    colour.type = 'color';
+    colour.value = hexToCss(part.colour);
+    colour.addEventListener('input', () => {
+      part.colour = cssToHex(colour.value);
+      draw();
+    });
+
+    const solid = document.createElement('input');
+    solid.type = 'checkbox';
+    solid.checked = part.solid === true;
+    solid.addEventListener('change', () => { part.solid = solid.checked; });
+
+    const head = document.createElement('div');
+    head.className = 'row';
+    head.style.alignItems = 'center';
+    head.append(shape, colour);
+
+    const fields = document.createElement('div');
+    fields.className = 'row';
+    (SIZE_FIELDS[part.shape] || []).forEach((field, i) => {
+      const input = document.createElement('input');
+      input.type = 'number';
+      input.step = '0.1';
+      input.title = field;
+      input.value = part.size[i] ?? 1;
+      input.addEventListener('input', () => {
+        part.size[i] = Number(input.value) || 0;
+        draw();
+      });
+      fields.appendChild(input);
+    });
+
+    const offsets = document.createElement('div');
+    offsets.className = 'row';
+    ['x', 'y', 'z'].forEach((axis, i) => {
+      const input = document.createElement('input');
+      input.type = 'number';
+      input.step = '0.1';
+      input.title = 'offset ' + axis;
+      input.value = part.offset[i] ?? 0;
+      input.addEventListener('input', () => {
+        part.offset[i] = Number(input.value) || 0;
+      });
+      offsets.appendChild(input);
+    });
+
+    const footer = document.createElement('div');
+    footer.className = 'row';
+    footer.style.alignItems = 'center';
+    footer.style.marginTop = '4px';
+    const solidLabel = document.createElement('label');
+    solidLabel.style.cssText = 'margin:0;text-transform:none;letter-spacing:0';
+    solidLabel.append(solid, document.createTextNode(' solid'));
+    const remove = document.createElement('button');
+    remove.className = 'danger';
+    remove.textContent = '×';
+    remove.addEventListener('click', () => {
+      structure.parts.splice(partIndex, 1);
+      renderInspector();
+      renderList();
+      draw();
+    });
+    footer.append(solidLabel, remove);
+
+    wrap.append(head, fields, offsets, footer);
+    partsEl.appendChild(wrap);
+  });
+}
+
+document.getElementById('f-id').addEventListener('input', (e) => {
+  const structure = structures[selected];
+  if (!structure) return;
+  structure.id = e.target.value.trim() || 'structure';
+  renderList();
+  draw();
+});
+for (const axis of ['x', 'z']) {
+  document.getElementById('f-' + axis).addEventListener('input', (e) => {
+    const structure = structures[selected];
+    if (!structure) return;
+    structure[axis] = Number(e.target.value) || 0;
+    renderList();
+    draw();
+  });
+}
+
+document.getElementById('add-part').addEventListener('click', () => {
+  const structure = structures[selected];
+  if (!structure) return;
+  structure.parts.push({ shape: 'box', size: [1, 1, 1], offset: [0, 0.5, 0], colour: 0x8a7256, solid: true });
+  renderInspector();
+  renderList();
+});
+
+document.getElementById('delete').addEventListener('click', () => {
+  if (selected < 0) return;
+  structures.splice(selected, 1);
+  select(-1);
+});
+
+/* ------------------------------------------------------------ pointer */
+canvas.addEventListener('pointerdown', (event) => {
+  const rect = canvas.getBoundingClientRect();
+  const point = toWorld(event.clientX - rect.left, event.clientY - rect.top);
+  const s = scale();
+
+  const hit = structures.findIndex((structure) => {
+    let radius = 1;
+    for (const part of structure.parts) {
+      const width = part.shape === 'box' ? Math.max(part.size[0], part.size[2]) : part.size[0] * 2;
+      radius = Math.max(radius, width / 2);
+    }
+    return Math.hypot(structure.x - point.x, structure.z - point.z) < Math.max(6 / s, radius);
+  });
+
+  if (hit >= 0) {
+    select(hit);
+    drag = { index: hit, dx: structures[hit].x - point.x, dz: structures[hit].z - point.z };
+    canvas.setPointerCapture(event.pointerId);
+    return;
+  }
+
+  structures.push({
+    id: `structure_${structures.length + 1}`,
+    x: Math.round(point.x),
+    z: Math.round(point.z),
+    parts: [{ shape: 'box', size: [2, 2, 2], offset: [0, 1, 0], colour: 0x8a7256, solid: true }],
+  });
+  select(structures.length - 1);
+});
+
+canvas.addEventListener('pointermove', (event) => {
+  if (!drag) return;
+  const rect = canvas.getBoundingClientRect();
+  const point = toWorld(event.clientX - rect.left, event.clientY - rect.top);
+  const structure = structures[drag.index];
+  if (!structure) return;
+  structure.x = Math.round((point.x + drag.dx) * 2) / 2;
+  structure.z = Math.round((point.z + drag.dz) * 2) / 2;
+  document.getElementById('f-x').value = structure.x;
+  document.getElementById('f-z').value = structure.z;
+  renderList();
+  draw();
+});
+
+for (const type of ['pointerup', 'pointercancel']) {
+  canvas.addEventListener(type, () => { drag = null; });
+}
+
+/* ---------------------------------------------------------------- I/O */
+function serialise() {
+  return JSON.stringify(
+    {
+      _note:
+        'Data-driven props. Each structure is a position plus a list of parts; the world builder merges the parts into one mesh and adds colliders for the ones marked solid.',
+      structures,
+    },
+    null,
+    2,
+  );
+}
+
+document.getElementById('export').addEventListener('click', () => {
+  const blob = new Blob([serialise() + '\n'], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = 'structures.json';
+  link.click();
+  URL.revokeObjectURL(url);
+  noteEl.textContent = 'Downloaded. Replace game/src/data/structures.json with it and rebuild.';
+});
+
+document.getElementById('import').addEventListener('click', () => {
+  document.getElementById('file').click();
+});
+
+document.getElementById('file').addEventListener('change', async (event) => {
+  const file = event.target.files?.[0];
+  if (!file) return;
+  try {
+    const data = JSON.parse(await file.text());
+    structures = Array.isArray(data.structures) ? data.structures : [];
+    select(-1);
+    noteEl.textContent = `Loaded ${structures.length} structures from ${file.name}.`;
+  } catch {
+    noteEl.textContent = 'That file is not valid structure JSON.';
+  }
+});
+
+document.getElementById('reset').addEventListener('click', () => load());
+
+async function load() {
+  try {
+    const response = await fetch('./structures.json', { cache: 'no-store' });
+    if (!response.ok) throw new Error(String(response.status));
+    const data = await response.json();
+    structures = Array.isArray(data.structures) ? data.structures : [];
+    noteEl.textContent = `Loaded ${structures.length} structures from structures.json.`;
+  } catch {
+    structures = [];
+    noteEl.textContent = 'No structures.json beside this page — start from scratch or import a file.';
+  }
+  select(-1);
+}
+
+window.addEventListener('resize', resize);
+resize();
+load();
+</script>
+</body>
+</html>

@@ -15,7 +15,7 @@ Sword, sprint, quest, save — Three.js r160 + TypeScript + Vite, and every tree
 [![three.js](https://img.shields.io/badge/three.js-r160-000000?style=flat-square&logo=three.js&logoColor=white)](https://threejs.org)
 [![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178c6?style=flat-square&logo=typescript&logoColor=white)](tsconfig.json)
 [![External assets](https://img.shields.io/badge/external_assets-0-2dd4bf?style=flat-square)](assets/CREDITS.md)
-[![Bundle](https://img.shields.io/badge/bundle-296_KB_gz-2dd4bf?style=flat-square)](#budgets)
+[![Bundle](https://img.shields.io/badge/bundle-297_KB_gz-2dd4bf?style=flat-square)](#budgets)
 [![Draw calls](https://img.shields.io/badge/draw_calls-~60%20%2F%20150-2dd4bf?style=flat-square)](#budgets)
 [![Roadmap](https://img.shields.io/badge/roadmap-6_phases-e8c479?style=flat-square)](ROADMAP.md)
 [![Enhancements](https://img.shields.io/badge/backlog-84_items-e8c479?style=flat-square)](ENHANCEMENTS.md)
@@ -32,9 +32,9 @@ A vertical slice of an action RPG: one village, one dungeon, a forest, a river, 
 
 | | |
 | --- | --- |
-| **Interiors** | Every cottage door opens the same shared room (hearth, table, bed, chest) · **the hearth is a crafting station** · the exit returns you to the door you used |
+| **Interiors** | **Eight rooms, one per door** — each with its own hearth position and furniture layout · the hearth is a crafting station · the exit returns you to the door you used |
 | **Weather** | Rain **or snow** on a 55–160 s cycle · wet surfaces · lightning and thunder in heavy rain · footsteps switch to a wet splash |
-| **Authoring** | Props come from `data/structures.json` — primitives, colours and solidity per part, merged to one mesh and one collider per solid piece |
+| **Authoring** | A plan-view **structure editor at `/editor/`** writes `data/structures.json`; props come from — primitives, colours and solidity per part, merged to one mesh and one collider per solid piece |
 | **World** | 320 m heightfield · 8 cottages, well, fences, 6 lanterns · walled dungeon with a lever door, a 20-step stair and an **upper arena** for the Warden, sealed by a portcullis while the fight runs, with a **loot chest that unlocks when the Warden falls** · **stone bridge over an unswimmable river** · **far-bank village** with four houses, a well and a ferryman · ~460 instanced trees in 3 LOD tiers · 6-minute day/night cycle · rain, wet surfaces, lightning and thunder |
 | **Progression** | XP and levels · **one skill point per level** across three branches (Blade / Guard / Wanderer, 9 nodes) · **free respec** · levels gate nothing else, the tree does |
 | **Damage types** | Physical / fire / frost weapons · fire burns for 3 s, frost slows to 55 % · **per-enemy resistances** (hounds fear fire, brutes shrug it off, Marrow resists both) · two craftable blades |
@@ -50,7 +50,7 @@ A vertical slice of an action RPG: one village, one dungeon, a forest, a river, 
 | **Touch** | 78 px thumb targets, 132 px stick lifted clear of the hotbar, safe-area insets |
 | **Accessibility** | Three HUD palettes (default / deuteranopia / protanopia) · reduced-motion mode that stops the decorative loops |
 | **Install** | PWA manifest + service worker — installs to the home screen and runs offline after the first load |
-| **Audio** | Howler with synthesised SFX · footsteps by surface (grass / stone / wet) · enemies growl on alert, swing on attack, cry out on death |
+| **Audio** | Howler with synthesised SFX · footsteps by surface · enemy growls, swings and death cries · **ambient beds**: wind, river (rises near the water) and hearth crackle indoors |
 
 ---
 
@@ -125,7 +125,7 @@ Gameplay runs on a fixed 1/60 s accumulator (max 5 steps per frame); rendering i
 
 | Budget | Target | Measured |
 | --- | --- | --- |
-| Bundle (gzipped) | < 25 MB | **296 KB** |
+| Bundle (gzipped) | < 25 MB | **297 KB** |
 | Draw calls | ≤ 150 | **~60** |
 | Visible triangles | ≤ 300k | **~62k** |
 | Terrain | ≤ 65k tris | 32,768 |
