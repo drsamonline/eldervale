@@ -1,0 +1,64 @@
+name: pages
+
+# Builds the game and publishes the whole site (landing page + /play/) to
+# GitHub Pages. `enablement: true` lets the workflow create the Pages site on
+# the first run, so no manual Settings flip is needed.
+#
+# The committed /play/ folder stays in the repo as a fallback: if Actions is
+# ever unavailable, switching Pages to "Deploy from a branch → main / (root)"
+# serves exactly the same site.
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+      - run: npm ci
+      - name: Typecheck
+        run: npx tsc --noEmit
+      - name: Build game into play/
+        run: npx vite build
+      - name: Assert bundle budget
+        run: |
+          SIZE=$(cat play/assets/*.js play/index.html | gzip -c | wc -c)
+          echo "bundle gzipped: $SIZE bytes"
+          test "$SIZE" -lt 2500000 || (echo "bundle over 2.5 MB budget" && exit 1)
+      - uses: actions/configure-pages@v5
+        with:
+          enablement: true
+      - name: Assemble site
+        run: |
+          mkdir -p _site
+          cp -r index.html play assets .nojekyll _site/
+          touch _site/.nojekyll
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
