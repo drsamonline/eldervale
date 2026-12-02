@@ -15,6 +15,8 @@ export interface ItemDef {
   type: 'weapon' | 'consumable' | 'material' | 'armor' | 'trinket';
   /** Riders on a weapon: fire burns, frost slows, physical hits hardest. */
   damageType?: 'physical' | 'fire' | 'frost';
+  /** Which gear set this piece belongs to. */
+  set?: string;
   stats?: ItemStats;
   damage?: number;
   heal?: number;
@@ -58,6 +60,29 @@ export interface Bonuses {
   reduction: number;
   stamina: number;
 }
+
+export interface GearSet {
+  id: string;
+  name: string;
+  pieces: string[];
+  bonus: { hp?: number; damage?: number; reduction?: number; stamina?: number };
+}
+
+/** Wearing every piece of a set adds its bonus on top of the piece stats. */
+export const GEAR_SETS: GearSet[] = [
+  {
+    id: 'trophy',
+    name: 'Trophy Kit',
+    pieces: ['leather_vest', 'tooth_charm'],
+    bonus: { damage: 4, stamina: 0.15 },
+  },
+  {
+    id: 'drowned',
+    name: 'Drowned Regalia',
+    pieces: ['warden_plate', 'bog_heart'],
+    bonus: { hp: 25, reduction: 0.05 },
+  },
+];
 
 export class InventorySystem {
   readonly slots: Array<InventorySlot | null> = new Array(INVENTORY_SIZE).fill(null);
@@ -166,6 +191,15 @@ export class InventorySystem {
     this.changed();
   }
 
+  /** Set id → how many of its pieces are equipped. */
+  setProgress(): Array<{ set: GearSet; worn: number; complete: boolean }> {
+    const worn = [this.equipped, this.armor, this.trinket].filter(Boolean) as string[];
+    return GEAR_SETS.map((set) => {
+      const count = set.pieces.filter((piece) => worn.includes(piece)).length;
+      return { set, worn: count, complete: count === set.pieces.length };
+    });
+  }
+
   /** Totals from every equipped piece, for the player to apply. */
   bonuses(): Bonuses {
     const out: Bonuses = { maxHp: 0, damage: 0, reduction: 0, stamina: 0 };
@@ -178,6 +212,15 @@ export class InventorySystem {
       out.reduction += stats.reduction ?? 0;
       out.stamina += stats.stamina ?? 0;
     }
+    // Complete sets add their bonus on top.
+    for (const { set, complete } of this.setProgress()) {
+      if (!complete) continue;
+      out.maxHp += set.bonus.hp ?? 0;
+      out.damage += set.bonus.damage ?? 0;
+      out.reduction += set.bonus.reduction ?? 0;
+      out.stamina += set.bonus.stamina ?? 0;
+    }
+
     // Never let stacked armour make the player untouchable.
     out.reduction = Math.min(0.6, out.reduction);
     return out;

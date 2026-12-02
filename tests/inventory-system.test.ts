@@ -7,6 +7,9 @@ installFakeStorage();
 
 const ITEMS = {
   items: [
+    // The real Trophy Kit pair, so the test exercises the shipped set table.
+    { id: 'leather_vest', name: 'Vest', type: 'armor' as const, stack: 1, icon: 'V', desc: '', set: 'trophy', stats: { hp: 15, reduction: 0.12 } },
+    { id: 'tooth_charm', name: 'Charm', type: 'trinket' as const, stack: 1, icon: 'C', desc: '', set: 'trophy', stats: { damage: 3 } },
     { id: 'rusty_sword', name: 'Rusty Sword', type: 'weapon' as const, damage: 12, stack: 1, icon: 'SW', desc: '' },
     { id: 'iron_sword', name: 'Iron Sword', type: 'weapon' as const, damage: 20, stack: 1, icon: 'IS', desc: '' },
     { id: 'health_potion', name: 'Potion', type: 'consumable' as const, heal: 40, stack: 10, icon: 'HP', desc: '' },
@@ -97,6 +100,24 @@ describe('InventorySystem', () => {
     inventory.add('herb', 1);
     inventory.remove('herb', 1);
     expect(seen).toEqual([1, 0]);
+  });
+
+  it('adds the set bonus only once every piece is worn', () => {
+    const { inventory } = make();
+    inventory.add('leather_vest', 1);
+    inventory.add('tooth_charm', 1);
+    const vestIndex = inventory.slots.findIndex((s) => s?.id === 'leather_vest');
+    const charmIndex = inventory.slots.findIndex((s) => s?.id === 'tooth_charm');
+
+    inventory.use(vestIndex);
+    const partial = inventory.bonuses();
+    expect(partial.damage).toBe(0);
+
+    inventory.use(charmIndex);
+    const complete = inventory.bonuses();
+    // Charm's own +3 plus the Trophy Kit's +4 damage.
+    expect(complete.damage).toBe(7);
+    expect(complete.maxHp).toBe(15);
   });
 
   it('reports zero for an unknown item instead of adding it', () => {

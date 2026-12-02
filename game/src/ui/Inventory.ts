@@ -77,6 +77,17 @@ export class InventoryUI {
       node.innerHTML = `<b>${label}</b><span>${def ? escapeHtml(def.name) : '—'}</span>`;
       this.equipment.appendChild(node);
     }
+
+    // Set progress, only for sets the player is part-way into.
+    for (const { set, worn, complete } of this.inventory.setProgress()) {
+      if (worn === 0) continue;
+      const node = document.createElement('div');
+      node.className = complete ? 'eq set complete' : 'eq set';
+      node.innerHTML =
+        `<b>${complete ? 'Set complete' : 'Set'}</b>` +
+        `<span>${escapeHtml(set.name)} · ${worn}/${set.pieces.length}${complete ? ' · bonus active' : ''}</span>`;
+      this.equipment.appendChild(node);
+    }
   }
 
   render(): void {

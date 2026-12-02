@@ -53,7 +53,7 @@
 
 | ID | Enhancement | Impact | Effort |
 | --- | --- | --- | --- |
-| Q-01 | ~~Quest chains with prerequisites~~ shipped; **remaining:** branching chain outcomes | High | S |
+| Q-01 | ~~Quest chains + branching pairs~~ shipped | High | — |
 | Q-02 | Timed quests and a fail state with a recovery path | Med | M |
 | Q-03 | Objective markers in the world (beam of light) and on a minimap | High | M |
 | Q-04 | Dialogue conditions (show a branch only if a quest is complete / item held) | High | S |
@@ -66,7 +66,7 @@
 
 | ID | Enhancement | Impact | Effort |
 | --- | --- | --- | --- |
-| I-01 | ~~Equipment slots with stat aggregation~~ shipped; **remaining:** set bonuses | High | S |
+| I-01 | ~~Equipment slots + set bonuses~~ shipped | High | — |
 | I-02 | ~~Crafting + loot + recipe discovery~~ shipped | High | — |
 | I-03 | Skill tree with three branches and respec | High | L |
 | I-04 | Item rarity tiers with coloured borders and roll variance | Med | S |

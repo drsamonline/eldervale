@@ -265,6 +265,10 @@
               "next": "accepted"
             },
             {
+              "text": "Those archers on the old road\u2026",
+              "next": "nest"
+            },
+            {
               "text": "Sounds like a trap.",
               "next": "trap"
             },
@@ -316,6 +320,40 @@
               "action": "close"
             }
           ]
+        },
+        "nest": {
+          "text": "A nest, up on the old road. Two of them at least. Burn it out before they breed \u2014 I will not have them over my roof.",
+          "choices": [
+            {
+              "text": "I'll burn it out.",
+              "action": "accept",
+              "quest": "q_nest_burn",
+              "next": "nest_accepted"
+            },
+            {
+              "text": "Not now.",
+              "action": "close"
+            }
+          ]
+        },
+        "nest_accepted": {
+          "text": "Fire, if you have it. They hate fire.",
+          "choices": [
+            {
+              "text": "Understood.",
+              "action": "close"
+            }
+          ]
+        },
+        "turnin_nest_burn": {
+          "text": "The nest is quiet. Good. Take this \u2014 I have no more use for a blade that burns.",
+          "choices": [
+            {
+              "text": "Thank you.",
+              "action": "turnin",
+              "quest": "q_nest_burn"
+            }
+          ]
         }
       }
     },
@@ -333,6 +371,10 @@
             {
               "text": "Something in the water?",
               "next": "bog"
+            },
+            {
+              "text": "The archers on the old road.",
+              "next": "nest"
             },
             {
               "text": "What is over here?",
@@ -403,6 +445,40 @@
               "text": "Thank you.",
               "action": "turnin",
               "quest": "q_bog"
+            }
+          ]
+        },
+        "nest": {
+          "text": "Leave them. Every archer up there is a hound that never reaches my nets. Walk the bank instead \u2014 three hounds and I will believe you mean it.",
+          "choices": [
+            {
+              "text": "I'll walk the bank.",
+              "action": "accept",
+              "quest": "q_nest_spare",
+              "next": "nest_accepted"
+            },
+            {
+              "text": "I'd rather burn them.",
+              "action": "close"
+            }
+          ]
+        },
+        "nest_accepted": {
+          "text": "Three hounds. Then we talk about the road.",
+          "choices": [
+            {
+              "text": "Fine.",
+              "action": "close"
+            }
+          ]
+        },
+        "turnin_nest_spare": {
+          "text": "Three hounds and the nest still standing. Here \u2014 cold iron, for a cold promise kept.",
+          "choices": [
+            {
+              "text": "Thank you.",
+              "action": "turnin",
+              "quest": "q_nest_spare"
             }
           ]
         }

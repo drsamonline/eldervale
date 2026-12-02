@@ -23,6 +23,24 @@ const QUESTS: QuestDef[] = [
     rewards: { xp: 40, items: [] },
   },
   {
+    id: 'q_burn',
+    title: 'Burn',
+    description: '',
+    giver: 'villager_c',
+    excludes: ['q_spare'],
+    objectives: [{ type: 'kill', targetId: 'archer', count: 1 }],
+    rewards: { xp: 1, items: [] },
+  },
+  {
+    id: 'q_spare',
+    title: 'Spare',
+    description: '',
+    giver: 'villager_d',
+    excludes: ['q_burn'],
+    objectives: [{ type: 'kill', targetId: 'hound', count: 1 }],
+    rewards: { xp: 1, items: [] },
+  },
+  {
     id: 'q_talk',
     title: 'Speak',
     description: '',
@@ -69,6 +87,16 @@ describe('QuestSystem', () => {
     expect(giveXp).toHaveBeenCalledTimes(1);
     expect(giveXp).toHaveBeenCalledWith(120);
     expect(giveItem).toHaveBeenCalledWith('iron_sword', 1);
+  });
+
+  it('closes the other side of a branching pair', () => {
+    const { quests } = make();
+    expect(quests.isAvailable('q_burn')).toBe(true);
+    expect(quests.isAvailable('q_spare')).toBe(true);
+
+    expect(quests.accept('q_burn')).toBe(true);
+    expect(quests.isAvailable('q_spare')).toBe(false);
+    expect(quests.accept('q_spare')).toBe(false);
   });
 
   it('cannot be accepted twice', () => {

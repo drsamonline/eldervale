@@ -146,6 +146,10 @@ export class WorldBuilder {
   readonly interiorSpawn = new THREE.Vector3(-140, 3.6, 132);
   /** Top of the dungeon's second level, where the Warden waits. */
   upperPlatform = { x: 62, y: 8.4, z: -74 };
+  /** Portcullis at the stair head; closed while the arena fight runs. */
+  private gateMesh: THREE.Mesh | null = null;
+  private gateCollider: ColliderBox | null = null;
+  private gateClosed = false;
   readonly interiorExit = new THREE.Vector3(-140, 3.6, 143.4);
   readonly worldRadius = 148;
   lever: Lever = { position: new THREE.Vector3(), handle: new THREE.Object3D(), opened: false };
@@ -417,6 +421,24 @@ export class WorldBuilder {
     this.group.add(brazier);
 
     this.upperPlatform = { x: originX, y: platformY, z: originZ - 18 };
+
+    // Portcullis across the stair head, hidden until the fight starts.
+    const gateGeometry = new THREE.BoxGeometry(3.2, 2.6, 0.3);
+    const gateMaterial = new THREE.MeshStandardMaterial({ color: 0x4a4038, roughness: 0.7, metalness: 0.4 });
+    const gate = new THREE.Mesh(gateGeometry, gateMaterial);
+    gate.position.set(originX + 4.6, platformY + 1.3, originZ - 12.6);
+    gate.visible = false;
+    gate.castShadow = true;
+    this.group.add(gate);
+    this.gateMesh = gate;
+    this.gateCollider = {
+      minX: originX + 3.0,
+      maxX: originX + 6.2,
+      minZ: originZ - 12.8,
+      maxZ: originZ - 12.4,
+      minY: platformY,
+      maxY: platformY + 2.6,
+    };
   }
 
   /**
@@ -543,6 +565,21 @@ export class WorldBuilder {
         maxY: deckY + 1.1,
       });
     }
+  }
+
+  /** Drops or lifts the arena portcullis. */
+  setGateClosed(closed: boolean): void {
+    if (closed === this.gateClosed) return;
+    this.gateClosed = closed;
+    if (this.gateMesh) this.gateMesh.visible = closed;
+    if (!this.gateCollider) return;
+    const index = this.colliders.indexOf(this.gateCollider);
+    if (closed && index < 0) this.colliders.push(this.gateCollider);
+    if (!closed && index >= 0) this.colliders.splice(index, 1);
+  }
+
+  get isGateClosed(): boolean {
+    return this.gateClosed;
   }
 
   /** True inside the bridge corridor — the river is lethal everywhere else. */

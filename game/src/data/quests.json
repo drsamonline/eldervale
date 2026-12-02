@@ -181,6 +181,62 @@
           }
         ]
       }
+    },
+    {
+      "id": "q_nest_burn",
+      "title": "Burn the Nest",
+      "description": "Archers have made a nest above the old road. Tavin wants it burned out before they breed.",
+      "giver": "villager_c",
+      "requires": [
+        "q_goblins"
+      ],
+      "excludes": [
+        "q_nest_spare"
+      ],
+      "objectives": [
+        {
+          "type": "kill",
+          "targetId": "archer",
+          "count": 2
+        }
+      ],
+      "rewards": {
+        "xp": 320,
+        "items": [
+          {
+            "id": "ember_blade",
+            "count": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "q_nest_spare",
+      "title": "Spare the Nest",
+      "description": "Odo says the archers keep the hounds off the north bank. He wants them left alone \u2014 and the road watched instead.",
+      "giver": "villager_d",
+      "requires": [
+        "q_far"
+      ],
+      "excludes": [
+        "q_nest_burn"
+      ],
+      "objectives": [
+        {
+          "type": "kill",
+          "targetId": "hound",
+          "count": 3
+        }
+      ],
+      "rewards": {
+        "xp": 320,
+        "items": [
+          {
+            "id": "frost_edge",
+            "count": 1
+          }
+        ]
+      }
     }
   ]
 }

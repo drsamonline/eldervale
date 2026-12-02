@@ -21,6 +21,8 @@ export interface QuestDef {
   giver: string;
   /** Quest ids that must be completed before this one is offered. */
   requires?: string[];
+  /** Mutually exclusive quests: taking one closes the other for good. */
+  excludes?: string[];
   objectives: QuestObjective[];
   rewards: { xp: number; items: QuestRewardItem[] };
 }
@@ -88,7 +90,9 @@ export class QuestSystem {
     const def = this.defs.get(id);
     if (!def) return false;
     if (this.runtime.has(id) || this.completed.has(id)) return false;
-    return (def.requires ?? []).every((req) => this.completed.has(req));
+    if (!(def.requires ?? []).every((req) => this.completed.has(req))) return false;
+    // A branching pair: once the other side is taken, this one is gone.
+    return !(def.excludes ?? []).some((other) => this.runtime.has(other) || this.completed.has(other));
   }
 
   /** Human-readable reason a quest is locked, or null when it is open. */

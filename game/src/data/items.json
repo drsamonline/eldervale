@@ -55,7 +55,8 @@
       "stats": {
         "hp": 15,
         "reduction": 0.12
-      }
+      },
+      "set": "trophy"
     },
     {
       "id": "warden_plate",
@@ -67,7 +68,8 @@
       "stats": {
         "hp": 40,
         "reduction": 0.28
-      }
+      },
+      "set": "drowned"
     },
     {
       "id": "tooth_charm",
@@ -78,7 +80,8 @@
       "desc": "A goblin tooth on a leather cord. +3 damage.",
       "stats": {
         "damage": 3
-      }
+      },
+      "set": "trophy"
     },
     {
       "id": "moon_charm",
@@ -121,7 +124,8 @@
       "stats": {
         "damage": 8,
         "stamina": 0.2
-      }
+      },
+      "set": "drowned"
     }
   ]
 }

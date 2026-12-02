@@ -1292,8 +1292,13 @@ class Game {
 
     if (!target) {
       this.bossBar.classList.add('hidden');
+      // No awake boss: lift the gate so the arena can be left.
+      this.world.setGateClosed(false);
       return;
     }
+
+    // A live boss seals the arena behind you.
+    if (target.type === 'warden') this.world.setGateClosed(true);
 
     this.bossBar.classList.remove('hidden');
     const label = this.enemyDefs[target.type]?.name ?? target.type;
