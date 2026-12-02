@@ -24,6 +24,8 @@ Six phases, built in order. A phase is only "done" when its exit criteria are ch
 | 60 fps @1080p on desktop hardware | ⬜ needs a real GPU |
 | 30 fps on mid-range mobile | ⬜ needs hardware |
 | 5-minute soak with zero console output | ⬜ needs a longer run |
+| Unit tests for save / quests / inventory | ✅ 27 tests |
+| PWA install + offline shell | ✅ |
 | Quest objective progress persisted (save v3) | ✅ |
 | Ranged enemy + projectile pool | ✅ |
 | Boss phases (3) + arena wake + variants | ✅ |
@@ -36,8 +38,9 @@ Six phases, built in order. A phase is only "done" when its exit criteria are ch
 | **v0.9.0** | Vertical slice | All six phases except the hardware-dependent checks in phase 6 |
 | **v0.10.0** | Depth pass | Save v3 (objective progress) · 0.35 m step-up · hound + Warden boss · 4th quest |
 | **v0.11.0** | Combat depth | Ranged archers + projectile pool · Warden 3-phase scaling · 3 save slots with a picker |
-| **v0.12.0** (current) | Boss & polish | Shot leading · Warden arena trigger + sweep/slam variants · slot delete |
-| **v1.0.0** | Ship | Real-GPU profiling pass, audio mix, mobile pass, automated tests |
+| **v0.12.0** | Boss & polish | Shot leading · Warden arena trigger + sweep/slam variants · slot delete |
+| **v0.13.0** (current) | Ship hardening | 27 unit tests in CI · PWA install + offline shell · footsteps by surface |
+| **v1.0.0** | Ship | Real-GPU profiling pass, audio mix, mobile pass, E2E smoke in CI |
 | **v1.1.0** | Combat depth | Block/parry, dodge roll, equipment slots, boss arena trigger |
 | **v1.2.0** | World | Second village, fast travel, weather, fishing/mining |
 

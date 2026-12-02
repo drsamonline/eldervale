@@ -40,6 +40,8 @@ A vertical slice of an action RPG: one village, one dungeon, a forest, a river, 
 | **Inventory** | 20 slots · stacking · weapon equip swaps the mesh and damage · potions |
 | **Saves** | **3 manual slots** with a picker (level, HP, quests, timestamp, delete) · versioned v3 JSON · quest objective progress persisted · autosave 60 s + on completion · v1 → v2 → v3 migration · corrupt save recovers instead of throwing |
 | **Input** | Rebindable action map · pointer-lock mouse look · gamepad · touch stick + buttons |
+| **Install** | PWA manifest + service worker — installs to the home screen and runs offline after the first load |
+| **Audio** | Howler with synthesised SFX · footsteps pitched by surface (grass / stone) |
 
 ---
 
@@ -50,6 +52,7 @@ A vertical slice of an action RPG: one village, one dungeon, a forest, a river, 
 | `npm i` | install (three 0.160, howler, vite, typescript) |
 | `npm run dev` | dev server at <http://localhost:5173/game/> |
 | `npm run build` | `tsc --noEmit && vite build` → publishes into `play/` |
+| `npm test` | 27 unit tests (save migration, quests, inventory) |
 | `npm run preview` | serve the production build |
 
 Node 20+. `npm run build` writes the game into `play/`, which is what GitHub Pages serves — the repo root is the published site.
@@ -78,9 +81,9 @@ Click the canvas to lock the pointer. URL flags: `?quality=low|medium|high`, `?p
 | Player controller, camera collision, slope slide, 0.35 m step-up | No mantle onto high ledges |
 | Combat, enemies, damage, death | No parry/dodge; boss has three variants, not three distinct patterns |
 | NPCs, dialogue, quests, inventory, XP | No quest chains / prerequisites |
-| HUD, menus, settings, rebinding, touch | Touch layout untested on hardware |
+| HUD, menus, settings, rebinding, touch, PWA | Touch layout untested on hardware |
 | Save v3 with 3 slots, picker, delete, objective progress, migration | Cloud/export saves |
-| Budgets measured (58 calls, 58k tris) | No CI, no unit tests |
+| Budgets measured, CI with 27 unit tests | No E2E test in CI |
 
 Full breakdown: **[ROADMAP.md](ROADMAP.md)** · Backlog of 84 items: **[ENHANCEMENTS.md](ENHANCEMENTS.md)** · Build order and gates: **[PLAN.md](PLAN.md)** · Module map: **[documentation/architecture.md](documentation/architecture.md)**
 
@@ -119,6 +122,14 @@ Gameplay runs on a fixed 1/60 s accumulator (max 5 steps per frame); rendering i
 Measured with the in-game `F3` overlay on the production build.
 
 ---
+
+## Tests
+
+```
+npm test
+```
+
+27 unit tests over the three systems that carry state: `SaveSystem` (v1/v2/v3 migration, slot read/write/summary/delete, corrupt-blob recovery), `QuestSystem` (bus-driven objectives, single payout, progress round-trip, counter clamping) and `InventorySystem` (stacking, slot cap, equip, potion use, save round-trip). CI runs them before every build.
 
 ## Assets
 

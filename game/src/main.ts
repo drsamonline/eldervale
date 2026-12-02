@@ -876,6 +876,15 @@ class Game {
   }
 }
 
+// Offline shell: registered only in the production build, and only over http(s).
+if (import.meta.env.PROD && 'serviceWorker' in navigator && window.location.protocol.startsWith('http')) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker
+      .register(`${import.meta.env.BASE_URL}sw.js`)
+      .catch(() => undefined);
+  });
+}
+
 const game = new Game();
 // `?debug=1` exposes the game object for automated tests and console poking.
 if (new URLSearchParams(window.location.search).has('debug')) {

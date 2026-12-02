@@ -12,7 +12,10 @@ export type SfxName =
   | 'levelup'
   | 'death'
   | 'door'
-  | 'talk';
+  | 'talk'
+  | 'step_grass'
+  | 'step_stone'
+  | 'step_wood';
 
 /**
  * Howler-driven audio.
@@ -136,6 +139,10 @@ export class AudioManager {
       death: { duration: 0.9, from: 300, to: 60, wave: 'saw', decay: 3, gain: 0.4 },
       door: { duration: 0.7, from: 120, to: 70, wave: 'noise', decay: 2.4, gain: 0.35, transient: 0.4 },
       talk: { duration: 0.07, from: 620, to: 640, wave: 'sine', decay: 16, gain: 0.12 },
+      // Footsteps: very short, filtered noise with a little body underneath.
+      step_grass: { duration: 0.1, from: 420, to: 180, wave: 'noise', decay: 22, gain: 0.1 },
+      step_stone: { duration: 0.08, from: 900, to: 380, wave: 'noise', decay: 26, gain: 0.13, transient: 0.25 },
+      step_wood: { duration: 0.09, from: 260, to: 150, wave: 'square', decay: 24, gain: 0.09 },
     };
 
     for (const [name, recipe] of Object.entries(recipes) as Array<[SfxName, ToneOptions]>) {
@@ -156,6 +163,19 @@ export class AudioManager {
       sound.play();
     } catch {
       // Autoplay policy before the first user gesture — harmless.
+    }
+  }
+
+  /** Footstep with a small random pitch shift so a walk cycle does not loop. */
+  playFootstep(surface: 'grass' | 'stone' | 'wood'): void {
+    if (this.muted) return;
+    const sound = this.sounds.get(`step_${surface}` as SfxName);
+    if (!sound) return;
+    try {
+      const id = sound.play();
+      sound.rate(0.9 + Math.random() * 0.2, id);
+    } catch {
+      /* audio locked before a gesture */
     }
   }
 

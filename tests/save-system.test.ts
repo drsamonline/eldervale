@@ -1,0 +1,127 @@
+import { beforeEach, describe, expect, it } from 'vitest';
+import { installFakeStorage } from './helpers';
+import { SaveSystem, SAVE_VERSION, slotKey } from '../game/src/core/SaveSystem';
+
+installFakeStorage();
+
+const v3 = (over: Record<string, unknown> = {}) => ({
+  version: 3,
+  timestamp: 1700000000000,
+  player: {
+    pos: [1, 2, 3],
+    hp: 77,
+    stamina: 55,
+    level: 4,
+    xp: 30,
+    inventory: [{ id: 'rusty_sword', count: 1 }],
+    equipped: 'rusty_sword',
+  },
+  quests: { active: [{ id: 'q_goblins', progress: [2] }], completed: ['q_word'] },
+  world: { timeOfDay: 0.4, enemiesKilled: ['goblin_0'], herbsCollected: ['herb_1'] },
+  settings: { volume: 0.5, sensitivity: 1, invertY: false, quality: 'medium', bindings: {} },
+  ...over,
+});
+
+describe('SaveSystem.migrate', () => {
+  beforeEach(() => localStorage.clear());
+
+  it('upgrades a v1 save to v3 with defaults', () => {
+    const out = SaveSystem.migrate({
+      version: 1,
+      timestamp: 1,
+      player: { pos: [5, 1, 5], hp: 60, level: 2, xp: 12, inventory: [{ id: 'herb', count: 3 }], equipped: null },
+      quests: { active: ['q_herbs'], completed: [] },
+      timeOfDay: 0.25,
+    });
+    expect(out).not.toBeNull();
+    expect(out!.version).toBe(SAVE_VERSION);
+    expect(out!.player.stamina).toBe(100);
+    expect(out!.player.hp).toBe(60);
+    expect(out!.quests.active).toEqual([{ id: 'q_herbs', progress: [] }]);
+    expect(out!.world.timeOfDay).toBe(0.25);
+    expect(out!.settings.quality).toBe('medium');
+  });
+
+  it('upgrades a v2 save and keeps quests, dropping their counters', () => {
+    const out = SaveSystem.migrate({
+      version: 2,
+      timestamp: 2,
+      player: { pos: [0, 0, 0], hp: 80, stamina: 90, level: 3, xp: 5, inventory: [], equipped: null },
+      quests: { active: ['q_goblins'], completed: ['q_word'] },
+      world: { timeOfDay: 0.5, enemiesKilled: ['goblin_2'], herbsCollected: [] },
+      settings: { volume: 0.3, sensitivity: 1.5, invertY: true, quality: 'high', bindings: { jump: ['KeyZ'] } },
+    });
+    expect(out!.quests.active).toEqual([{ id: 'q_goblins', progress: [] }]);
+    expect(out!.quests.completed).toEqual(['q_word']);
+    expect(out!.world.enemiesKilled).toEqual(['goblin_2']);
+    expect(out!.settings.quality).toBe('high');
+    expect(out!.settings.bindings.jump).toEqual(['KeyZ']);
+  });
+
+  it('keeps a v3 save intact', () => {
+    const out = SaveSystem.migrate(v3());
+    expect(out!.quests.active).toEqual([{ id: 'q_goblins', progress: [2] }]);
+    expect(out!.player.hp).toBe(77);
+  });
+
+  it('returns null for junk instead of throwing', () => {
+    expect(SaveSystem.migrate(null)).toBeNull();
+    expect(SaveSystem.migrate('nope')).toBeNull();
+    expect(SaveSystem.migrate({ version: 99 })).toBeNull();
+    expect(SaveSystem.migrate({ version: 3 })).toBeNull();
+  });
+
+  it('clamps nonsense numbers rather than trusting them', () => {
+    const out = SaveSystem.migrate(
+      v3({ player: { pos: ['x', 1, 2], hp: -5, level: 0, xp: NaN, inventory: [{ id: 7 }], equipped: 3 } }),
+    );
+    expect(out!.player.pos).toEqual([0, 0, 0]);
+    expect(out!.player.level).toBe(1);
+    expect(out!.player.xp).toBe(0);
+    expect(out!.player.inventory).toEqual([]);
+    expect(out!.player.equipped).toBeNull();
+  });
+});
+
+describe('SaveSystem slots', () => {
+  beforeEach(() => localStorage.clear());
+
+  it('keeps slot 1 on the legacy key', () => {
+    expect(slotKey(1)).toBe('eldervale.save');
+    expect(slotKey(2)).toBe('eldervale.save.slot2');
+    expect(slotKey(9)).toBe('eldervale.save.slot3');
+  });
+
+  it('writes, reads and summarises a slot', () => {
+    expect(SaveSystem.hasSlot(2)).toBe(false);
+    expect(SaveSystem.summary(2).empty).toBe(true);
+
+    SaveSystem.writeSlot(2, v3() as never);
+    const summary = SaveSystem.summary(2);
+    expect(summary.empty).toBe(false);
+    expect(summary.level).toBe(4);
+    expect(summary.hp).toBe(77);
+    expect(summary.quests).toBe(1);
+
+    const loaded = SaveSystem.readSlot(2);
+    expect(loaded!.player.hp).toBe(77);
+    expect(loaded!.quests.active[0]!.progress).toEqual([2]);
+  });
+
+  it('reports the newest slot and clears one', () => {
+    SaveSystem.writeSlot(1, v3() as never);
+    localStorage.setItem(slotKey(3), JSON.stringify({ ...v3(), timestamp: Date.now() + 5000 }));
+    expect(SaveSystem.latestSlot()).toBe(3);
+    expect(SaveSystem.hasSave()).toBe(true);
+
+    SaveSystem.clearSlot(3);
+    expect(SaveSystem.hasSlot(3)).toBe(false);
+    expect(SaveSystem.latestSlot()).toBe(1);
+  });
+
+  it('flags a corrupt slot as unreadable and returns null', () => {
+    localStorage.setItem(slotKey(2), '{not json');
+    expect(SaveSystem.readSlot(2)).toBeNull();
+    expect(SaveSystem.lastLoadFailed).toBe(true);
+  });
+});

@@ -719,6 +719,15 @@ export class WorldBuilder {
     return best;
   }
 
+  /**
+   * Footstep surface at a point. The dungeon floor slab spans x 52…72,
+   * z −81…−39 (origin 62,−56 plus a 20×42 slab), everything else is meadow.
+   */
+  surfaceAt(x: number, z: number): 'grass' | 'stone' | 'wood' {
+    if (x > 52 && x < 72 && z > -81 && z < -39) return 'stone';
+    return 'grass';
+  }
+
   /** Highest collider top at or below the feet — what the player can stand on. */
   supportHeight(x: number, z: number, radius: number, feetY: number): number | null {
     let best: number | null = null;

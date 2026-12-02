@@ -89,6 +89,8 @@ export class Player extends Entity {
   private readonly camDesired = new THREE.Vector3();
   private readonly camOffset = new THREE.Vector3();
   private smoothedCamDistance = 6;
+  /** Distance walked since the last footstep, in metres. */
+  private stepDistance = 0;
 
   constructor(asset: CharacterAsset, deps: PlayerDeps) {
     super('player');
@@ -435,6 +437,22 @@ export class Player extends Entity {
     }
 
     this.root.position.copy(this.position);
+    this.tickFootsteps(dt);
+  }
+
+  /** Emits a footstep every stride while grounded, pitched by surface. */
+  private tickFootsteps(dt: number): void {
+    const speed = Math.hypot(this.velocity.x, this.velocity.z);
+    if (!this.grounded || speed < 0.6) {
+      // Keep a little of the run-up so the first step after stopping is quick.
+      this.stepDistance = Math.min(this.stepDistance, 0.8);
+      return;
+    }
+    this.stepDistance += speed * dt;
+    const stride = speed > RUN_SPEED * 0.7 ? 2.15 : 1.7;
+    if (this.stepDistance < stride) return;
+    this.stepDistance = 0;
+    this.deps.audio.playFootstep(this.deps.world.surfaceAt(this.position.x, this.position.z));
   }
 
   /** Raycasts 2 m down against the collision proxies; also handles ledges. */

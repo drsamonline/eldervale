@@ -96,7 +96,7 @@
 | --- | --- | --- | --- |
 | A-01 | Adaptive music layers (explore / combat / dungeon) | High | M |
 | A-02 | Reverb zones: dungeon tail, open-field dry | Med | M |
-| A-03 | Footstep surface detection (grass / stone / wood) with variation | High | S |
+| A-03 | ~~Footstep surface detection + variation~~ shipped (wood still unused) | High | — |
 | A-04 | 3D positional audio for enemies and pickups via Howler spatial | Med | S |
 | A-05 | Ducking: dialogue lowers music and ambience | Med | S |
 | A-06 | Replace synthesised SFX with recorded CC0 packs once fetched | Med | S |
@@ -125,14 +125,14 @@
 | X-03 | Reduced motion: disable camera shake, hit-stop and bloom | High | S |
 | X-04 | Full keyboard-only play (camera on arrow keys) | Med | S |
 | X-05 | Screen-reader labels for menu and dialogue elements | Med | M |
-| X-06 | PWA install + offline cache of the built `play/` folder | High | S |
+| X-06 | ~~PWA install + offline cache~~ shipped | High | — |
 
 ## J — Tooling, tests, ops (4)
 
 | ID | Enhancement | Impact | Effort |
 | --- | --- | --- | --- |
 | T-01 | CI: `tsc --noEmit`, `vite build`, budget assertion, headless smoke run | High | S |
-| T-02 | Unit tests for `SaveSystem.migrate`, `QuestSystem.advance`, `InventorySystem` | High | M |
+| T-02 | ~~Unit tests for save / quests / inventory~~ shipped — 27 tests | High | — |
 | T-03 | In-repo level editor (a debug page that exports JSON for props and spawns) | Med | L |
 | T-04 | Release automation: version stamp in the bundle + changelog from commits | Med | S |
 
