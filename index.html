@@ -165,7 +165,7 @@
         <span class="pill"><b>~60</b> draw calls</span>
         <span class="pill"><b>3</b> save slots</span>
         <span class="pill"><b>27</b> tests</span>
-        <span class="pill"><b>minimap</b> + compass</span>
+        <span class="pill"><b>rain</b> + wet surfaces</span>
         <span class="pill"><b>60 Hz</b> fixed step</span>
         <span class="pill"><b>three.js</b> r160</span>
       </div>
@@ -182,8 +182,8 @@
         </div>
         <div class="card">
           <span class="ico">combat</span>
-          <h3>Combo, block, parry</h3>
-          <p>Two-hit light combo plus a heavy. Hold right mouse to guard — 20 % damage for stamina — and time it inside 0.25 s to parry and stagger the attacker.</p>
+          <h3>Combo, block, parry, roll</h3>
+          <p>Two-hit light combo plus a heavy. Hold right mouse to guard, time it inside 0.25 s to parry and stagger the attacker, or roll through the swing with 0.35 s of i-frames.</p>
         </div>
         <div class="card">
           <span class="ico">enemies</span>
@@ -199,6 +199,16 @@
           <span class="ico">dialogue</span>
           <h3>Typewriter + branches</h3>
           <p>Four villagers, branching choices, floating quest markers and rewards granted the moment an objective lands.</p>
+        </div>
+        <div class="card">
+          <span class="ico">persistence</span>
+          <h3>Craft and scavenge</h3>
+          <p>Goblins drop ears, archers drop potions, the Warden drops both. Two petals brew a potion; three ears and an old blade forge an iron sword.</p>
+        </div>
+        <div class="card">
+          <span class="ico">weather</span>
+          <h3>Rain moves in</h3>
+          <p>A weather cycle rolls over the vale: 1,400 falling drops, wet ground that loses its roughness, a dimmer sun and fog that closes in.</p>
         </div>
         <div class="card">
           <span class="ico">persistence</span>
@@ -236,7 +246,7 @@
           <tr><th>Budget</th><th>Target</th><th>Measured</th></tr>
         </thead>
         <tbody>
-          <tr><td>Bundle (gzipped)</td><td class="num">&lt; 25 MB</td><td class="num">284 KB</td></tr>
+          <tr><td>Bundle (gzipped)</td><td class="num">&lt; 25 MB</td><td class="num">286 KB</td></tr>
           <tr><td>Draw calls</td><td class="num">≤ 150</td><td class="num">~60</td></tr>
           <tr><td>Visible triangles</td><td class="num">≤ 300k</td><td class="num">~62k</td></tr>
           <tr><td>Terrain</td><td class="num">≤ 65k tris</td><td class="num">32,768 tris</td></tr>
@@ -261,12 +271,13 @@
         <div class="phase"><span class="n">09</span><span class="t">Boss &amp; polish<small>Shot leading · arena wake · sweep + slam variants · slot delete</small></span><span class="tag done">Shipped</span></div>
         <div class="phase"><span class="n">10</span><span class="t">Ship hardening<small>27 unit tests in CI · PWA install + offline · footsteps by surface</small></span><span class="tag done">Shipped</span></div>
         <div class="phase"><span class="n">11</span><span class="t">Combat &amp; orientation<small>Block / parry / guard break · minimap + compass · adaptive quality</small></span><span class="tag done">Shipped</span></div>
+        <div class="phase"><span class="n">12</span><span class="t">Verbs &amp; world<small>Dodge roll · crafting + loot drops · rain with wet surfaces</small></span><span class="tag done">Shipped</span></div>
       </div>
     </section>
 
     <footer>
       <div class="wrap">
-        <span>Ashes of Eldervale · v0.14.0 · PolyForm Noncommercial 1.0.0</span>
+        <span>Ashes of Eldervale · v0.15.0 · PolyForm Noncommercial 1.0.0</span>
         <span><a href="https://github.com/drsamonline/eldervale">GitHub</a> · <a href="https://drsamonline.github.io/">All projects</a></span>
       </div>
     </footer>

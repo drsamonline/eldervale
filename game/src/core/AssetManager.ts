@@ -497,13 +497,33 @@ function buildClips(): THREE.AnimationClip[] {
     { t: 1, pose: guardPose, hipsY: -0.03 },
   ]);
 
+  // Quick evasive roll: duck, tuck, extend. Short enough to read as a dodge.
+  const dodge = makeClip('dodge', 0.45, [
+    {
+      t: 0,
+      pose: { chest: [-8, 0, 0], thighL: [-24, 0, 0], shinL: [36, 0, 0], thighR: [-16, 0, 0], shinR: [28, 0, 0], upperArmL: [-20, 0, 14], upperArmR: [-20, 0, -14] },
+      hipsY: -0.12,
+    },
+    {
+      t: 0.18,
+      pose: { chest: [-34, 0, 0], head: [18, 0, 0], thighL: [-58, 0, 0], shinL: [76, 0, 0], thighR: [-52, 0, 0], shinR: [70, 0, 0], upperArmL: [-52, 0, 20], forearmL: [-70, 0, 0], upperArmR: [-52, 0, -20], forearmR: [-70, 0, 0] },
+      hipsY: -0.3,
+    },
+    {
+      t: 0.32,
+      pose: { chest: [-16, 0, 0], thighL: [-30, 0, 0], shinL: [40, 0, 0], thighR: [-26, 0, 0], shinR: [34, 0, 0], upperArmL: [-24, 0, 16], upperArmR: [-24, 0, -16] },
+      hipsY: -0.16,
+    },
+    { t: 0.45, pose: {}, hipsY: 0 },
+  ]);
+
   const death = makeClip('death', 1.2, [
     { t: 0, pose: {}, hipsY: 0 },
     { t: 0.28, pose: { chest: [22, 0, 0], head: [26, 0, 0], thighL: [-18, 0, 0], shinL: [40, 0, 0], thighR: [-18, 0, 0], shinR: [40, 0, 0], upperArmL: [-30, 0, 30], upperArmR: [-30, 0, -30] }, hipsY: -0.22 },
     { t: 1.2, pose: { hips: [-84, 0, 0], chest: [12, 0, 0], head: [18, 0, 0], thighL: [-30, 0, 0], shinL: [30, 0, 0], thighR: [-24, 0, 0], shinR: [24, 0, 0], upperArmL: [-40, 0, 42], upperArmR: [-40, 0, -42] }, hipsY: -0.74 },
   ]);
 
-  return [idle, walk, run, jump, attack1, attack2, hit, death, block];
+  return [idle, walk, run, jump, attack1, attack2, hit, death, block, dodge];
 }
 
 // ---------------------------------------------------------------------------

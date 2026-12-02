@@ -244,6 +244,20 @@
       .bind-btn { min-width: 108px; padding: 6px 10px; font-size: 11px; letter-spacing: 0.06em; text-transform: none; }
       .bind-btn.listening { border-color: var(--teal); color: var(--teal); }
 
+      /* ---------- Crafting ---------- */
+      #crafting-list { display: flex; flex-direction: column; gap: 8px; }
+      .recipe {
+        display: grid; grid-template-columns: 1fr auto; gap: 12px; align-items: center;
+        border: 1px solid rgba(255, 255, 255, 0.09); border-left: 2px solid var(--gold);
+        border-radius: 8px; padding: 10px 12px; background: rgba(255, 255, 255, 0.02);
+      }
+      .recipe .meta { display: flex; flex-direction: column; gap: 3px; font-size: 12px; }
+      .recipe .meta b { color: var(--ink); font-size: 13px; }
+      .recipe .meta small { color: #5d7078; font-size: 11px; }
+      .recipe .flow { color: var(--ink-dim); }
+      .recipe .ok { color: #7ee0a4; }
+      .recipe .short { color: #e0574f; }
+
       /* ---------- Save slots ---------- */
       #slots-list { display: flex; flex-direction: column; gap: 8px; }
       .slot-row {
@@ -289,7 +303,7 @@
         #inv-detail { border-left: 0; padding-left: 0; border-top: 1px solid rgba(255,255,255,0.08); padding-top: 10px; }
       }
     </style>
-    <script type="module" crossorigin src="/eldervale/play/assets/index-C4hrnAOu.js"></script>
+    <script type="module" crossorigin src="/eldervale/play/assets/index-BRDOqH0V.js"></script>
     <link rel="modulepreload" crossorigin href="/eldervale/play/assets/three-BOf0Ecn7.js">
     <link rel="modulepreload" crossorigin href="/eldervale/play/assets/audio-B3uvysex.js">
   </head>
@@ -355,9 +369,19 @@
             <div id="inv-detail"><h4>Nothing selected</h4><p>Click an item to inspect it. Weapons can be equipped, potions used.</p></div>
           </div>
           <div class="close-row">
+            <button id="inv-craft" class="small">Craft…</button>
             <button id="inv-use" class="small" disabled>Use / Equip</button>
             <button id="inv-close" class="small">Close [I]</button>
           </div>
+        </div>
+      </div>
+
+      <!-- ================= Crafting ================= -->
+      <div id="crafting" class="modal hidden">
+        <div class="panel" style="width: min(560px, 92vw)">
+          <h3>Crafting</h3>
+          <div id="crafting-list"></div>
+          <div class="close-row"><button id="crafting-close" class="small">Close</button></div>
         </div>
       </div>
 

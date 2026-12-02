@@ -7,16 +7,18 @@ import { SaveSystem, DEFAULT_SETTINGS, type SaveDataV3 } from './core/SaveSystem
 import { Terrain } from './world/Terrain';
 import { WorldBuilder, type HerbSpawn } from './world/WorldBuilder';
 import { DayNight } from './world/DayNight';
+import { Weather } from './world/Weather';
 import { Player } from './entities/Player';
 import { NPC } from './entities/NPC';
 import { Enemy, type EnemyStats } from './entities/Enemy';
 import { CombatSystem } from './systems/CombatSystem';
 import { QuestSystem, type QuestsFile } from './systems/QuestSystem';
-import { InventorySystem } from './systems/InventorySystem';
+import { InventorySystem, type Recipe } from './systems/InventorySystem';
 import { AudioManager } from './audio/AudioManager';
 import { HUD, type TrackerEntry } from './ui/HUD';
 import { Dialogue, type DialogueChoice, type DialogueData } from './ui/Dialogue';
 import { InventoryUI } from './ui/Inventory';
+import { CraftingUI } from './ui/Crafting';
 import { QuestLogUI } from './ui/QuestLog';
 import { MainMenu, type GameSettings } from './ui/MainMenu';
 import { LoadingScreen } from './ui/LoadingScreen';
@@ -26,6 +28,7 @@ import itemsJson from './data/items.json';
 import questsJson from './data/quests.json';
 import dialogueJson from './data/dialogue.json';
 import enemiesJson from './data/enemies.json';
+import recipesJson from './data/recipes.json';
 
 const STEP = 1 / 60;
 const AUTOSAVE_INTERVAL = 60;
@@ -45,6 +48,14 @@ interface ItemsFile {
 }
 
 type EnemyFile = Record<string, EnemyStats & { name: string; ranged?: boolean }>;
+
+/** Loot handed straight to the inventory when an enemy dies. */
+const DROPS: Record<string, Array<{ id: string; count: number }>> = {
+  goblin: [{ id: 'goblin_ear', count: 1 }],
+  archer: [{ id: 'goblin_ear', count: 1 }, { id: 'health_potion', count: 1 }],
+  hound: [],
+  warden: [{ id: 'goblin_ear', count: 3 }, { id: 'health_potion', count: 2 }],
+};
 
 type InteractTarget = { kind: 'npc'; npc: NPC } | { kind: 'herb'; herb: HerbSpawn } | { kind: 'lever' } | null;
 
@@ -80,6 +91,7 @@ class Game {
   private terrain!: Terrain;
   private world!: WorldBuilder;
   private dayNight!: DayNight;
+  private weather!: Weather;
   private combat!: CombatSystem;
   private quests!: QuestSystem;
   private inventory!: InventorySystem;
@@ -87,6 +99,7 @@ class Game {
   private hud!: HUD;
   private dialogueUI!: Dialogue;
   private inventoryUI!: InventoryUI;
+  private craftingUI!: CraftingUI;
   private questLogUI!: QuestLogUI;
   private menu!: MainMenu;
   private loading!: LoadingScreen;
@@ -165,6 +178,9 @@ class Game {
     await nextFrame();
 
     this.dayNight = new DayNight(this.engine.scene, 2048);
+    this.weather = new Weather(this.engine.scene, this.terrain, (raining) => {
+      this.hud.toast(raining ? 'Rain moves in' : 'The rain clears', 'info');
+    });
 
     this.loading.setProgress(0.38, 'assets');
     await this.assets.loadAll((fraction, label) => {
@@ -220,9 +236,21 @@ class Game {
       document.getElementById('compass') as HTMLCanvasElement,
     );
     this.dialogueUI = new Dialogue(dialogueJson as unknown as DialogueData, this.bus, this.audio);
-    this.inventoryUI = new InventoryUI(this.inventory, this.bus, this.audio, (itemId) => {
-      this.player?.setEquipped(itemId);
-    });
+    this.inventoryUI = new InventoryUI(
+      this.inventory,
+      this.bus,
+      this.audio,
+      (itemId) => {
+        this.player?.setEquipped(itemId);
+      },
+      () => this.craftingUI.open(),
+    );
+    this.craftingUI = new CraftingUI(
+      this.inventory,
+      (recipesJson as unknown as { recipes: Recipe[] }).recipes,
+      this.bus,
+      this.audio,
+    );
     this.questLogUI = new QuestLogUI(this.quests);
 
     this.menu = new MainMenu({
@@ -252,6 +280,14 @@ class Game {
     this.bus.on('enemy:killed', (p) => {
       this.killedEnemyIds.add(p.id);
       this.player?.addXp(p.xp);
+      const drops = DROPS[p.type] ?? [];
+      for (const drop of drops) {
+        const added = this.inventory.add(drop.id, drop.count);
+        if (added > 0) {
+          this.bus.emit('item:collected', { id: drop.id, count: added });
+          this.hud.toast(`+${added} ${drop.id.replace(/_/g, ' ')}`, 'good');
+        }
+      }
     });
     this.bus.on('level:up', () => this.audio.play('levelup'));
     this.bus.on('quest:completed', () => {
@@ -665,6 +701,7 @@ class Game {
       if (this.dialogueUI.isOpen) return;
       this.inventoryUI.toggle();
       if (this.inventoryUI.isOpen) this.input.exitPointerLock();
+      else this.craftingUI.close();
       this.audio.play('ui');
     }
     if (input.wasPressed('questlog')) {
@@ -706,6 +743,11 @@ class Game {
     this.combat.update(dt);
     this.world.update(dt, player.position);
     this.dayNight.update(dt, player.position);
+    // Weather runs after the day cycle so it can dim the light it just set.
+    const fog = this.engine.scene.fog;
+    if (fog instanceof THREE.Fog) {
+      this.weather.update(dt, player.position, this.dayNight.sun, this.dayNight.hemi, fog);
+    }
     this.terrain.update(dt, this.dayNight.sunDir, this.dayNight.sunColor);
 
     this.updateInteraction();
@@ -939,6 +981,10 @@ class Game {
     camera.position.set(Math.sin(this.menuOrbit) * radius, 18, Math.cos(this.menuOrbit) * radius);
     camera.lookAt(0, 2, 0);
     this.dayNight.update(dt, this.menuFocus);
+    const fog = this.engine.scene.fog;
+    if (fog instanceof THREE.Fog) {
+      this.weather.update(dt, this.menuFocus, this.dayNight.sun, this.dayNight.hemi, fog);
+    }
     this.terrain.update(dt, this.dayNight.sunDir, this.dayNight.sunColor);
     this.loading.update(dt);
   }

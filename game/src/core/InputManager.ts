@@ -16,6 +16,7 @@ export type ActionName =
   | 'attack'
   | 'heavy'
   | 'block'
+  | 'dodge'
   | 'interact'
   | 'inventory'
   | 'questlog'
@@ -35,6 +36,7 @@ export const DEFAULT_BINDINGS: Bindings = {
   attack: ['Mouse0'],
   heavy: ['KeyQ'],
   block: ['Mouse2'],
+  dodge: ['ControlLeft', 'KeyC'],
   interact: ['KeyE'],
   inventory: ['KeyI'],
   questlog: ['Tab'],
@@ -55,6 +57,9 @@ const GAMEPAD_ACTIONS: Record<number, ActionName> = {
 const GAMEPAD_HELD: Record<number, ActionName> = {
   7: 'block',
 };
+
+/** Dodge on the left bumper. */
+GAMEPAD_ACTIONS[4] = 'dodge';
 
 export class InputManager {
   readonly moveAxis = { x: 0, y: 0 };
@@ -348,6 +353,8 @@ function prettyKey(code: string): string {
     ShiftLeft: 'Shift',
     ShiftRight: 'Shift',
     KeyQ: 'Q',
+    KeyC: 'C',
+    ControlRight: 'Ctrl',
     ControlLeft: 'Ctrl',
     Escape: 'Esc',
     ArrowUp: '↑',

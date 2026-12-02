@@ -1,0 +1,28 @@
+{
+  "recipes": [
+    {
+      "id": "r_potion",
+      "name": "Brew a Health Potion",
+      "desc": "Two moonpetal steeped over a low fire.",
+      "inputs": [{ "id": "herb", "count": 2 }],
+      "output": { "id": "health_potion", "count": 1 }
+    },
+    {
+      "id": "r_potion_bulk",
+      "name": "Brew Three Potions",
+      "desc": "Waste nothing: five petals, three vials.",
+      "inputs": [{ "id": "herb", "count": 5 }],
+      "output": { "id": "health_potion", "count": 3 }
+    },
+    {
+      "id": "r_iron",
+      "name": "Forge an Iron Sword",
+      "desc": "Bram's pattern — goblin ears for the bounty, your old blade for the steel.",
+      "inputs": [
+        { "id": "goblin_ear", "count": 3 },
+        { "id": "rusty_sword", "count": 1 }
+      ],
+      "output": { "id": "iron_sword", "count": 1 }
+    }
+  ]
+}

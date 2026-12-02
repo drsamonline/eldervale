@@ -20,6 +20,14 @@ interface ItemsFile {
   items: ItemDef[];
 }
 
+export interface Recipe {
+  id: string;
+  name: string;
+  desc: string;
+  inputs: Array<{ id: string; count: number }>;
+  output: { id: string; count: number };
+}
+
 export const INVENTORY_SIZE = 20;
 
 /**
@@ -131,6 +139,34 @@ export class InventorySystem {
     }
     if (def.type === 'weapon') return this.equip(index);
     return false;
+  }
+
+  /** True when every input is present. */
+  canCraft(recipe: Recipe): boolean {
+    return recipe.inputs.every((input) => this.countOf(input.id) >= input.count);
+  }
+
+  /**
+   * Consumes the inputs and stores the output. Returns false (and changes
+   * nothing) if the inputs are missing or the output will not fit.
+   */
+  craft(recipe: Recipe): boolean {
+    if (!this.canCraft(recipe)) return false;
+    // Check space first: remove-then-fail would eat the materials.
+    const def = this.defs.get(recipe.output.id);
+    if (!def) return false;
+    const maxStack = def.stack ?? 1;
+    const freeSlots = this.slots.filter((slot) => slot === null).length;
+    const partialRoom = this.slots.reduce((sum, slot) => {
+      if (!slot || slot.id !== recipe.output.id) return sum;
+      return sum + Math.max(0, maxStack - slot.count);
+    }, 0);
+    if (partialRoom + freeSlots * maxStack < recipe.output.count) return false;
+
+    for (const input of recipe.inputs) this.remove(input.id, input.count);
+    this.add(recipe.output.id, recipe.output.count);
+    this.bus.emit('item:used', { id: recipe.id });
+    return true;
   }
 
   toSave(): InventorySlot[] {

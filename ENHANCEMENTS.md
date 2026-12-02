@@ -7,7 +7,7 @@
 | ID | Enhancement | Impact | Effort |
 | --- | --- | --- | --- |
 | C-01 | ~~Block / parry with 0.25 s window~~ shipped; **remaining:** riposte follow-up | High | S |
-| C-02 | Dodge roll with i-frames, cancelling attacks after the active frames | High | M |
+| C-02 | ~~Dodge roll with i-frames~~ shipped; **remaining:** cancel out of attack recovery | High | S |
 | C-03 | Attack buffering: queue the next input during the last 30 % of a swing | High | S |
 | C-04 | Directional attacks — thrust, left slash, right slash chosen from stick input | Med | M |
 | C-05 | Lock-on target cycling with `Tab`-less modifier and camera framing | High | M |
@@ -41,7 +41,7 @@
 | W-01 | Dungeon ceilings with camera-aware fade instead of an open top | High | M |
 | W-02 | Interior cells: enterable cottages with a loading-free swap | High | L |
 | W-03 | Second village across the river, unlocked by a bridge quest | High | L |
-| W-04 | Weather system — rain particles, wet-surface roughness, thunder | Med | M |
+| W-04 | ~~Weather: rain particles + wet surfaces~~ shipped; **remaining:** thunder, snow | Med | S |
 | W-05 | Wind on foliage via instanced vertex shader | Med | S |
 | W-06 | Cliff and rock formations from the heightfield for verticality | Med | M |
 | W-07 | Hand-placed landmarks (ruins, shrine) for wayfinding | Med | S |
@@ -67,7 +67,7 @@
 | ID | Enhancement | Impact | Effort |
 | --- | --- | --- | --- |
 | I-01 | Equipment slots (weapon / armour / trinket) with stat aggregation | High | M |
-| I-02 | Crafting: recipes consume materials, produce potions and gear | High | M |
+| I-02 | ~~Crafting: recipes + loot drops~~ shipped; **remaining:** recipe discovery/UI gating | High | S |
 | I-03 | Skill tree with three branches and respec | High | L |
 | I-04 | Item rarity tiers with coloured borders and roll variance | Med | S |
 | I-05 | Drag-and-drop slot rearrangement with a swap animation | Med | M |

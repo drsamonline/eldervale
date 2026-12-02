@@ -10,6 +10,7 @@ export class InventoryUI {
   private readonly detail = el('inv-detail');
   private readonly useButton = el<HTMLButtonElement>('inv-use');
   private readonly closeButton = el<HTMLButtonElement>('inv-close');
+  private readonly craftButton = el<HTMLButtonElement>('inv-craft');
 
   private selected = -1;
 
@@ -18,9 +19,11 @@ export class InventoryUI {
     private readonly bus: EventBus,
     private readonly audio: AudioManager,
     private readonly onEquip: (itemId: string | null) => void,
+    private readonly onCraft: () => void = () => undefined,
   ) {
     this.closeButton.addEventListener('click', () => this.close());
     this.useButton.addEventListener('click', () => this.useSelected());
+    this.craftButton.addEventListener('click', () => this.onCraft());
     this.bus.on('inventory:changed', () => {
       if (this.isOpen) this.render();
     });

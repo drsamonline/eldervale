@@ -17,7 +17,8 @@ export type PlayerState =
   | 'attack2'
   | 'hit'
   | 'death'
-  | 'block';
+  | 'block'
+  | 'dodge';
 
 /** What a single incoming hit did to the player. */
 export type HitResult = 'ignored' | 'blocked' | 'parried' | 'hit' | 'dead';
@@ -62,6 +63,13 @@ const ATTACK_TOTAL = 0.5;
 const COMBO_WINDOW_START = 0.18;
 const COMBO_WINDOW_END = 0.46;
 
+/** Dodge roll: 0.45 s of travel, 0.35 s of i-frames, 20 stamina, 0.6 s cooldown. */
+const ROLL_DURATION = 0.45;
+const ROLL_SPEED = 9.5;
+const ROLL_IFRAMES = 0.35;
+const ROLL_STAMINA = 20;
+const ROLL_COOLDOWN = 0.6;
+
 /**
  * Third-person player controller.
  *
@@ -84,6 +92,9 @@ export class Player extends Entity {
   grounded = false;
   blocking = false;
   private blockStartedAt = 0;
+  private rollTime = 0;
+  private readonly rollDir = new THREE.Vector2();
+  private dodgeCooldown = 0;
   camYaw = 0;
   camPitch = 0.22;
   camDistance = 6;
@@ -254,6 +265,20 @@ export class Player extends Entity {
     this.spendStamina(which === 'attack1' ? 10 : 16);
   }
 
+  private startRoll(wishX: number, wishZ: number, wishLen: number): void {
+    if (wishLen > 0.1) this.rollDir.set(wishX, wishZ);
+    else this.rollDir.set(Math.sin(this.root.rotation.y), Math.cos(this.root.rotation.y));
+    this.rollDir.normalize();
+    this.rollTime = ROLL_DURATION;
+    this.dodgeCooldown = ROLL_COOLDOWN;
+    this.stamina = Math.max(0, this.stamina - ROLL_STAMINA);
+    this.staminaCooldown = 1;
+    this.invulnerableUntil = performance.now() / 1000 + ROLL_IFRAMES;
+    this.blocking = false;
+    this.setState('dodge', 0.06);
+    this.deps.audio.play('jump');
+  }
+
   private spendStamina(amount: number): void {
     this.stamina = Math.max(0, this.stamina - amount);
     this.staminaCooldown = 1;
@@ -386,6 +411,9 @@ export class Player extends Entity {
       }
     }
 
+    if (this.dodgeCooldown > 0) this.dodgeCooldown -= dt;
+    if (this.rollTime === 0 && this.state === 'dodge') this.setState(this.locomotionState(), 0.12);
+
     if (this.staminaCooldown > 0) this.staminaCooldown -= dt;
     else if (this.stamina < this.maxStamina) this.stamina = Math.min(this.maxStamina, this.stamina + 22 * dt);
 
@@ -437,8 +465,26 @@ export class Player extends Entity {
     // Guard up while the button is held: slow shuffle, no sprint, no attacks.
     const wasBlocking = this.blocking;
     this.blocking =
-      input.isDown('block') && this.grounded && !attacking && !stunned && this.state !== 'death' && this.stamina > 1;
+      input.isDown('block') &&
+      this.grounded &&
+      !attacking &&
+      !stunned &&
+      this.rollTime === 0 &&
+      this.state !== 'death' &&
+      this.stamina > 1;
     if (this.blocking && !wasBlocking) this.blockStartedAt = performance.now() / 1000;
+
+    // Dodge: a short burst with i-frames, in the wish direction (or facing).
+    if (
+      input.wasPressed('dodge') &&
+      this.grounded &&
+      !attacking &&
+      !stunned &&
+      this.dodgeCooldown <= 0 &&
+      this.stamina >= ROLL_STAMINA
+    ) {
+      this.startRoll(wishX, wishZ, wishLen);
+    }
 
     const wantsSprint = !this.blocking && input.isDown('sprint') && wishLen > 0.1 && this.stamina > 4;
     const speedScale = attacking ? 0.25 : this.blocking ? 0.35 : 1;
@@ -446,14 +492,25 @@ export class Player extends Entity {
 
     if (wantsSprint) this.spendStamina(13 * dt);
 
-    const accel = this.grounded ? ACCEL : ACCEL * 0.35;
-    const targetVX = wishX * targetSpeed;
-    const targetVZ = wishZ * targetSpeed;
-    this.velocity.x += (targetVX - this.velocity.x) * Math.min(1, accel * dt);
-    this.velocity.z += (targetVZ - this.velocity.z) * Math.min(1, accel * dt);
+    if (this.rollTime > 0) {
+      // Roll owns horizontal velocity; it decays from ROLL_SPEED to about half.
+      this.rollTime = Math.max(0, this.rollTime - dt);
+      const progress = 1 - this.rollTime / ROLL_DURATION;
+      const speed = ROLL_SPEED * (1 - progress * 0.5);
+      this.velocity.x = this.rollDir.x * speed;
+      this.velocity.z = this.rollDir.y * speed;
+    } else {
+      const accel = this.grounded ? ACCEL : ACCEL * 0.35;
+      const targetVX = wishX * targetSpeed;
+      const targetVZ = wishZ * targetSpeed;
+      this.velocity.x += (targetVX - this.velocity.x) * Math.min(1, accel * dt);
+      this.velocity.z += (targetVZ - this.velocity.z) * Math.min(1, accel * dt);
+    }
 
     // Face the movement direction (or the camera when attacking).
-    if (attacking || stunned) {
+    if (this.rollTime > 0) {
+      this.root.rotation.y = Math.atan2(this.rollDir.x, this.rollDir.y);
+    } else if (attacking || stunned) {
       this.root.rotation.y = this.camYaw + Math.PI;
     } else if (wishLen > 0.1) {
       const targetYaw = Math.atan2(wishX, wishZ);
@@ -498,7 +555,7 @@ export class Player extends Entity {
     // Re-clamp after sliding so a slope cannot push us into a wall.
     this.deps.world.resolveCollision(this.position, this.radius, this.position.y, this.position.y + this.height);
 
-    if (this.state !== 'hit' && this.state !== 'attack1' && this.state !== 'attack2') {
+    if (this.state !== 'hit' && this.state !== 'attack1' && this.state !== 'attack2' && this.state !== 'dodge') {
       const next = this.locomotionState();
       if (next !== this.state) this.setState(next, this.blocking ? 0.1 : 0.15);
     }
