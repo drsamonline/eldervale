@@ -1,0 +1,37 @@
+name: ci
+
+# Typecheck, build and budget gate. Deployment is manual by design: Pages
+# publishes the committed site from `main / (root)` (see PAGES.json), so the
+# repo is the artifact and no deploy job can fail on a permissions quirk.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+      - run: npm ci
+      - name: Typecheck (strict)
+        run: npx tsc --noEmit
+      - name: Build game into play/
+        run: npx vite build
+      - name: Assert gzipped budget
+        run: |
+          SIZE=$(cat play/assets/*.js play/index.html | gzip -c | wc -c)
+          echo "bundle gzipped: $SIZE bytes"
+          test "$SIZE" -lt 2500000
+      - name: play/ matches source
+        run: |
+          git diff --exit-code --stat play/ || (echo "::error::play/ is stale — run npm run build and commit" && exit 1)
