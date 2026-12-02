@@ -152,6 +152,35 @@
           }
         ]
       }
+    },
+    {
+      "id": "q_bog",
+      "title": "What the River Gave Back",
+      "description": "Something walks the north bank at night and the nets come up empty. Odo wants it put down.",
+      "giver": "villager_d",
+      "requires": [
+        "q_far"
+      ],
+      "objectives": [
+        {
+          "type": "kill",
+          "targetId": "bog",
+          "count": 1
+        }
+      ],
+      "rewards": {
+        "xp": 600,
+        "items": [
+          {
+            "id": "health_potion",
+            "count": 4
+          },
+          {
+            "id": "iron_sword",
+            "count": 1
+          }
+        ]
+      }
     }
   ]
 }

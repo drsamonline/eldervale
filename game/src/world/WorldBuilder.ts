@@ -38,7 +38,7 @@ export interface HerbSpawn {
 
 export interface EnemySpawn {
   id: string;
-  type: 'goblin' | 'hound' | 'warden' | 'archer' | 'brute' | 'alpha';
+  type: 'goblin' | 'hound' | 'warden' | 'archer' | 'brute' | 'alpha' | 'bog';
   position: THREE.Vector3;
   patrolRadius: number;
   boss?: boolean;
@@ -875,6 +875,16 @@ export class WorldBuilder {
         });
       }
     }
+
+    // Second boss: Marrow, on the north bank past the far-bank village.
+    this.enemySpawns.push({
+      id: 'boss_bog',
+      type: 'bog',
+      position: new THREE.Vector3(0, 0, 126),
+      patrolRadius: 6,
+      boss: true,
+      arena: { x: 0, z: 126, r: 15 },
+    });
 
     // The Warden waits in room B, behind the lever door (dungeon origin 62,-56;
     // room B spans z = -68 … -80 on the shelf at y = 2.4).

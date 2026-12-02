@@ -12,6 +12,8 @@ export interface EnemyStats {
   volley?: number;
   /** Bigger, tougher, worth more. */
   elite?: boolean;
+  /** Damage multipliers per element: 1.5 = weak to it, 0.6 = resists it. */
+  resist?: { fire?: number; frost?: number };
   hp: number;
   damage: number;
   speed: number;
@@ -495,6 +497,12 @@ export class Enemy extends Entity {
     let delta = ((targetYaw - this.root.rotation.y + Math.PI) % (Math.PI * 2)) - Math.PI;
     if (delta < -Math.PI) delta += Math.PI * 2;
     this.root.rotation.y += delta * Math.min(1, rate * dt);
+  }
+
+  /** Element multiplier for this enemy; 1 when it has no opinion. */
+  damageMultiplier(type: 'physical' | 'fire' | 'frost'): number {
+    if (type === 'physical') return 1;
+    return this.stats.resist?.[type] ?? 1;
   }
 
   /** Fire rider: damage over time. */

@@ -182,14 +182,16 @@ export class CombatSystem {
         if (dot < cosHalf) continue;
       }
 
-      const landed = enemy.takeDamage(params.damage, params.origin.x, params.origin.z, params.knockback);
+      const type = params.damageType ?? 'physical';
+      // Elemental resistance: hounds fear fire, brutes shrug it off.
+      const damage = Math.max(1, Math.round(params.damage * enemy.damageMultiplier(type)));
+      const landed = enemy.takeDamage(damage, params.origin.x, params.origin.z, params.knockback);
       if (landed) {
         hits++;
-        const type = params.damageType ?? 'physical';
         if (type === 'fire') enemy.applyBurn(3, 3);
         else if (type === 'frost') enemy.applySlow(3, 0.55);
         const colour = type === 'fire' ? 0xff9a4a : type === 'frost' ? 0x8fd6ff : 0xffd166;
-        this.spawnNumber(`${params.damage}`, enemy.position, colour);
+        this.spawnNumber(`${damage}`, enemy.position, colour);
         this.hitstopTimer = HITSTOP_SECONDS;
         this.audio.play('hit');
       }

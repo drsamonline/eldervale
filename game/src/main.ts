@@ -63,6 +63,7 @@ const DROPS: Record<string, Array<{ id: string; count: number }>> = {
     { id: 'warden_plate', count: 1 },
   ],
   brute: [{ id: 'goblin_ear', count: 2 }, { id: 'health_potion', count: 1 }],
+  bog: [{ id: 'bog_heart', count: 1 }, { id: 'health_potion', count: 3 }],
   alpha: [{ id: 'herb', count: 2 }, { id: 'health_potion', count: 1 }],
 };
 
@@ -263,6 +264,7 @@ class Game {
       this.player?.setSkillModifiers(this.skills.modifiers());
     });
 
+    this.setupTouchControls();
     this.hud = new HUD(this.bus);
     this.minimap = new Minimap(
       document.getElementById('minimap') as HTMLCanvasElement,
@@ -521,7 +523,13 @@ class Game {
             ? 'warden'
             : spawn.type === 'archer'
               ? 'archer'
-              : 'goblin';
+              : spawn.type === 'brute'
+                ? 'goblin'
+                : spawn.type === 'alpha'
+                  ? 'hound'
+                  : spawn.type === 'bog'
+                    ? 'bog'
+                    : 'goblin';
       const asset = this.assets.createCharacter(characterId);
       const enemy = new Enemy(
         asset,
@@ -537,6 +545,7 @@ class Game {
             attackCooldown: def.attackCooldown,
             windup: def.windup,
             volley: def.volley,
+            resist: def.resist,
           },
           patrolRadius: spawn.patrolRadius,
           boss: spawn.boss === true,
@@ -754,6 +763,83 @@ class Game {
     this.qualityCooldown = 12;
     this.applySettings({ ...this.settings, quality: next });
     this.hud.toast(`Quality ${verb} to ${next} (auto)`, 'info');
+  }
+
+  /**
+   * Touch controls: the stick drives the movement axis, the four buttons are
+   * held actions. Only shown when the device reports a coarse pointer, so a
+   * desktop never sees them.
+   */
+  private setupTouchControls(): void {
+    const coarse = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
+    if (!coarse && !('ontouchstart' in window)) return;
+
+    el('touch').classList.remove('hidden');
+
+    const zone = el('stick-zone');
+    const base = el('stick-base');
+    const knob = el('stick-knob');
+    const RADIUS = 46;
+    let pointerId: number | null = null;
+    let originX = 0;
+    let originY = 0;
+
+    const reset = (): void => {
+      pointerId = null;
+      knob.style.transform = 'translate(-50%, -50%)';
+      this.input.setTouchAxis(0, 0);
+    };
+
+    zone.addEventListener('pointerdown', (event) => {
+      const rect = base.getBoundingClientRect();
+      originX = rect.left + rect.width / 2;
+      originY = rect.top + rect.height / 2;
+      pointerId = event.pointerId;
+      zone.setPointerCapture(event.pointerId);
+      event.preventDefault();
+    });
+
+    zone.addEventListener('pointermove', (event) => {
+      if (pointerId !== event.pointerId) return;
+      let dx = event.clientX - originX;
+      let dy = event.clientY - originY;
+      const len = Math.hypot(dx, dy);
+      if (len > RADIUS) {
+        dx = (dx / len) * RADIUS;
+        dy = (dy / len) * RADIUS;
+      }
+      knob.style.transform = `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px))`;
+      // Screen up is negative Y, which is forward.
+      this.input.setTouchAxis(dx / RADIUS, -dy / RADIUS);
+      event.preventDefault();
+    });
+
+    for (const type of ['pointerup', 'pointercancel', 'pointerleave']) {
+      zone.addEventListener(type, (event) => {
+        if (pointerId !== null && (event as PointerEvent).pointerId === pointerId) reset();
+      });
+    }
+
+    const hold = (id: string, action: ActionName): void => {
+      const button = el(id);
+      const on = (event: Event): void => {
+        this.input.setTouchAction(action, true);
+        event.preventDefault();
+      };
+      const off = (event: Event): void => {
+        this.input.setTouchAction(action, false);
+        event.preventDefault();
+      };
+      button.addEventListener('pointerdown', on);
+      button.addEventListener('pointerup', off);
+      button.addEventListener('pointercancel', off);
+      button.addEventListener('pointerleave', off);
+    };
+
+    hold('btn-attack', 'attack');
+    hold('btn-heavy', 'heavy');
+    hold('btn-jump', 'jump');
+    hold('btn-interact', 'interact');
   }
 
   /**

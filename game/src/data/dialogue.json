@@ -331,6 +331,10 @@
               "quest": "q_far"
             },
             {
+              "text": "Something in the water?",
+              "next": "bog"
+            },
+            {
               "text": "What is over here?",
               "next": "lore"
             },
@@ -365,6 +369,40 @@
             {
               "text": "Farewell.",
               "action": "close"
+            }
+          ]
+        },
+        "bog": {
+          "text": "Marrow. Drowned in the spring flood and never went under properly. It walks the north bank at night and the nets come up empty.",
+          "choices": [
+            {
+              "text": "I'll put it down.",
+              "action": "accept",
+              "quest": "q_bog",
+              "next": "bog_accepted"
+            },
+            {
+              "text": "Not tonight.",
+              "action": "close"
+            }
+          ]
+        },
+        "bog_accepted": {
+          "text": "North, past the last house. It does not like fire \u2014 nothing drowned ever does.",
+          "choices": [
+            {
+              "text": "Understood.",
+              "action": "close"
+            }
+          ]
+        },
+        "turnin_bog": {
+          "text": "You went north and came back. The nets will be full by morning. Take this \u2014 it was my father's.",
+          "choices": [
+            {
+              "text": "Thank you.",
+              "action": "turnin",
+              "quest": "q_bog"
             }
           ]
         }

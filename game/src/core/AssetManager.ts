@@ -28,7 +28,8 @@ export type CharacterId =
   | 'goblin'
   | 'hound'
   | 'warden'
-  | 'archer';
+  | 'archer'
+  | 'bog';
 
 export interface CharacterAsset {
   root: THREE.Object3D;
@@ -104,6 +105,15 @@ const ARCHER_PALETTE: Palette = {
   accent: 0xc9bfa0,
   metal: 0x6f6a5e,
   dark: 0x27231c,
+};
+
+/** Waterlogged and bloated — the second boss. */
+const BOG_PALETTE: Palette = {
+  skin: 0x6f8f84,
+  cloth: 0x2e4a44,
+  accent: 0x9fc0a8,
+  metal: 0x4a5f58,
+  dark: 0x1b2a26,
 };
 
 /** Hunched, grey, fast — reads as a beast at gameplay distance. */
@@ -563,6 +573,10 @@ function buildProceduralCharacter(id: CharacterId): CharacterAsset {
     palette = WARDEN_PALETTE;
     bulk = 1.18;
     scale = 1.45;
+  } else if (id === 'bog') {
+    palette = BOG_PALETTE;
+    bulk = 1.12;
+    scale = 1.38;
   } else if (id === 'archer') {
     palette = ARCHER_PALETTE;
     bulk = 0.88;

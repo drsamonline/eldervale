@@ -110,6 +110,18 @@
       "stack": 1,
       "icon": "FE",
       "desc": "Cold enough to bite. 14 damage, and it slows what it cuts."
+    },
+    {
+      "id": "bog_heart",
+      "name": "Bog Heart",
+      "type": "trinket",
+      "stack": 1,
+      "icon": "BH",
+      "desc": "Still beating, still cold. +8 damage and 20% faster stamina.",
+      "stats": {
+        "damage": 8,
+        "stamina": 0.2
+      }
     }
   ]
 }
