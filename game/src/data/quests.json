@@ -95,6 +95,41 @@
           }
         ]
       }
+    },
+    {
+      "id": "q_road",
+      "title": "The Road North",
+      "description": "With the goblins thinned and the Warden quiet, Elder Maro wants the northern road walked before winter.",
+      "giver": "elder",
+      "requires": [
+        "q_goblins",
+        "q_warden"
+      ],
+      "objectives": [
+        {
+          "type": "kill",
+          "targetId": "hound",
+          "count": 2
+        },
+        {
+          "type": "talk",
+          "targetId": "villager_c",
+          "count": 1
+        }
+      ],
+      "rewards": {
+        "xp": 260,
+        "items": [
+          {
+            "id": "moon_charm",
+            "count": 1
+          },
+          {
+            "id": "health_potion",
+            "count": 3
+          }
+        ]
+      }
     }
   ]
 }

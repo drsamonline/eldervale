@@ -1,9 +1,19 @@
 import type { EventBus } from '../core/EventBus';
 
+export type EquipSlot = 'weapon' | 'armor' | 'trinket';
+
+export interface ItemStats {
+  hp?: number;
+  damage?: number;
+  reduction?: number;
+  stamina?: number;
+}
+
 export interface ItemDef {
   id: string;
   name: string;
-  type: 'weapon' | 'consumable' | 'material';
+  type: 'weapon' | 'consumable' | 'material' | 'armor' | 'trinket';
+  stats?: ItemStats;
   damage?: number;
   heal?: number;
   stack?: number;
@@ -34,9 +44,25 @@ export const INVENTORY_SIZE = 20;
  * 20-slot inventory with stacking, weapon equipping and potion use.
  * Every mutation emits "inventory:changed" so the HUD and quest log stay in sync.
  */
+export interface Equipment {
+  weapon: string | null;
+  armor: string | null;
+  trinket: string | null;
+}
+
+export interface Bonuses {
+  maxHp: number;
+  damage: number;
+  reduction: number;
+  stamina: number;
+}
+
 export class InventorySystem {
   readonly slots: Array<InventorySlot | null> = new Array(INVENTORY_SIZE).fill(null);
+  /** Weapon slot; kept as `equipped` because the HUD and saves already use it. */
   equipped: string | null = null;
+  armor: string | null = null;
+  trinket: string | null = null;
 
   private readonly defs = new Map<string, ItemDef>();
   private readonly bus: EventBus;
@@ -113,14 +139,46 @@ export class InventorySystem {
     return removed;
   }
 
+  /** Routes by item type: weapons, armour and trinkets each have one slot. */
   equip(index: number): boolean {
     const slot = this.slots[index];
     if (!slot) return false;
     const def = this.defs.get(slot.id);
-    if (!def || def.type !== 'weapon') return false;
-    this.equipped = slot.id;
+    if (!def) return false;
+    if (def.type === 'weapon') this.equipped = slot.id;
+    else if (def.type === 'armor') this.armor = slot.id;
+    else if (def.type === 'trinket') this.trinket = slot.id;
+    else return false;
     this.changed();
     return true;
+  }
+
+  getEquipment(): Equipment {
+    return { weapon: this.equipped, armor: this.armor, trinket: this.trinket };
+  }
+
+  setEquipment(eq: Partial<Equipment>): void {
+    if (eq.weapon !== undefined) this.equipped = eq.weapon && this.defs.has(eq.weapon) ? eq.weapon : null;
+    if (eq.armor !== undefined) this.armor = eq.armor && this.defs.has(eq.armor) ? eq.armor : null;
+    if (eq.trinket !== undefined) this.trinket = eq.trinket && this.defs.has(eq.trinket) ? eq.trinket : null;
+    this.changed();
+  }
+
+  /** Totals from every equipped piece, for the player to apply. */
+  bonuses(): Bonuses {
+    const out: Bonuses = { maxHp: 0, damage: 0, reduction: 0, stamina: 0 };
+    for (const id of [this.equipped, this.armor, this.trinket]) {
+      if (!id) continue;
+      const stats = this.defs.get(id)?.stats;
+      if (!stats) continue;
+      out.maxHp += stats.hp ?? 0;
+      out.damage += stats.damage ?? 0;
+      out.reduction += stats.reduction ?? 0;
+      out.stamina += stats.stamina ?? 0;
+    }
+    // Never let stacked armour make the player untouchable.
+    out.reduction = Math.min(0.6, out.reduction);
+    return out;
   }
 
   use(index: number): boolean {
@@ -137,7 +195,7 @@ export class InventorySystem {
       this.changed();
       return true;
     }
-    if (def.type === 'weapon') return this.equip(index);
+    if (def.type === 'weapon' || def.type === 'armor' || def.type === 'trinket') return this.equip(index);
     return false;
   }
 
@@ -175,7 +233,7 @@ export class InventorySystem {
     return out;
   }
 
-  fromSave(saved: InventorySlot[], equipped: string | null): void {
+  fromSave(saved: InventorySlot[], equipped: string | null, armor: string | null = null, trinket: string | null = null): void {
     this.slots.fill(null);
     let index = 0;
     for (const entry of saved) {
@@ -184,18 +242,27 @@ export class InventorySystem {
       this.slots[index++] = { id: entry.id, count: Math.max(1, entry.count) };
     }
     this.equipped = equipped && this.defs.has(equipped) ? equipped : null;
+    this.armor = armor && this.defs.has(armor) ? armor : null;
+    this.trinket = trinket && this.defs.has(trinket) ? trinket : null;
     this.changed();
   }
 
   reset(): void {
     this.slots.fill(null);
     this.equipped = null;
+    this.armor = null;
+    this.trinket = null;
     this.changed();
   }
 
   private changed(): void {
     const snapshot: InventorySlot[] = [];
     for (const slot of this.slots) if (slot) snapshot.push({ id: slot.id, count: slot.count });
-    this.bus.emit('inventory:changed', { slots: snapshot, equipped: this.equipped });
+    this.bus.emit('inventory:changed', {
+      slots: snapshot,
+      equipped: this.equipped,
+      armor: this.armor,
+      trinket: this.trinket,
+    });
   }
 }

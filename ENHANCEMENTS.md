@@ -41,7 +41,7 @@
 | W-01 | Dungeon ceilings with camera-aware fade instead of an open top | High | M |
 | W-02 | Interior cells: enterable cottages with a loading-free swap | High | L |
 | W-03 | Second village across the river, unlocked by a bridge quest | High | L |
-| W-04 | ~~Weather: rain particles + wet surfaces~~ shipped; **remaining:** thunder, snow | Med | S |
+| W-04 | ~~Weather: rain, wet surfaces, lightning + thunder~~ shipped; **remaining:** snow | Med | S |
 | W-05 | Wind on foliage via instanced vertex shader | Med | S |
 | W-06 | Cliff and rock formations from the heightfield for verticality | Med | M |
 | W-07 | Hand-placed landmarks (ruins, shrine) for wayfinding | Med | S |
@@ -53,7 +53,7 @@
 
 | ID | Enhancement | Impact | Effort |
 | --- | --- | --- | --- |
-| Q-01 | Quest chains with prerequisites and a giver that hands out the next step | High | M |
+| Q-01 | ~~Quest chains with prerequisites~~ shipped; **remaining:** branching chain outcomes | High | S |
 | Q-02 | Timed quests and a fail state with a recovery path | Med | M |
 | Q-03 | Objective markers in the world (beam of light) and on a minimap | High | M |
 | Q-04 | Dialogue conditions (show a branch only if a quest is complete / item held) | High | S |
@@ -66,7 +66,7 @@
 
 | ID | Enhancement | Impact | Effort |
 | --- | --- | --- | --- |
-| I-01 | Equipment slots (weapon / armour / trinket) with stat aggregation | High | M |
+| I-01 | ~~Equipment slots with stat aggregation~~ shipped; **remaining:** set bonuses | High | S |
 | I-02 | ~~Crafting: recipes + loot drops~~ shipped; **remaining:** recipe discovery/UI gating | High | S |
 | I-03 | Skill tree with three branches and respec | High | L |
 | I-04 | Item rarity tiers with coloured borders and roll variance | Med | S |

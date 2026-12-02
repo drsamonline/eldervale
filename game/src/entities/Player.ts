@@ -78,8 +78,12 @@ const ROLL_COOLDOWN = 0.6;
  * with 0.15 s crossfades and 0.08 s for attacks.
  */
 export class Player extends Entity {
-  readonly maxHp = 100;
+  /** Base 100 plus whatever the armour adds. */
+  maxHp = 100;
   readonly maxStamina = 100;
+  private bonusDamage = 0;
+  private damageReduction = 0;
+  private staminaBonus = 0;
   hp = 100;
   stamina = 100;
   level = 1;
@@ -200,7 +204,20 @@ export class Player extends Entity {
   }
 
   get attackDamage(): number {
-    return WEAPON_DAMAGE[this.equipped ?? 'fists'] ?? WEAPON_DAMAGE.fists!;
+    return (WEAPON_DAMAGE[this.equipped ?? 'fists'] ?? WEAPON_DAMAGE.fists!) + this.bonusDamage;
+  }
+
+  /** Applies the totals from the equipped armour and trinket. */
+  setBonuses(bonuses: { maxHp: number; damage: number; reduction: number; stamina: number }): void {
+    const nextMax = 100 + bonuses.maxHp;
+    if (nextMax !== this.maxHp) {
+      const ratio = this.maxHp > 0 ? this.hp / this.maxHp : 1;
+      this.maxHp = nextMax;
+      this.hp = Math.min(this.maxHp, Math.max(1, Math.round(ratio * nextMax)));
+    }
+    this.bonusDamage = bonuses.damage;
+    this.damageReduction = bonuses.reduction;
+    this.staminaBonus = bonuses.stamina;
   }
 
   // ------------------------------------------------------------- animation
@@ -293,6 +310,9 @@ export class Player extends Entity {
     const now = performance.now() / 1000;
     if (now < this.invulnerableUntil || this.state === 'death') return 'ignored';
 
+    // Armour reduces the blow before block or parry maths.
+    const incoming = Math.max(1, Math.round(amount * (1 - this.damageReduction)));
+
     const dx = fromX - this.position.x;
     const dz = fromZ - this.position.z;
     const len = Math.hypot(dx, dz) || 1;
@@ -313,7 +333,7 @@ export class Player extends Entity {
       if (this.stamina >= cost) {
         this.stamina -= cost;
         this.staminaCooldown = 1.2;
-        const absorbed = Math.max(1, Math.round(amount * 0.2));
+        const absorbed = Math.max(1, Math.round(incoming * 0.2));
         this.hp = Math.max(0, this.hp - absorbed);
         this.invulnerableUntil = now + 0.25;
         this.deps.bus.emit('player:damaged', { amount: absorbed, hp: this.hp, maxHp: this.maxHp });
@@ -332,8 +352,8 @@ export class Player extends Entity {
     }
 
     this.invulnerableUntil = now + 0.4;
-    this.hp = Math.max(0, this.hp - amount);
-    this.deps.bus.emit('player:damaged', { amount, hp: this.hp, maxHp: this.maxHp });
+    this.hp = Math.max(0, this.hp - incoming);
+    this.deps.bus.emit('player:damaged', { amount: incoming, hp: this.hp, maxHp: this.maxHp });
     this.deps.audio.play('hurt');
 
     if (this.hp <= 0) {
@@ -415,7 +435,9 @@ export class Player extends Entity {
     if (this.rollTime === 0 && this.state === 'dodge') this.setState(this.locomotionState(), 0.12);
 
     if (this.staminaCooldown > 0) this.staminaCooldown -= dt;
-    else if (this.stamina < this.maxStamina) this.stamina = Math.min(this.maxStamina, this.stamina + 22 * dt);
+    else if (this.stamina < this.maxStamina) {
+      this.stamina = Math.min(this.maxStamina, this.stamina + 22 * (1 + this.staminaBonus) * dt);
+    }
 
     if (this.state === 'attack1' || this.state === 'attack2') {
       this.attackTime += dt;

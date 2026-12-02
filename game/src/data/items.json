@@ -42,6 +42,52 @@
       "stack": 20,
       "icon": "GE",
       "desc": "Proof of a goblin slain. Grim, but the bounty is real."
+    },
+    {
+      "id": "leather_vest",
+      "name": "Leather Vest",
+      "type": "armor",
+      "stack": 1,
+      "icon": "LV",
+      "desc": "Boiled hide stitched with gut. +15 health, 12% less damage taken.",
+      "stats": {
+        "hp": 15,
+        "reduction": 0.12
+      }
+    },
+    {
+      "id": "warden_plate",
+      "name": "Warden Plate",
+      "type": "armor",
+      "stack": 1,
+      "icon": "WP",
+      "desc": "Pulled from the thing below the shelf. +40 health, 28% less damage taken.",
+      "stats": {
+        "hp": 40,
+        "reduction": 0.28
+      }
+    },
+    {
+      "id": "tooth_charm",
+      "name": "Tooth Charm",
+      "type": "trinket",
+      "stack": 1,
+      "icon": "TC",
+      "desc": "A goblin tooth on a leather cord. +3 damage.",
+      "stats": {
+        "damage": 3
+      }
+    },
+    {
+      "id": "moon_charm",
+      "name": "Moonpetal Charm",
+      "type": "trinket",
+      "stack": 1,
+      "icon": "MC",
+      "desc": "Pressed petals in wax. Stamina returns 25% faster.",
+      "stats": {
+        "stamina": 0.25
+      }
     }
   ]
 }

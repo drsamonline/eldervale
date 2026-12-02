@@ -15,7 +15,7 @@ Sword, sprint, quest, save — Three.js r160 + TypeScript + Vite, and every tree
 [![three.js](https://img.shields.io/badge/three.js-r160-000000?style=flat-square&logo=three.js&logoColor=white)](https://threejs.org)
 [![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178c6?style=flat-square&logo=typescript&logoColor=white)](tsconfig.json)
 [![External assets](https://img.shields.io/badge/external_assets-0-2dd4bf?style=flat-square)](assets/CREDITS.md)
-[![Bundle](https://img.shields.io/badge/bundle-286_KB_gz-2dd4bf?style=flat-square)](#budgets)
+[![Bundle](https://img.shields.io/badge/bundle-280_KB_gz-2dd4bf?style=flat-square)](#budgets)
 [![Draw calls](https://img.shields.io/badge/draw_calls-~60%20%2F%20150-2dd4bf?style=flat-square)](#budgets)
 [![Roadmap](https://img.shields.io/badge/roadmap-6_phases-e8c479?style=flat-square)](ROADMAP.md)
 [![Enhancements](https://img.shields.io/badge/backlog-84_items-e8c479?style=flat-square)](ENHANCEMENTS.md)
@@ -32,12 +32,12 @@ A vertical slice of an action RPG: one village, one dungeon, a forest, a river, 
 
 | | |
 | --- | --- |
-| **World** | 320 m heightfield · 8 cottages, well, fences, 6 lanterns · walled dungeon with lever door · ~460 instanced trees in 3 LOD tiers · 6-minute day/night cycle · **rain cycle** with wet-surface response |
+| **World** | 320 m heightfield · 8 cottages, well, fences, 6 lanterns · walled dungeon with lever door · ~460 instanced trees in 3 LOD tiers · 6-minute day/night cycle · **rain cycle** with wet surfaces, lightning flashes and thunder |
 | **Combat** | 2-hit light combo + heavy · **block** cuts a frontal blow to 20 % for stamina · **parry** (0.25 s) negates and staggers · **dodge roll** with 0.35 s i-frames · guard break at zero stamina · 120 ms wind-up · 60 ms hit-stop · pooled damage numbers |
 | **Enemies** | Goblin FSM: patrol → alert (10 m) → chase → attack → stagger → dead · vale hounds (fast, fragile) · **goblin archers** that kite and lead their shots · **the Warden**: 340 HP, sleeps in its arena, wakes when you enter, unlocks sweep and slam attacks across three phases |
-| **Quests** | 4 data-driven quests (kill / collect / talk) · objectives advance on the event bus · rewards auto-granted on completion |
+| **Quests** | 5 data-driven quests (kill / collect / talk) · **prerequisite chains** (`requires`) · objectives advance on the event bus · rewards auto-granted |
 | **NPCs** | 4 villagers · idle look-around · floating `!` / `?` markers · typewriter dialogue with branching choices |
-| **Inventory** | 20 slots · stacking · weapon equip swaps the mesh and damage · potions · **crafting** (2 recipes from herbs and goblin ears) · enemies drop loot on death |
+| **Inventory** | 20 slots · stacking · **three equipment slots** (weapon / armour / trinket) that change max HP, damage, damage reduction and stamina regen · potions · **crafting** (5 recipes) · enemies drop loot |
 | **Saves** | **3 manual slots** with a picker (level, HP, quests, timestamp, delete) · versioned v3 JSON · quest objective progress persisted · autosave 60 s + on completion · v1 → v2 → v3 migration · corrupt save recovers instead of throwing |
 | **Input** | Rebindable action map · pointer-lock mouse look · gamepad · touch stick + buttons |
 | **HUD** | HP / stamina / XP bars · hotbar · quest tracker · **north-up minimap** (buildings, NPCs, enemies, herbs) · **scrolling compass** · toasts · damage vignette |
@@ -115,7 +115,7 @@ Gameplay runs on a fixed 1/60 s accumulator (max 5 steps per frame); rendering i
 
 | Budget | Target | Measured |
 | --- | --- | --- |
-| Bundle (gzipped) | < 25 MB | **286 KB** |
+| Bundle (gzipped) | < 25 MB | **280 KB** |
 | Draw calls | ≤ 150 | **~60** |
 | Visible triangles | ≤ 300k | **~62k** |
 | Terrain | ≤ 65k tris | 32,768 |

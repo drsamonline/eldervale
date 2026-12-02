@@ -15,7 +15,12 @@ export interface GameEventMap {
   'quest:accepted': { id: string; title: string };
   'quest:updated': { id: string };
   'quest:completed': { id: string; title: string };
-  'inventory:changed': { slots: Array<{ id: string; count: number }>; equipped: string | null };
+  'inventory:changed': {
+    slots: Array<{ id: string; count: number }>;
+    equipped: string | null;
+    armor: string | null;
+    trinket: string | null;
+  };
   'player:damaged': { amount: number; hp: number; maxHp: number };
   'player:healed': { amount: number };
   'player:died': { reason: string };

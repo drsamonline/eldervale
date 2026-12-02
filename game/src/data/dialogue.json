@@ -13,6 +13,10 @@
               "next": "accepted"
             },
             {
+              "text": "What about the northern road?",
+              "next": "road"
+            },
+            {
               "text": "What happened here?",
               "next": "lore"
             },
@@ -32,7 +36,7 @@
           ]
         },
         "accepted": {
-          "text": "Three of them will do for a start. Their camp sits east of the well — you will smell it before you see it.",
+          "text": "Three of them will do for a start. Their camp sits east of the well \u2014 you will smell it before you see it.",
           "choices": [
             {
               "text": "I'm on it.",
@@ -41,7 +45,7 @@
           ]
         },
         "turnin": {
-          "text": "Three goblins down. The village breathes easier tonight. Take this — it belonged to the last watchman.",
+          "text": "Three goblins down. The village breathes easier tonight. Take this \u2014 it belonged to the last watchman.",
           "choices": [
             {
               "text": "I'll put it to use.",
@@ -56,6 +60,40 @@
             {
               "text": "Farewell.",
               "action": "close"
+            }
+          ]
+        },
+        "road": {
+          "text": "Walk it before the snows. Two hounds on the ridge and word to Tavin \u2014 then I will believe the vale is ours again.",
+          "choices": [
+            {
+              "text": "I'll walk it.",
+              "action": "accept",
+              "quest": "q_road",
+              "next": "road_accepted"
+            },
+            {
+              "text": "Later.",
+              "action": "close"
+            }
+          ]
+        },
+        "road_accepted": {
+          "text": "Two hounds, then Tavin. He sits by the well and complains about the cold \u2014 you will find him.",
+          "choices": [
+            {
+              "text": "Understood.",
+              "action": "close"
+            }
+          ]
+        },
+        "turnin_road": {
+          "text": "The road is walked and the vale is quiet. You have done more than any watchman did in ten years.",
+          "choices": [
+            {
+              "text": "It was a long walk.",
+              "action": "turnin",
+              "quest": "q_road"
             }
           ]
         }
@@ -132,7 +170,7 @@
           ]
         },
         "hint": {
-          "text": "In the forest ring, just past the fences. Look for the glow — they do not hide well.",
+          "text": "In the forest ring, just past the fences. Look for the glow \u2014 they do not hide well.",
           "choices": [
             {
               "text": "I'll gather them.",
@@ -156,7 +194,7 @@
           ]
         },
         "turnin": {
-          "text": "All five, and still green. Here — potions, brewed this morning.",
+          "text": "All five, and still green. Here \u2014 potions, brewed this morning.",
           "choices": [
             {
               "text": "Thank you.",
@@ -214,7 +252,7 @@
           ]
         },
         "accepted": {
-          "text": "Pull the lever on the far wall and the door lifts. Whatever is down there is big — it walks heavy. Take potions.",
+          "text": "Pull the lever on the far wall and the door lifts. Whatever is down there is big \u2014 it walks heavy. Take potions.",
           "choices": [
             {
               "text": "I'm going in.",
@@ -223,7 +261,7 @@
           ]
         },
         "turnin": {
-          "text": "You went down and you came back up. Nobody has done that. Sit — you have earned the good chair.",
+          "text": "You went down and you came back up. Nobody has done that. Sit \u2014 you have earned the good chair.",
           "choices": [
             {
               "text": "It is done.",

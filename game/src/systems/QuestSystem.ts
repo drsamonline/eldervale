@@ -19,6 +19,8 @@ export interface QuestDef {
   title: string;
   description: string;
   giver: string;
+  /** Quest ids that must be completed before this one is offered. */
+  requires?: string[];
   objectives: QuestObjective[];
   rewards: { xp: number; items: QuestRewardItem[] };
 }
@@ -79,9 +81,21 @@ export class QuestSystem {
     return this.completed.has(id);
   }
 
-  /** True when the quest exists, is not started and is not already finished. */
+  /** True when the quest exists, is not started, not finished, and unlocked. */
   isAvailable(id: string): boolean {
-    return this.defs.has(id) && !this.runtime.has(id) && !this.completed.has(id);
+    const def = this.defs.get(id);
+    if (!def) return false;
+    if (this.runtime.has(id) || this.completed.has(id)) return false;
+    return (def.requires ?? []).every((req) => this.completed.has(req));
+  }
+
+  /** Human-readable reason a quest is locked, or null when it is open. */
+  lockReason(id: string): string | null {
+    const def = this.defs.get(id);
+    if (!def || !def.requires) return null;
+    const missing = def.requires.filter((req) => !this.completed.has(req));
+    if (missing.length === 0) return null;
+    return missing.map((req) => this.defs.get(req)?.title ?? req).join(', ');
   }
 
   accept(id: string): boolean {

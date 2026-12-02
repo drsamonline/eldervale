@@ -52,6 +52,11 @@ export class Dialogue {
     private readonly audio: AudioManager,
   ) {}
 
+  /** Used to pick a quest-specific turn-in node when one exists. */
+  hasNode(npcId: string, nodeId: string): boolean {
+    return Boolean(this.data.npcs[npcId]?.nodes[nodeId]);
+  }
+
   get isOpen(): boolean {
     return !this.root.classList.contains('hidden');
   }

@@ -48,6 +48,8 @@ export interface SaveDataV3 {
     xp: number;
     inventory: SaveSlotItem[];
     equipped: string | null;
+    armor?: string | null;
+    trinket?: string | null;
   };
   quests: {
     active: SaveQuest[];
@@ -88,6 +90,8 @@ interface SaveDataV1 {
     xp: number;
     inventory: SaveSlotItem[];
     equipped: string | null;
+    armor?: string | null;
+    trinket?: string | null;
   };
   quests: { active: string[]; completed: string[] };
   timeOfDay: number;
@@ -373,6 +377,8 @@ export class SaveSystem {
         xp: isFiniteNumber(player.xp) ? Math.max(0, player.xp) : 0,
         inventory: asSlotArray(player.inventory),
         equipped: typeof player.equipped === 'string' ? player.equipped : null,
+        armor: typeof player.armor === 'string' ? player.armor : null,
+        trinket: typeof player.trinket === 'string' ? player.trinket : null,
       },
       // v2 active quests were bare ids, so their counters start at zero again.
       quests: {
@@ -401,6 +407,8 @@ export class SaveSystem {
         xp: isFiniteNumber(player.xp) ? Math.max(0, player.xp) : 0,
         inventory: asSlotArray(player.inventory),
         equipped: typeof player.equipped === 'string' ? player.equipped : null,
+        armor: typeof player.armor === 'string' ? player.armor : null,
+        trinket: typeof player.trinket === 'string' ? player.trinket : null,
       },
       quests: {
         active: asQuestArray(quests.active),

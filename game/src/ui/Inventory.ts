@@ -7,6 +7,7 @@ import type { AudioManager } from '../audio/AudioManager';
 export class InventoryUI {
   private readonly root = el('inventory');
   private readonly grid = el('inv-grid');
+  private readonly equipment = el('inv-equipment');
   private readonly detail = el('inv-detail');
   private readonly useButton = el<HTMLButtonElement>('inv-use');
   private readonly closeButton = el<HTMLButtonElement>('inv-close');
@@ -55,12 +56,31 @@ export class InventoryUI {
     if (used) {
       this.audio.play('pickup');
       const def = this.inventory.getDef(slot.id);
-      if (def?.type === 'weapon') this.onEquip(this.inventory.equipped);
+      if (def && def.type !== 'consumable' && def.type !== 'material') {
+        this.onEquip(this.inventory.equipped);
+      }
     }
     this.render();
   }
 
+  private renderEquipment(): void {
+    const rows: Array<[string, string | null]> = [
+      ['Weapon', this.inventory.equipped],
+      ['Armour', this.inventory.armor],
+      ['Trinket', this.inventory.trinket],
+    ];
+    this.equipment.innerHTML = '';
+    for (const [label, id] of rows) {
+      const def = id ? this.inventory.getDef(id) : undefined;
+      const node = document.createElement('div');
+      node.className = def ? 'eq' : 'eq empty';
+      node.innerHTML = `<b>${label}</b><span>${def ? escapeHtml(def.name) : '—'}</span>`;
+      this.equipment.appendChild(node);
+    }
+  }
+
   render(): void {
+    this.renderEquipment();
     this.grid.innerHTML = '';
     for (let i = 0; i < this.inventory.slots.length; i++) {
       const slot = this.inventory.slots[i];
@@ -114,16 +134,29 @@ export class InventoryUI {
       return;
     }
 
-    const equipped = this.inventory.equipped === slot.id;
-    const stat =
-      def.type === 'weapon'
-        ? `<div class="stat">Damage ${def.damage ?? 0}${equipped ? ' · equipped' : ''}</div>`
-        : def.heal
-          ? `<div class="stat">Restores ${def.heal} health</div>`
-          : '<div class="stat">Material</div>';
+    const isEquipped =
+      this.inventory.equipped === slot.id ||
+      this.inventory.armor === slot.id ||
+      this.inventory.trinket === slot.id;
+    let stat: string;
+    if (def.type === 'weapon') {
+      stat = `<div class="stat">Damage ${def.damage ?? 0}${isEquipped ? ' · equipped' : ''}</div>`;
+    } else if (def.type === 'armor' || def.type === 'trinket') {
+      const bits: string[] = [];
+      if (def.stats?.hp) bits.push(`+${def.stats.hp} health`);
+      if (def.stats?.damage) bits.push(`+${def.stats.damage} damage`);
+      if (def.stats?.reduction) bits.push(`${Math.round(def.stats.reduction * 100)}% less damage`);
+      if (def.stats?.stamina) bits.push(`+${Math.round(def.stats.stamina * 100)}% stamina regen`);
+      stat = `<div class="stat">${bits.join(' · ')}${isEquipped ? ' · equipped' : ''}</div>`;
+    } else if (def.heal) {
+      stat = `<div class="stat">Restores ${def.heal} health</div>`;
+    } else {
+      stat = '<div class="stat">Material</div>';
+    }
 
     this.detail.innerHTML = `<h4>${escapeHtml(def.name)}</h4>${stat}<p>${escapeHtml(def.desc)}</p><p>Owned: ${slot.count}</p>`;
+    const equippable = def.type === 'weapon' || def.type === 'armor' || def.type === 'trinket';
     this.useButton.disabled = def.type === 'material';
-    this.useButton.textContent = def.type === 'weapon' ? (equipped ? 'Equipped' : 'Equip') : 'Use';
+    this.useButton.textContent = equippable ? (isEquipped ? 'Equipped' : 'Equip') : 'Use';
   }
 }

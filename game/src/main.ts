@@ -54,7 +54,11 @@ const DROPS: Record<string, Array<{ id: string; count: number }>> = {
   goblin: [{ id: 'goblin_ear', count: 1 }],
   archer: [{ id: 'goblin_ear', count: 1 }, { id: 'health_potion', count: 1 }],
   hound: [],
-  warden: [{ id: 'goblin_ear', count: 3 }, { id: 'health_potion', count: 2 }],
+  warden: [
+    { id: 'goblin_ear', count: 3 },
+    { id: 'health_potion', count: 2 },
+    { id: 'warden_plate', count: 1 },
+  ],
 };
 
 type InteractTarget = { kind: 'npc'; npc: NPC } | { kind: 'herb'; herb: HerbSpawn } | { kind: 'lever' } | null;
@@ -180,9 +184,15 @@ class Game {
     await nextFrame();
 
     this.dayNight = new DayNight(this.engine.scene, 2048);
-    this.weather = new Weather(this.engine.scene, this.terrain, (raining) => {
-      this.hud.toast(raining ? 'Rain moves in' : 'The rain clears', 'info');
-    });
+    this.weather = new Weather(
+      this.engine.scene,
+      this.terrain,
+      (raining) => this.hud.toast(raining ? 'Rain moves in' : 'The rain clears', 'info'),
+      () => {
+        // Thunder lands a beat after the flash.
+        window.setTimeout(() => this.audio.play('thunder'), 320 + Math.random() * 500);
+      },
+    );
 
     this.loading.setProgress(0.38, 'assets');
     await this.assets.loadAll((fraction, label) => {
@@ -244,6 +254,7 @@ class Game {
       this.audio,
       (itemId) => {
         this.player?.setEquipped(itemId);
+        this.player?.setBonuses(this.inventory.bonuses());
       },
       () => this.craftingUI.open(),
     );
@@ -278,6 +289,10 @@ class Game {
     });
 
     this.applySettings(this.settings);
+
+    this.bus.on('inventory:changed', () => {
+      this.player?.setBonuses(this.inventory.bonuses());
+    });
 
     this.bus.on('enemy:killed', (p) => {
       this.killedEnemyIds.add(p.id);
@@ -535,6 +550,8 @@ class Game {
         xp: this.player.xp,
         inventory: this.inventory.toSave(),
         equipped: this.inventory.equipped,
+        armor: this.inventory.armor,
+        trinket: this.inventory.trinket,
       },
       quests: this.quests.toSave(),
       world: {
@@ -564,7 +581,12 @@ class Game {
     });
     if (save.settings.bindings) this.input.applyBindings(save.settings.bindings as never);
 
-    this.inventory.fromSave(save.player.inventory, save.player.equipped);
+    this.inventory.fromSave(
+      save.player.inventory,
+      save.player.equipped,
+      save.player.armor ?? null,
+      save.player.trinket ?? null,
+    );
     this.quests.fromSave(save.quests);
 
     this.player.hp = Math.max(1, Math.min(this.player.maxHp, save.player.hp));
@@ -573,6 +595,7 @@ class Game {
     this.player.xp = save.player.xp;
     this.player.xpNext = Math.round(100 * Math.pow(1.35, this.player.level - 1));
     this.player.setEquipped(this.inventory.equipped);
+    this.player.setBonuses(this.inventory.bonuses());
 
     const [x, y, z] = save.player.pos;
     const groundY = this.terrain.sampleHeight(x, z);
@@ -881,7 +904,9 @@ class Game {
     const available = this.quests.questForGiver(npc.dialogueId);
 
     let startNode = 'root';
-    if (turnIn) startNode = 'turnin';
+    if (turnIn) {
+      startNode = this.dialogueUI.hasNode(npc.dialogueId, `turnin_${turnIn}`) ? `turnin_${turnIn}` : 'turnin';
+    }
     else if (!available && giverQuests.length > 0 && giverQuests.every((q) => this.quests.isCompleted(q.id))) {
       startNode = 'done';
     }

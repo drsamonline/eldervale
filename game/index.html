@@ -207,6 +207,16 @@
       .inv-slot.equipped::after { content: "EQUIPPED"; position: absolute; bottom: 2px; font-size: 7px; letter-spacing: 0.1em; color: var(--gold); }
       .inv-slot .nm { color: var(--ink); font-size: 10px; line-height: 1.2; }
       .inv-slot .ct { position: absolute; right: 3px; top: 2px; font-size: 9px; color: var(--gold); }
+      #inv-equipment { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+      #inv-equipment .eq {
+        flex: 1 1 150px; border: 1px solid rgba(255, 255, 255, 0.09); border-radius: 6px;
+        padding: 7px 10px; font-size: 11px; color: var(--ink-dim); letter-spacing: 0.06em;
+        background: rgba(255, 255, 255, 0.02);
+      }
+      #inv-equipment .eq b { display: block; color: var(--gold); font-size: 9px; letter-spacing: 0.18em; text-transform: uppercase; margin-bottom: 2px; }
+      #inv-equipment .eq span { color: var(--ink); font-size: 12px; }
+      #inv-equipment .eq.empty span { color: #5d7078; }
+
       #inv-detail { font-size: 12px; color: var(--ink-dim); line-height: 1.6; border-left: 1px solid rgba(255, 255, 255, 0.08); padding-left: 14px; }
       #inv-detail h4 { margin: 0 0 4px; color: var(--ink); font-size: 14px; font-weight: 600; }
       #inv-detail .stat { color: var(--teal); }
@@ -364,6 +374,7 @@
       <div id="inventory" class="modal hidden">
         <div class="panel">
           <h3>Inventory</h3>
+          <div id="inv-equipment"></div>
           <div class="inv-wrap">
             <div id="inv-grid"></div>
             <div id="inv-detail"><h4>Nothing selected</h4><p>Click an item to inspect it. Weapons can be equipped, potions used.</p></div>

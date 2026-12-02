@@ -23,11 +23,16 @@ export class Weather {
   private readonly speeds: Float32Array;
   private readonly material: THREE.PointsMaterial;
   private readonly terrainMaterial: THREE.MeshStandardMaterial | null;
+  /** Seconds until the next lightning strike while it is raining hard. */
+  private strikeTimer = 12;
+  /** 1 at the flash, decaying to 0 over a few frames. */
+  private flash = 0;
 
   constructor(
     private readonly scene: THREE.Scene,
     private readonly terrain: Terrain,
     private readonly onStateChange?: (raining: boolean) => void,
+    private readonly onLightning?: () => void,
   ) {
     this.positions = new Float32Array(PARTICLE_COUNT * 3);
     this.speeds = new Float32Array(PARTICLE_COUNT);
@@ -65,6 +70,17 @@ export class Weather {
     return this.intensity > 0.15;
   }
 
+  /** Current flash strength, 0…1 — exposed for tests. */
+  get flashStrength(): number {
+    return this.flash;
+  }
+
+  /** Fires a strike immediately (tests, or a scripted storm). */
+  strike(): void {
+    this.flash = 1;
+    this.onLightning?.();
+  }
+
   /** Skips the fade-in for tests and for a save that should start wet. */
   setIntensity(value: number): void {
     this.intensity = THREE.MathUtils.clamp(value, 0, 1);
@@ -85,10 +101,22 @@ export class Weather {
       this.intensity += Math.sign(delta) * Math.min(Math.abs(delta), FADE_SPEED * dt);
     }
 
+    // Lightning only when the rain is heavy; the flash decays fast, the thunder
+    // follows a beat later so the two read as one event.
+    if (this.intensity > 0.55) {
+      this.strikeTimer -= dt;
+      if (this.strikeTimer <= 0) {
+        this.strikeTimer = 9 + Math.random() * 14;
+        this.flash = 1;
+        this.onLightning?.();
+      }
+    }
+    if (this.flash > 0) this.flash = Math.max(0, this.flash - dt * 3.2);
+
     // Lighting and surface response.
     const wet = this.intensity;
-    sun.intensity *= 1 - 0.45 * wet;
-    hemi.intensity *= 1 - 0.2 * wet;
+    sun.intensity *= (1 - 0.45 * wet) * (1 + 3.2 * this.flash);
+    hemi.intensity *= (1 - 0.2 * wet) * (1 + 2.4 * this.flash);
     fog.far *= 1 - 0.3 * wet;
     if (this.terrainMaterial) {
       this.terrainMaterial.roughness = 0.96 - 0.46 * wet;
