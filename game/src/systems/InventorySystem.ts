@@ -13,6 +13,8 @@ export interface ItemDef {
   id: string;
   name: string;
   type: 'weapon' | 'consumable' | 'material' | 'armor' | 'trinket';
+  /** Riders on a weapon: fire burns, frost slows, physical hits hardest. */
+  damageType?: 'physical' | 'fire' | 'frost';
   stats?: ItemStats;
   damage?: number;
   heal?: number;

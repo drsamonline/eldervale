@@ -10,6 +10,8 @@ export type EnemyState = 'patrol' | 'alert' | 'chase' | 'attack' | 'stagger' | '
 export interface EnemyStats {
   /** Arrows per shot; >1 fires a spread. */
   volley?: number;
+  /** Bigger, tougher, worth more. */
+  elite?: boolean;
   hp: number;
   damage: number;
   speed: number;
@@ -56,6 +58,12 @@ export class Enemy extends Entity {
   private attackCount = 0;
   /** Boss only: 1 → 2 → 3 as health drops, each phase faster and longer-reaching. */
   bossPhase = 1;
+  /** Elites are bigger, tougher and worth more. */
+  readonly elite: boolean;
+  private burnTime = 0;
+  private burnDps = 0;
+  private slowTime = 0;
+  private slowFactor = 1;
 
   private readonly deps: EnemyDeps;
   private readonly mixer: THREE.AnimationMixer;
@@ -81,6 +89,7 @@ export class Enemy extends Entity {
       patrolRadius: number;
       boss?: boolean;
       ranged?: boolean;
+      elite?: boolean;
       arena?: { x: number; z: number; r: number };
     },
     deps: EnemyDeps,
@@ -91,10 +100,12 @@ export class Enemy extends Entity {
     this.hp = opts.stats.hp;
     this.boss = opts.boss === true;
     this.ranged = opts.ranged === true;
+    this.elite = opts.elite === true;
     this.arena = opts.arena ?? null;
     this.awake = this.arena === null;
-    this.radius = this.boss ? 0.75 : 0.42;
-    this.height = this.boss ? 2.6 : 1.5;
+    this.radius = this.boss ? 0.75 : this.elite ? 0.55 : 0.42;
+    this.height = this.boss ? 2.6 : this.elite ? 1.9 : 1.5;
+    if (this.elite) asset.root.scale.multiplyScalar(1.22);
     this.deps = deps;
     this.patrolRadius = opts.patrolRadius;
 
@@ -169,7 +180,8 @@ export class Enemy extends Entity {
   // Boss phases shorten the wind-up, speed up the walk and lengthen the reach so
   // the same attack reads differently as the fight goes on.
   private get effSpeed(): number {
-    return this.stats.speed * (1 + 0.22 * (this.bossPhase - 1));
+    const slow = this.slowTime > 0 ? this.slowFactor : 1;
+    return this.stats.speed * (1 + 0.22 * (this.bossPhase - 1)) * slow;
   }
 
   private get effWindup(): number {
@@ -288,6 +300,21 @@ export class Enemy extends Entity {
     const dist = Math.hypot(playerPos.x - this.position.x, playerPos.z - this.position.z);
 
     this.updateBossPhase();
+
+    // Damage over time, applied in fixed steps so it is frame-rate independent.
+    if (this.burnTime > 0) {
+      this.burnTime -= dt;
+      this.hp -= this.burnDps * dt;
+      if (this.hp <= 0) {
+        this.hp = 0;
+        this.die();
+      }
+      if (this.burnTime <= 0) this.burnDps = 0;
+    }
+    if (this.slowTime > 0) {
+      this.slowTime -= dt;
+      if (this.slowTime <= 0) this.slowFactor = 1;
+    }
 
     if (!this.awake) {
       this.mixer.update(dt);
@@ -468,6 +495,22 @@ export class Enemy extends Entity {
     let delta = ((targetYaw - this.root.rotation.y + Math.PI) % (Math.PI * 2)) - Math.PI;
     if (delta < -Math.PI) delta += Math.PI * 2;
     this.root.rotation.y += delta * Math.min(1, rate * dt);
+  }
+
+  /** Fire rider: damage over time. */
+  applyBurn(seconds: number, dps: number): void {
+    this.burnTime = Math.max(this.burnTime, seconds);
+    this.burnDps = Math.max(this.burnDps, dps);
+  }
+
+  /** Frost rider: slows movement and attack cadence. */
+  applySlow(seconds: number, factor: number): void {
+    this.slowTime = Math.max(this.slowTime, seconds);
+    this.slowFactor = Math.min(this.slowFactor, factor);
+  }
+
+  get isSlowed(): boolean {
+    return this.slowTime > 0;
   }
 
   /** Knocked off balance from outside (a parry, a shockwave). */

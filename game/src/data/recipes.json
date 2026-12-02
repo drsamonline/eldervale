@@ -82,6 +82,44 @@
         "id": "tooth_charm",
         "count": 1
       }
+    },
+    {
+      "id": "r_ember",
+      "name": "Quench an Ember Blade",
+      "desc": "An iron sword, three ears and a hot fire.",
+      "inputs": [
+        {
+          "id": "iron_sword",
+          "count": 1
+        },
+        {
+          "id": "goblin_ear",
+          "count": 3
+        }
+      ],
+      "output": {
+        "id": "ember_blade",
+        "count": 1
+      }
+    },
+    {
+      "id": "r_frost",
+      "name": "Temper a Frost Edge",
+      "desc": "Iron and moonpetal, cooled in the river.",
+      "inputs": [
+        {
+          "id": "iron_sword",
+          "count": 1
+        },
+        {
+          "id": "herb",
+          "count": 6
+        }
+      ],
+      "output": {
+        "id": "frost_edge",
+        "count": 1
+      }
     }
   ]
 }

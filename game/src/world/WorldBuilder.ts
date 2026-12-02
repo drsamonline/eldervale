@@ -38,7 +38,7 @@ export interface HerbSpawn {
 
 export interface EnemySpawn {
   id: string;
-  type: 'goblin' | 'hound' | 'warden' | 'archer';
+  type: 'goblin' | 'hound' | 'warden' | 'archer' | 'brute' | 'alpha';
   position: THREE.Vector3;
   patrolRadius: number;
   boss?: boolean;
@@ -140,6 +140,11 @@ export class WorldBuilder {
   readonly herbs: HerbSpawn[] = [];
   readonly enemySpawns: EnemySpawn[] = [];
   readonly npcSpawns: NpcSpawn[] = [];
+  /** One entry per cottage door; every door leads to the same shared room. */
+  readonly doors: Array<{ name: string; x: number; z: number; y: number; yaw: number }> = [];
+  /** Where the player appears inside, and the door that leads back out. */
+  readonly interiorSpawn = new THREE.Vector3(-140, 3.6, 132);
+  readonly interiorExit = new THREE.Vector3(-140, 3.6, 143.4);
   readonly worldRadius = 148;
   lever: Lever = { position: new THREE.Vector3(), handle: new THREE.Object3D(), opened: false };
 
@@ -160,6 +165,7 @@ export class WorldBuilder {
     this.buildVillage(terrain, dayNight);
     this.buildBridge();
     this.buildNorthVillage(terrain);
+    this.buildInterior(terrain);
     this.buildDungeon();
     this.buildForest(terrain);
     this.buildHerbs(terrain);
@@ -218,6 +224,16 @@ export class WorldBuilder {
         maxZ: cz + halfZ,
         minY: groundY - 1,
         maxY: groundY + h + 2,
+      });
+
+      // The door sits on the local +Z face; rotate it into the world.
+      const doorLocalZ = d / 2 + 0.6;
+      this.doors.push({
+        name: `Cottage ${i + 1}`,
+        x: cx + Math.sin(yaw) * doorLocalZ,
+        z: cz + Math.cos(yaw) * doorLocalZ,
+        y: groundY,
+        yaw,
       });
     }
 
@@ -314,6 +330,78 @@ export class WorldBuilder {
         });
       }
     }
+  }
+
+  /**
+   * One shared cottage interior, parked in the far corner of the heightfield
+   * (a flat pad at -140, 140). Every door teleports here; the exit teleports you
+   * back to the door you used, which is cheaper and steadier than eight rooms.
+   */
+  private buildInterior(terrain: Terrain): void {
+    const cx = -140;
+    const cz = 138;
+    const baseY = terrain.sampleHeight(cx, cz);
+    const parts: THREE.BufferGeometry[] = [];
+    const w = 12;
+    const d = 10;
+    const h = 3.4;
+
+    parts.push(box(w + 1.2, 0.4, d + 1.2, 0, 0.2, 0, 0x6b5540)); // floor
+    parts.push(box(w, h, 0.4, 0, h / 2, -d / 2, 0x8a7256)); // back wall
+    parts.push(box(0.4, h, d, -w / 2, h / 2, 0, 0x8a7256)); // left
+    parts.push(box(0.4, h, d, w / 2, h / 2, 0, 0x8a7256)); // right
+    // Front wall in two pieces with a doorway between them.
+    parts.push(box(4.4, h, 0.4, -3.8, h / 2, d / 2, 0x8a7256));
+    parts.push(box(4.4, h, 0.4, 3.8, h / 2, d / 2, 0x8a7256));
+    parts.push(box(3.2, 0.9, 0.4, 0, h - 0.45, d / 2, 0x8a7256));
+    parts.push(box(13, 0.4, 11, 0, h + 0.2, 0, 0x5a4530)); // ceiling
+
+    // Hearth, table, bed and a chest — enough to read as a home.
+    parts.push(box(2.4, 1.6, 1.2, 0, 0.8, -d / 2 + 0.9, 0x6a6258));
+    parts.push(box(1.4, 0.9, 0.3, 0, 0.9, -d / 2 + 1.55, 0xff8a3a)); // fire glow
+    parts.push(box(2.6, 0.18, 1.4, -3.2, 1.05, 1.4, 0x7a5f42)); // table
+    parts.push(box(0.18, 1, 0.18, -4.2, 0.5, 0.9, 0x5a4530));
+    parts.push(box(0.18, 1, 0.18, -2.2, 0.5, 1.9, 0x5a4530));
+    parts.push(box(2, 0.5, 1.2, 3.6, 0.55, 1.8, 0x8a7a5c)); // bed
+    parts.push(box(2, 0.25, 0.6, 3.6, 0.85, 1.4, 0xb8ab8c));
+    parts.push(box(1.1, 0.8, 0.8, 4.4, 0.7, -1.6, 0x6a4a2a)); // chest
+
+    const merged = mergeGeometries(parts, false);
+    parts.forEach((g) => g.dispose());
+    if (merged) {
+      merged.translate(cx, baseY, cz);
+      const mesh = new THREE.Mesh(merged, PROP_MATERIAL);
+      mesh.name = 'interior';
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+      this.group.add(mesh);
+      this.cameraObstacles.push(mesh);
+    }
+
+    // Walls stop you walking out of the room.
+    const wall = (minX: number, maxX: number, minZ: number, maxZ: number) => {
+      this.colliders.push({
+        minX: cx + minX,
+        maxX: cx + maxX,
+        minZ: cz + minZ,
+        maxZ: cz + maxZ,
+        minY: baseY,
+        maxY: baseY + h,
+      });
+    };
+    wall(-w / 2 - 0.2, w / 2 + 0.2, -d / 2 - 0.2, -d / 2 + 0.2);
+    wall(-w / 2 - 0.2, -w / 2 + 0.2, -d / 2, d / 2);
+    wall(w / 2 - 0.2, w / 2 + 0.2, -d / 2, d / 2);
+    wall(-w / 2, -1.6, d / 2 - 0.2, d / 2 + 0.2);
+    wall(1.6, w / 2, d / 2 - 0.2, d / 2 + 0.2);
+
+    // A point light so the room is not lit by the sky alone.
+    const hearth = new THREE.PointLight(0xff9a4a, 14, 14, 2);
+    hearth.position.set(cx, baseY + 1.4, cz - d / 2 + 1.4);
+    this.group.add(hearth);
+
+    this.interiorSpawn.set(cx, baseY + 0.1, cz + d / 2 - 1.6);
+    this.interiorExit.set(cx, baseY + 0.1, cz + d / 2 - 0.4);
   }
 
   /** Stone span across the river — the only dry way to the far bank. */
@@ -763,12 +851,14 @@ export class WorldBuilder {
       z: number;
       radius: number;
       count: number;
-      type: 'goblin' | 'hound' | 'archer';
+      type: 'goblin' | 'hound' | 'archer' | 'brute' | 'alpha';
     }> = [
       { x: 44, z: 34, radius: 9, count: 2, type: 'goblin' },
       { x: -46, z: 30, radius: 10, count: 2, type: 'hound' },
       { x: 20, z: -52, radius: 9, count: 2, type: 'goblin' },
       { x: 52, z: -18, radius: 8, count: 2, type: 'archer' },
+      { x: -30, z: 96, radius: 7, count: 1, type: 'brute' },
+      { x: 34, z: 84, radius: 8, count: 1, type: 'alpha' },
     ];
     let id = 0;
     for (const zone of zones) {
@@ -949,10 +1039,12 @@ export class WorldBuilder {
       }
     }
 
-    // Keep the player inside the authored world.
+    // Keep the player inside the authored world — except in the cottage
+    // interior, which is parked beyond the ring on its own flat pad.
     const limit = this.worldRadius;
     const d = Math.hypot(position.x, position.z);
-    if (d > limit) {
+    const inInterior = Math.hypot(position.x + 140, position.z - 138) < 19;
+    if (d > limit && !inInterior) {
       position.x = (position.x / d) * limit;
       position.z = (position.z / d) * limit;
     }

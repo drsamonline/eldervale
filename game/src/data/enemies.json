@@ -41,5 +41,27 @@
     "windup": 0.55,
     "ranged": true,
     "volley": 3
+  },
+  "brute": {
+    "name": "Goblin Brute",
+    "hp": 140,
+    "damage": 14,
+    "speed": 3.1,
+    "xp": 140,
+    "attackRange": 2.6,
+    "attackCooldown": 1.6,
+    "windup": 0.7,
+    "elite": true
+  },
+  "alpha": {
+    "name": "Hound Alpha",
+    "hp": 95,
+    "damage": 11,
+    "speed": 5.8,
+    "xp": 110,
+    "attackRange": 2.2,
+    "attackCooldown": 1.0,
+    "windup": 0.35,
+    "elite": true
   }
 }

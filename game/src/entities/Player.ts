@@ -98,6 +98,7 @@ export class Player extends Entity {
   private damageReduction = 0;
   private staminaBonus = 0;
   private skill = { ...EMPTY_SKILL };
+  private weaponType: 'physical' | 'fire' | 'frost' = 'physical';
   private readonly baseStamina = 100;
   hp = 100;
   stamina = 100;
@@ -231,6 +232,10 @@ export class Player extends Entity {
       this.maxStamina = nextMax;
       this.stamina = Math.min(this.stamina, this.maxStamina);
     }
+  }
+
+  setWeaponType(type: 'physical' | 'fire' | 'frost'): void {
+    this.weaponType = type;
   }
 
   /** Applies the totals from the equipped armour and trinket. */
@@ -489,6 +494,7 @@ export class Player extends Entity {
       range: heavy ? 2.6 : 2.3,
       halfAngle: heavy ? 1.15 : 0.95,
       damage: Math.round(this.attackDamage * (heavy ? 1.5 * (1 + this.skill.heavyDamage) : 1)),
+      damageType: this.weaponType,
       knockback: heavy ? 6.5 : 3.2,
     });
   }

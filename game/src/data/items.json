@@ -7,7 +7,8 @@
       "damage": 12,
       "stack": 1,
       "icon": "SW",
-      "desc": "A chipped village blade. Damage 12."
+      "desc": "A chipped village blade. Damage 12.",
+      "damageType": "physical"
     },
     {
       "id": "iron_sword",
@@ -16,7 +17,8 @@
       "damage": 20,
       "stack": 1,
       "icon": "IS",
-      "desc": "Well-balanced and freshly oiled. Damage 20."
+      "desc": "Well-balanced and freshly oiled. Damage 20.",
+      "damageType": "physical"
     },
     {
       "id": "health_potion",
@@ -88,6 +90,26 @@
       "stats": {
         "stamina": 0.25
       }
+    },
+    {
+      "id": "ember_blade",
+      "name": "Ember Blade",
+      "type": "weapon",
+      "damage": 16,
+      "damageType": "fire",
+      "stack": 1,
+      "icon": "EB",
+      "desc": "Edge quenched in goblin fire. 16 damage, and it burns for 3 s."
+    },
+    {
+      "id": "frost_edge",
+      "name": "Frost Edge",
+      "type": "weapon",
+      "damage": 14,
+      "damageType": "frost",
+      "stack": 1,
+      "icon": "FE",
+      "desc": "Cold enough to bite. 14 damage, and it slows what it cuts."
     }
   ]
 }

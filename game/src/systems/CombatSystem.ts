@@ -4,7 +4,10 @@ import type { AudioManager } from '../audio/AudioManager';
 import type { Enemy } from '../entities/Enemy';
 import type { Player } from '../entities/Player';
 
+export type DamageType = 'physical' | 'fire' | 'frost';
+
 export interface SwingParams {
+  damageType?: DamageType;
   origin: THREE.Vector3;
   forward: THREE.Vector3;
   range: number;
@@ -182,7 +185,11 @@ export class CombatSystem {
       const landed = enemy.takeDamage(params.damage, params.origin.x, params.origin.z, params.knockback);
       if (landed) {
         hits++;
-        this.spawnNumber(`${params.damage}`, enemy.position, 0xffd166);
+        const type = params.damageType ?? 'physical';
+        if (type === 'fire') enemy.applyBurn(3, 3);
+        else if (type === 'frost') enemy.applySlow(3, 0.55);
+        const colour = type === 'fire' ? 0xff9a4a : type === 'frost' ? 0x8fd6ff : 0xffd166;
+        this.spawnNumber(`${params.damage}`, enemy.position, colour);
         this.hitstopTimer = HITSTOP_SECONDS;
         this.audio.play('hit');
       }

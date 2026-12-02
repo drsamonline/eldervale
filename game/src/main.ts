@@ -50,7 +50,7 @@ interface ItemsFile {
   }>;
 }
 
-type EnemyFile = Record<string, EnemyStats & { name: string; ranged?: boolean }>;
+type EnemyFile = Record<string, EnemyStats & { name: string; ranged?: boolean; elite?: boolean }>;
 
 /** Loot handed straight to the inventory when an enemy dies. */
 const DROPS: Record<string, Array<{ id: string; count: number }>> = {
@@ -62,9 +62,17 @@ const DROPS: Record<string, Array<{ id: string; count: number }>> = {
     { id: 'health_potion', count: 2 },
     { id: 'warden_plate', count: 1 },
   ],
+  brute: [{ id: 'goblin_ear', count: 2 }, { id: 'health_potion', count: 1 }],
+  alpha: [{ id: 'herb', count: 2 }, { id: 'health_potion', count: 1 }],
 };
 
-type InteractTarget = { kind: 'npc'; npc: NPC } | { kind: 'herb'; herb: HerbSpawn } | { kind: 'lever' } | null;
+type InteractTarget =
+  | { kind: 'npc'; npc: NPC }
+  | { kind: 'herb'; herb: HerbSpawn }
+  | { kind: 'lever' }
+  | { kind: 'door'; door: WorldBuilder['doors'][number] }
+  | { kind: 'exit' }
+  | null;
 
 type GameState = 'boot' | 'menu' | 'playing' | 'paused';
 
@@ -135,6 +143,8 @@ class Game {
   private qualityCooldown = 0;
   private sessionTime = 0;
   private currentTarget: InteractTarget = null;
+  /** Where the interior exit should put the player back. */
+  private lastDoor: { x: number; z: number; yaw: number } | null = null;
   private activeSlot = 1;
   private killedEnemyIds = new Set<string>();
   private collectedHerbIds = new Set<string>();
@@ -306,6 +316,7 @@ class Game {
 
     this.bus.on('inventory:changed', () => {
       this.player?.setBonuses(this.inventory.bonuses());
+      this.player?.setWeaponType(this.weaponDamageType());
     });
 
     this.bus.on('enemy:killed', (p) => {
@@ -352,6 +363,11 @@ class Game {
         this.setPaused(true);
       }
     });
+  }
+
+  private weaponDamageType(): 'physical' | 'fire' | 'frost' {
+    const id = this.inventory.equipped;
+    return (id ? this.inventory.getDef(id)?.damageType : undefined) ?? 'physical';
   }
 
   /** Drops pointer lock without triggering the pause-on-unlock rule. */
@@ -525,6 +541,7 @@ class Game {
           patrolRadius: spawn.patrolRadius,
           boss: spawn.boss === true,
           ranged: def.ranged === true,
+          elite: def.elite === true,
           arena: spawn.arena,
         },
         {
@@ -616,6 +633,7 @@ class Game {
     this.player.setEquipped(this.inventory.equipped);
     this.player.setBonuses(this.inventory.bonuses());
     this.player.setSkillModifiers(this.skills.modifiers());
+    this.player.setWeaponType(this.weaponDamageType());
 
     const [x, y, z] = save.player.pos;
     const groundY = this.terrain.sampleHeight(x, z);
@@ -907,6 +925,25 @@ class Game {
       }
     }
 
+    for (const door of this.world.doors) {
+      const d = Math.hypot(door.x - player.position.x, door.z - player.position.z);
+      if (d < 2.8 && d < bestDist) {
+        bestDist = d;
+        best = { kind: 'door', door };
+      }
+    }
+
+    if (this.lastDoor) {
+      const d = Math.hypot(
+        this.world.interiorExit.x - player.position.x,
+        this.world.interiorExit.z - player.position.z,
+      );
+      if (d < 2.6 && d < bestDist) {
+        bestDist = d;
+        best = { kind: 'exit' };
+      }
+    }
+
     this.currentTarget = best;
 
     if (!best) {
@@ -916,6 +953,8 @@ class Game {
 
     if (best.kind === 'npc') this.hud.setPrompt(`<kbd>E</kbd> Talk to ${best.npc.displayName}`);
     else if (best.kind === 'herb') this.hud.setPrompt('<kbd>E</kbd> Gather Moonpetal');
+    else if (best.kind === 'door') this.hud.setPrompt(`<kbd>E</kbd> Enter ${best.door.name}`);
+    else if (best.kind === 'exit') this.hud.setPrompt('<kbd>E</kbd> Step outside');
     else this.hud.setPrompt('<kbd>E</kbd> Pull the lever');
 
     if (this.input.wasPressed('interact')) this.interact(best);
@@ -940,6 +979,25 @@ class Game {
       } else {
         this.hud.toast('Inventory full', 'bad');
       }
+      return;
+    }
+
+    if (target.kind === 'door') {
+      this.lastDoor = { x: target.door.x, z: target.door.z, yaw: target.door.yaw };
+      const spawn = this.world.interiorSpawn;
+      this.player?.snapTo(spawn.x, spawn.y, spawn.z, Math.PI);
+      this.audio.play('door');
+      this.hud.toast(`Inside ${target.door.name}`, 'info');
+      return;
+    }
+
+    if (target.kind === 'exit') {
+      const door = this.lastDoor;
+      if (door) {
+        // Step out just in front of the door, facing away from the wall.
+        this.player?.snapTo(door.x, this.terrain.sampleHeight(door.x, door.z) + 0.1, door.z, door.yaw);
+      }
+      this.audio.play('door');
       return;
     }
 
