@@ -205,6 +205,8 @@ export class Enemy extends Entity {
     if (this.awake || !this.arena) return;
     const d = Math.hypot(playerPos.x - this.arena.x, playerPos.z - this.arena.z);
     if (d > this.arena.r) return;
+    // Vertical gate: standing under the platform is not entering the arena.
+    if (Math.abs(playerPos.y - this.position.y) > 3.5) return;
     this.awake = true;
     this.deps.bus.emit('toast', { text: 'The Warden wakes', kind: 'bad' });
   }
@@ -448,7 +450,16 @@ export class Enemy extends Entity {
       this.position.y,
       this.position.y + this.height,
     );
-    this.position.y = this.deps.terrain.sampleHeight(this.position.x, this.position.z);
+    // Stand on authored surfaces (platform, stairs, bridge) as well as terrain.
+    const groundY = this.deps.terrain.sampleHeight(this.position.x, this.position.z);
+    const support = this.deps.world.supportHeight(
+      this.position.x,
+      this.position.z,
+      this.radius,
+      this.position.y,
+      0.6,
+    );
+    this.position.y = support !== null ? Math.max(groundY, support) : groundY;
 
     this.root.position.copy(this.position);
     this.mixer.update(dt);

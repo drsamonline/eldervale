@@ -240,6 +240,29 @@ export class SaveSystem {
   }
 
   /** Cheap header read for the slot picker — never throws. */
+  /** Pretty JSON for the player to keep or move between devices. */
+  static exportSlot(slot: number): string | null {
+    const data = SaveSystem.readSlot(slot);
+    if (!data) return null;
+    return JSON.stringify({ ...data, exportedAt: new Date().toISOString() }, null, 2);
+  }
+
+  /**
+   * Writes an exported blob into a slot. Runs it through migrate(), so a v1 or
+   * v2 file from an older build still lands as a valid v3 save.
+   */
+  static importToSlot(slot: number, json: string): boolean {
+    let raw: unknown;
+    try {
+      raw = JSON.parse(json);
+    } catch {
+      return false;
+    }
+    const migrated = SaveSystem.migrate(raw);
+    if (!migrated) return false;
+    return SaveSystem.writeSlot(slot, migrated);
+  }
+
   /** Renames a slot in place; a no-op when the slot is empty. */
   static renameSlot(slot: number, name: string): boolean {
     const data = SaveSystem.readSlot(slot);

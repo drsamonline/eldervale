@@ -144,6 +144,8 @@ export class WorldBuilder {
   readonly doors: Array<{ name: string; x: number; z: number; y: number; yaw: number }> = [];
   /** Where the player appears inside, and the door that leads back out. */
   readonly interiorSpawn = new THREE.Vector3(-140, 3.6, 132);
+  /** Top of the dungeon's second level, where the Warden waits. */
+  upperPlatform = { x: 62, y: 8.4, z: -74 };
   readonly interiorExit = new THREE.Vector3(-140, 3.6, 143.4);
   readonly worldRadius = 148;
   lever: Lever = { position: new THREE.Vector3(), handle: new THREE.Object3D(), opened: false };
@@ -163,6 +165,7 @@ export class WorldBuilder {
 
   build(terrain: Terrain, dayNight: DayNight): void {
     this.buildVillage(terrain, dayNight);
+    this.buildDungeonUpper();
     this.buildBridge();
     this.buildNorthVillage(terrain);
     this.buildInterior(terrain);
@@ -330,6 +333,90 @@ export class WorldBuilder {
         });
       }
     }
+  }
+
+  /**
+   * Second dungeon level: a stair out of room B onto a platform above it, where
+   * the Warden waits. Every piece is a thin slab (minY near its own top) so the
+   * platform does not block the room underneath.
+   */
+  private buildDungeonUpper(): void {
+    const originX = 62;
+    const originZ = -56;
+    const baseY = 2.4;
+    const parts: THREE.BufferGeometry[] = [];
+    const stairs: Array<{ x: number; z: number; top: number }> = [];
+
+    // 20 steps climbing north along the east side of room B.
+    const steps = 20;
+    const rise = 0.3;
+    const run = 0.4;
+    for (let i = 0; i < steps; i++) {
+      const top = baseY + (i + 1) * rise;
+      const z = originZ - 14 - i * run;
+      parts.push(box(2.4, 0.3, run + 0.02, originX + 4.6, top - 0.15, z, i % 2 ? 0x6d6455 : 0x76705f));
+      stairs.push({ x: originX + 4.6, z, top });
+    }
+
+    const platformY = baseY + steps * rise; // 8.4
+    parts.push(box(12, 0.4, 12, originX, platformY - 0.2, originZ - 18, 0x6a6255));
+    // A low parapet so the platform reads as a place, not a floating slab.
+    parts.push(box(12, 0.9, 0.4, originX, platformY + 0.45, originZ - 24, 0x5c564a));
+    parts.push(box(0.4, 0.9, 12, originX - 5.8, platformY + 0.45, originZ - 18, 0x5c564a));
+    parts.push(box(0.4, 0.9, 12, originX + 5.8, platformY + 0.45, originZ - 18, 0x5c564a));
+    // Two braziers to light the arena.
+    for (const dx of [-3.4, 3.4]) {
+      parts.push(cyl(0.22, 0.3, 1.1, 6, originX + dx, platformY + 0.55, originZ - 22.5, 0x4a4238));
+      parts.push(box(0.5, 0.35, 0.5, originX + dx, platformY + 1.2, originZ - 22.5, 0xff8a3a));
+    }
+
+    const merged = mergeGeometries(parts, false);
+    parts.forEach((g) => g.dispose());
+    if (merged) {
+      const mesh = new THREE.Mesh(merged, PROP_MATERIAL);
+      mesh.name = 'dungeonUpper';
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+      this.group.add(mesh);
+      this.cameraObstacles.push(mesh);
+    }
+
+    // Thin colliders: stand on them, walk under them.
+    for (const step of stairs) {
+      this.colliders.push({
+        minX: step.x - 1.2,
+        maxX: step.x + 1.2,
+        minZ: step.z - run / 2 - 0.01,
+        maxZ: step.z + run / 2 + 0.01,
+        minY: step.top - 0.3,
+        maxY: step.top,
+      });
+    }
+    this.colliders.push({
+      minX: originX - 6,
+      maxX: originX + 6,
+      minZ: originZ - 24,
+      maxZ: originZ - 12,
+      minY: platformY - 0.4,
+      maxY: platformY,
+    });
+    for (const dx of [-5.8, 5.8]) {
+      this.colliders.push({
+        minX: originX + dx - 0.2,
+        maxX: originX + dx + 0.2,
+        minZ: originZ - 24,
+        maxZ: originZ - 12,
+        minY: platformY,
+        maxY: platformY + 0.9,
+      });
+    }
+
+    // A point light so the arena is not lit by daylight alone.
+    const brazier = new THREE.PointLight(0xff8a3a, 16, 18, 2);
+    brazier.position.set(originX, platformY + 1.6, originZ - 22);
+    this.group.add(brazier);
+
+    this.upperPlatform = { x: originX, y: platformY, z: originZ - 18 };
   }
 
   /**
@@ -891,10 +978,10 @@ export class WorldBuilder {
     this.enemySpawns.push({
       id: 'warden_0',
       type: 'warden',
-      position: new THREE.Vector3(62, 2.4, -74),
+      position: new THREE.Vector3(62, 8.4, -74),
       patrolRadius: 5,
       boss: true,
-      arena: { x: 62, z: -74, r: 15 },
+      arena: { x: 62, z: -74, r: 9 },
     });
   }
 

@@ -162,6 +162,9 @@ class Game {
 
   private readonly menuFocus = new THREE.Vector3(0, 0, 0);
   private readonly perfEnabled = new URLSearchParams(window.location.search).has('perf');
+  /** ?stats=1 records frame times and lets F2 export them as CSV. */
+  private readonly statsCapture = new URLSearchParams(window.location.search).has('stats');
+  private readonly frameLog: Array<{ ms: number; calls: number; tris: number; scale: number; quality: string }> = [];
   private perfUpdate = 0;
   private perfRender = 0;
   private perfFrames = 0;
@@ -688,6 +691,7 @@ class Game {
     const rawDt = Math.min(0.1, Math.max(0, (now - this.lastTime) / 1000));
     this.lastTime = now;
     this.trackFrameTime(rawDt);
+    if (this.statsCapture) this.recordFrame(rawDt);
     this.fpsAccum += rawDt;
     this.frameCount++;
     if (this.fpsAccum >= 0.5) {
@@ -731,6 +735,7 @@ class Game {
         `fps ${this.fps.toFixed(0)}\ndraw calls ${info.render.calls}\ntriangles ${info.render.triangles}\n` +
           `geometries ${info.memory.geometries}\ntextures ${info.memory.textures}\n` +
           `render scale ${this.engine.currentRenderScale.toFixed(2)}\n` +
+          `p50 ${this.framePercentiles().p50.toFixed(1)} ms · p95 ${this.framePercentiles().p95.toFixed(1)} ms\n` +
           `enemies ${this.enemies.length}`,
       );
     }
@@ -789,6 +794,49 @@ class Game {
       const index = order.indexOf(this.settings.quality);
       if (index < order.length - 1) this.stepQuality(order[index + 1]!, 'raised');
     }
+  }
+
+  private recordFrame(rawDt: number): void {
+    if (this.state !== 'playing') return;
+    if (this.frameLog.length >= 12000) return; // ~3 minutes at 60 fps
+    const info = this.engine.renderer.info;
+    this.frameLog.push({
+      ms: Math.round(rawDt * 10000) / 10,
+      calls: info.render.calls,
+      tris: info.render.triangles,
+      scale: Math.round(this.engine.currentRenderScale * 100) / 100,
+      quality: this.settings.quality,
+    });
+  }
+
+  /** F2 — download the captured frame times as CSV for offline analysis. */
+  private exportFrameLog(): void {
+    if (this.frameLog.length === 0) {
+      this.hud.toast('No frames captured — load with ?stats=1', 'bad');
+      return;
+    }
+    const rows = ['index,frame_ms,draw_calls,triangles,render_scale,quality'];
+    this.frameLog.forEach((frame, index) => {
+      rows.push(`${index},${frame.ms},${frame.calls},${frame.tris},${frame.scale},${frame.quality}`);
+    });
+    const blob = new Blob([rows.join('\n')], { type: 'text/csv' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `eldervale-frames-${Date.now()}.csv`;
+    link.click();
+    URL.revokeObjectURL(url);
+    this.hud.toast(`Exported ${this.frameLog.length} frames`, 'good');
+  }
+
+  /** p50 / p95 frame time from the captured window, for the F3 overlay. */
+  private framePercentiles(): { p50: number; p95: number } {
+    if (this.frameLog.length < 10) return { p50: 0, p95: 0 };
+    const sorted = this.frameLog.map((f) => f.ms).sort((a, b) => a - b);
+    return {
+      p50: sorted[Math.floor(sorted.length * 0.5)] ?? 0,
+      p95: sorted[Math.floor(sorted.length * 0.95)] ?? 0,
+    };
   }
 
   private stepQuality(next: Quality, verb: string): void {
@@ -939,6 +987,9 @@ class Game {
     if (input.wasPressed('save')) {
       this.save();
       this.hud.toast('Game saved', 'good');
+    }
+    if (this.statsCapture && input.wasPressed('frameLog')) {
+      this.exportFrameLog();
     }
     if (input.wasPressed('stats')) {
       this.statsVisible = this.hud.toggleStats();

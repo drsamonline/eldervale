@@ -189,6 +189,37 @@ export class MainMenu {
     this.slotsRoot.classList.add('hidden');
   }
 
+  private downloadSlot(slot: number): void {
+    const json = SaveSystem.exportSlot(slot);
+    if (!json) return;
+    const blob = new Blob([json], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `eldervale-slot${slot}.json`;
+    link.click();
+    URL.revokeObjectURL(url);
+  }
+
+  private importSlot(slot: number): void {
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.accept = 'application/json,.json';
+    input.addEventListener('change', () => {
+      const file = input.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.addEventListener('load', () => {
+        const ok = SaveSystem.importToSlot(slot, String(reader.result ?? ''));
+        if (ok) this.opts.audio.play('quest');
+        else window.alert('That file is not a readable Eldervale save.');
+        this.renderSlots();
+      });
+      reader.readAsText(file);
+    });
+    input.click();
+  }
+
   private renderSlots(): void {
     this.slotsList.innerHTML = '';
     for (let slot = 1; slot <= SAVE_SLOTS; slot++) {
@@ -245,6 +276,18 @@ export class MainMenu {
           this.renderSlots();
         });
         actions.appendChild(rename);
+
+        const exportButton = document.createElement('button');
+        exportButton.className = 'small';
+        exportButton.textContent = 'Export';
+        exportButton.addEventListener('click', () => this.downloadSlot(slot));
+        actions.appendChild(exportButton);
+      } else {
+        const importButton = document.createElement('button');
+        importButton.className = 'small';
+        importButton.textContent = 'Import';
+        importButton.addEventListener('click', () => this.importSlot(slot));
+        actions.appendChild(importButton);
       }
       // Destructive action last so the primary button stays left-most.
       if (!summary.empty) {

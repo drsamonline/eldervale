@@ -51,7 +51,8 @@ Six phases, built in order. A phase is only "done" when its exit criteria are ch
 | **v0.20.0** | Breadth | Second boss · elemental resistances · touch controls wired |
 | **v0.21.0** | Fit and finish | Adaptive render scale · boss health bar · recipe discovery |
 | **v0.22.0** | Navigation | Autosave flash · slot rename · quest tracking + map pin · landing gallery |
-| **v0.23.0** (current) | Direction and mood | Waypoint chevron · snow · enemy voices |
+| **v0.23.0** | Direction and mood | Waypoint chevron · snow · enemy voices |
+| **v0.24.0** (current) | Tools and space | Frame-log harness · save export/import · dungeon upper floor |
 | **v1.0.0** | Ship | Real-GPU profiling pass, audio mix, mobile pass, E2E smoke in CI |
 | **v1.1.0** | Combat depth | Block/parry, dodge roll, equipment slots, boss arena trigger |
 | **v1.2.0** | World | Second village, fast travel, weather, fishing/mining |

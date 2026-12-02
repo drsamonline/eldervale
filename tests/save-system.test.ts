@@ -119,6 +119,39 @@ describe('SaveSystem slots', () => {
     expect(SaveSystem.latestSlot()).toBe(1);
   });
 
+  it('exports a slot as JSON that can be imported back', () => {
+    SaveSystem.writeSlot(2, v3() as never);
+    const json = SaveSystem.exportSlot(2);
+    expect(json).toBeTruthy();
+    expect(JSON.parse(json!).version).toBe(SAVE_VERSION);
+
+    localStorage.clear();
+    expect(SaveSystem.hasSlot(2)).toBe(false);
+    expect(SaveSystem.importToSlot(2, json!)).toBe(true);
+    expect(SaveSystem.readSlot(2)!.player.hp).toBe(77);
+  });
+
+  it('migrates an old file on import', () => {
+    const v1 = JSON.stringify({
+      version: 1,
+      timestamp: 1,
+      player: { pos: [1, 2, 3], hp: 42, level: 3, xp: 0, inventory: [], equipped: null },
+      quests: { active: ['q_goblin'], completed: [] },
+      timeOfDay: 0.5,
+    });
+    expect(SaveSystem.importToSlot(3, v1)).toBe(true);
+    const loaded = SaveSystem.readSlot(3)!;
+    expect(loaded.version).toBe(SAVE_VERSION);
+    expect(loaded.player.hp).toBe(42);
+    expect(loaded.quests.active[0]).toEqual({ id: 'q_goblin', progress: [] });
+  });
+
+  it('refuses junk on import', () => {
+    expect(SaveSystem.importToSlot(1, 'not json')).toBe(false);
+    expect(SaveSystem.importToSlot(1, '{"version":9}')).toBe(false);
+    expect(SaveSystem.hasSlot(1)).toBe(false);
+  });
+
   it('flags a corrupt slot as unreadable and returns null', () => {
     localStorage.setItem(slotKey(2), '{not json');
     expect(SaveSystem.readSlot(2)).toBeNull();

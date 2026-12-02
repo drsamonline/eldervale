@@ -25,6 +25,7 @@ export type ActionName =
   | 'pause'
   | 'save'
   | 'stats'
+  | 'frameLog'
   | 'uiUp'
   | 'uiDown'
   | 'choice1'
@@ -53,6 +54,7 @@ export const DEFAULT_BINDINGS: Bindings = {
   pause: ['Escape'],
   save: ['F5'],
   stats: ['F3'],
+  frameLog: ['F2'],
   // Menu / dialogue navigation. Not exposed in the rebind list.
   uiUp: ['ArrowUp'],
   uiDown: ['ArrowDown'],
@@ -182,7 +184,7 @@ export class InputManager {
     }
 
     // Tab and F-keys would otherwise move focus / open devtools helpers.
-    if (e.code === 'Tab' || e.code === 'F3' || e.code === 'F5') e.preventDefault();
+    if (e.code === 'Tab' || e.code === 'F3' || e.code === 'F5' || e.code === 'F2') e.preventDefault();
 
     for (const action of this.actionsFor(e.code)) {
       if (!this.down.has(action)) this.pressed.add(action);
