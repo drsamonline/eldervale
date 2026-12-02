@@ -14,11 +14,13 @@ import { Enemy, type EnemyStats } from './entities/Enemy';
 import { CombatSystem } from './systems/CombatSystem';
 import { QuestSystem, type QuestsFile } from './systems/QuestSystem';
 import { InventorySystem, type Recipe } from './systems/InventorySystem';
+import { SkillSystem, type SkillsFile } from './systems/SkillSystem';
 import { AudioManager } from './audio/AudioManager';
-import { HUD, type TrackerEntry } from './ui/HUD';
+import { HUD, el, type TrackerEntry } from './ui/HUD';
 import { Dialogue, type DialogueChoice, type DialogueData } from './ui/Dialogue';
 import { InventoryUI } from './ui/Inventory';
 import { CraftingUI } from './ui/Crafting';
+import { SkillsUI } from './ui/Skills';
 import { QuestLogUI } from './ui/QuestLog';
 import { MainMenu, type GameSettings } from './ui/MainMenu';
 import { LoadingScreen } from './ui/LoadingScreen';
@@ -29,6 +31,7 @@ import questsJson from './data/quests.json';
 import dialogueJson from './data/dialogue.json';
 import enemiesJson from './data/enemies.json';
 import recipesJson from './data/recipes.json';
+import skillsJson from './data/skills.json';
 
 const STEP = 1 / 60;
 const AUTOSAVE_INTERVAL = 60;
@@ -99,11 +102,14 @@ class Game {
   private combat!: CombatSystem;
   private quests!: QuestSystem;
   private inventory!: InventorySystem;
+  private skills!: SkillSystem;
 
   private hud!: HUD;
   private dialogueUI!: Dialogue;
   private inventoryUI!: InventoryUI;
   private craftingUI!: CraftingUI;
+  private skillsUI!: SkillsUI;
+  private photoMode = false;
   private questLogUI!: QuestLogUI;
   private menu!: MainMenu;
   private loading!: LoadingScreen;
@@ -242,6 +248,11 @@ class Game {
       },
     );
 
+    this.skills = new SkillSystem(this.bus, skillsJson as unknown as SkillsFile);
+    this.bus.on('skills:changed', () => {
+      this.player?.setSkillModifiers(this.skills.modifiers());
+    });
+
     this.hud = new HUD(this.bus);
     this.minimap = new Minimap(
       document.getElementById('minimap') as HTMLCanvasElement,
@@ -264,6 +275,9 @@ class Game {
       this.bus,
       this.audio,
     );
+    this.skillsUI = new SkillsUI(this.skills, this.audio, () => {
+      this.player?.setSkillModifiers(this.skills.modifiers());
+    });
     this.questLogUI = new QuestLogUI(this.quests);
 
     this.menu = new MainMenu({
@@ -391,6 +405,7 @@ class Game {
       this.inventory.add('rusty_sword', 1);
       this.inventory.add('health_potion', 2);
       this.player.setEquipped('rusty_sword');
+      this.skills.reset();
       this.dayNight.setTime(0.32);
     }
 
@@ -554,6 +569,7 @@ class Game {
         trinket: this.inventory.trinket,
       },
       quests: this.quests.toSave(),
+      skills: this.skills.toSave(),
       world: {
         timeOfDay: this.dayNight.timeOfDay,
         enemiesKilled: [...this.killedEnemyIds],
@@ -588,6 +604,7 @@ class Game {
       save.player.trinket ?? null,
     );
     this.quests.fromSave(save.quests);
+    this.skills.fromSave(save.skills ?? { points: 1, unlocked: [] });
 
     this.player.hp = Math.max(1, Math.min(this.player.maxHp, save.player.hp));
     this.player.stamina = Math.max(0, Math.min(this.player.maxStamina, save.player.stamina));
@@ -596,6 +613,7 @@ class Game {
     this.player.xpNext = Math.round(100 * Math.pow(1.35, this.player.level - 1));
     this.player.setEquipped(this.inventory.equipped);
     this.player.setBonuses(this.inventory.bonuses());
+    this.player.setSkillModifiers(this.skills.modifiers());
 
     const [x, y, z] = save.player.pos;
     const groundY = this.terrain.sampleHeight(x, z);
@@ -718,6 +736,25 @@ class Game {
     this.hud.toast(`Quality ${verb} to ${next} (auto)`, 'info');
   }
 
+  /**
+   * Photo mode: hides the HUD, stops the player and leaves mouse-look and zoom on
+   * the orbit camera so you can frame a shot without the game moving under you.
+   */
+  private setPhotoMode(on: boolean): void {
+    if (on === this.photoMode) return;
+    this.photoMode = on;
+    if (on) {
+      this.hud.hide();
+      el('photo-bar').classList.remove('hidden');
+      this.releasePointer();
+    } else {
+      this.hud.show();
+      el('photo-bar').classList.add('hidden');
+      this.input.requestPointerLock();
+    }
+    this.audio.play('ui');
+  }
+
   private handleGlobalKeys(): void {
     const input = this.input;
 
@@ -728,6 +765,10 @@ class Game {
         this.inventoryUI.close();
       } else if (this.questLogUI.isOpen) {
         this.questLogUI.close();
+      } else if (this.skillsUI.isOpen) {
+        this.skillsUI.close();
+      } else if (this.photoMode) {
+        this.setPhotoMode(false);
       } else if (this.menu.isSettingsOpen) {
         this.menu.closeSettings();
       } else {
@@ -748,6 +789,15 @@ class Game {
       this.questLogUI.toggle();
       this.audio.play('ui');
     }
+    if (input.wasPressed('skills')) {
+      if (this.dialogueUI.isOpen) return;
+      this.skillsUI.toggle();
+      if (this.skillsUI.isOpen) this.releasePointer();
+      this.audio.play('ui');
+    }
+    if (input.wasPressed('photo')) {
+      this.setPhotoMode(!this.photoMode);
+    }
     if (input.wasPressed('save')) {
       this.save();
       this.hud.toast('Game saved', 'good');
@@ -762,7 +812,7 @@ class Game {
     if (!player) return;
 
     // A dialogue owns the screen: no walking, no swinging while it is open.
-    this.input.frozen = this.dialogueUI.isOpen;
+    this.input.frozen = this.dialogueUI.isOpen || this.skillsUI.isOpen || this.photoMode;
     player.update(dt);
 
     for (let i = this.enemies.length - 1; i >= 0; i--) {

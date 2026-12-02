@@ -1,7 +1,7 @@
 {
   "name": "ashes-of-eldervale",
   "private": true,
-  "version": "0.16.0",
+  "version": "0.17.0",
   "type": "module",
   "description": "Third-person low-poly action RPG in the browser — Three.js r160, TypeScript, Vite. Zero external assets.",
   "scripts": {

@@ -55,6 +55,7 @@ export interface SaveDataV3 {
     active: SaveQuest[];
     completed: string[];
   };
+  skills?: { points: number; unlocked: string[] };
   world: {
     timeOfDay: number;
     enemiesKilled: string[];
@@ -160,6 +161,15 @@ function asQuestArray(v: unknown): SaveQuest[] {
     out.push({ id: rec.id, progress });
   }
   return out;
+}
+
+function asSkills(v: unknown): { points: number; unlocked: string[] } | undefined {
+  if (!v || typeof v !== 'object') return undefined;
+  const rec = v as Record<string, unknown>;
+  return {
+    points: isFiniteNumber(rec.points) ? Math.max(0, Math.floor(rec.points)) : 0,
+    unlocked: asStringArray(rec.unlocked),
+  };
 }
 
 function asSettings(v: unknown): SaveDataV3['settings'] {
@@ -385,6 +395,7 @@ export class SaveSystem {
         active: asQuestArray(quests.active),
         completed: asStringArray(quests.completed),
       },
+      skills: asSkills((old as { skills?: unknown }).skills),
       world: asWorld(old.world),
       settings: asSettings(old.settings),
     };
@@ -414,6 +425,7 @@ export class SaveSystem {
         active: asQuestArray(quests.active),
         completed: asStringArray(quests.completed),
       },
+      skills: asSkills(rec.skills),
       world: asWorld(rec.world),
       settings: asSettings(rec.settings),
     };

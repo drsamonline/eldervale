@@ -20,6 +20,8 @@ export type ActionName =
   | 'interact'
   | 'inventory'
   | 'questlog'
+  | 'skills'
+  | 'photo'
   | 'pause'
   | 'save'
   | 'stats'
@@ -46,6 +48,8 @@ export const DEFAULT_BINDINGS: Bindings = {
   interact: ['KeyE', 'Enter'],
   inventory: ['KeyI'],
   questlog: ['Tab'],
+  skills: ['KeyK'],
+  photo: ['KeyP'],
   pause: ['Escape'],
   save: ['F5'],
   stats: ['F3'],

@@ -158,6 +158,8 @@ export class WorldBuilder {
 
   build(terrain: Terrain, dayNight: DayNight): void {
     this.buildVillage(terrain, dayNight);
+    this.buildBridge();
+    this.buildNorthVillage(terrain);
     this.buildDungeon();
     this.buildForest(terrain);
     this.buildHerbs(terrain);
@@ -314,6 +316,135 @@ export class WorldBuilder {
     }
   }
 
+  /** Stone span across the river — the only dry way to the far bank. */
+  private buildBridge(): void {
+    const parts: THREE.BufferGeometry[] = [];
+    const deckY = 1.0;
+    const zFrom = 50;
+    const zTo = 94;
+    const span = zTo - zFrom;
+    const midZ = (zFrom + zTo) / 2;
+
+    parts.push(box(10, 0.4, span, 0, deckY, midZ, 0x7d7466));
+    // Railings, plus a stone pier at each end.
+    parts.push(box(0.35, 1.0, span, -4.8, deckY + 0.6, midZ, 0x6d6455));
+    parts.push(box(0.35, 1.0, span, 4.8, deckY + 0.6, midZ, 0x6d6455));
+    parts.push(box(11, 1.6, 3, 0, deckY - 0.6, zFrom + 1.5, 0x6a6255));
+    parts.push(box(11, 1.6, 3, 0, deckY - 0.6, zTo - 1.5, 0x6a6255));
+    // Loose planks so the deck does not read as one flat slab.
+    for (let i = 0; i < 18; i++) {
+      const z = zFrom + 2 + i * ((span - 4) / 18);
+      parts.push(box(9.6, 0.08, 0.5, 0, deckY + 0.22, z, i % 2 ? 0x8a8071 : 0x847a6b));
+    }
+
+    const merged = mergeGeometries(parts, false);
+    parts.forEach((g) => g.dispose());
+    if (merged) {
+      const mesh = new THREE.Mesh(merged, PROP_MATERIAL);
+      mesh.name = 'bridge';
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+      this.group.add(mesh);
+      this.cameraObstacles.push(mesh);
+    }
+
+    // The deck is walkable: a collider whose top is the surface you stand on.
+    this.colliders.push({
+      minX: -5,
+      maxX: 5,
+      minZ: zFrom,
+      maxZ: zTo,
+      minY: -3,
+      maxY: deckY + 0.2,
+    });
+    // Railings stop you walking off the side.
+    for (const x of [-4.8, 4.8]) {
+      this.colliders.push({
+        minX: x - 0.2,
+        maxX: x + 0.2,
+        minZ: zFrom,
+        maxZ: zTo,
+        minY: deckY,
+        maxY: deckY + 1.1,
+      });
+    }
+  }
+
+  /** True inside the bridge corridor — the river is lethal everywhere else. */
+  isOnBridge(x: number, z: number): boolean {
+    return x > -5.2 && x < 5.2 && z > 48 && z < 96;
+  }
+
+  /** Four cottages, a dock and a well on the far bank. */
+  private buildNorthVillage(terrain: Terrain): void {
+    const parts: THREE.BufferGeometry[] = [];
+    const walls = [0xc9bba0, 0xb9a98c, 0xd0c4ab];
+    const roofs = [0x6a4a3a, 0x7a5540, 0x5f4436];
+    const cz = 108;
+
+    for (let i = 0; i < 4; i++) {
+      const angle = (i / 4) * Math.PI * 2 + 0.6;
+      const cx = Math.cos(angle) * 13;
+      const czz = cz + Math.sin(angle) * 13;
+      const w = 5.4;
+      const d = 4.6;
+      const h = 3.1;
+      const groundY = terrain.sampleHeight(cx, czz);
+      const yaw = -angle + Math.PI / 2;
+
+      const local: THREE.BufferGeometry[] = [
+        box(w, h, d, 0, h / 2, 0, walls[i % walls.length]!),
+        box(1.1, 2, 0.16, 0, 1, d / 2 + 0.02, 0x4a3524),
+        box(0.9, 0.9, 0.12, w * 0.28, h * 0.62, d / 2 + 0.02, 0xf0d68a),
+      ];
+      const roof = new THREE.ConeGeometry(Math.hypot(w, d) * 0.56, 1.8, 4);
+      roof.rotateY(Math.PI / 4);
+      roof.translate(0, h + 0.9, 0);
+      local.push(paint(roof, roofs[i % roofs.length]!));
+
+      const merged = mergeGeometries(local, false);
+      local.forEach((g) => g.dispose());
+      if (!merged) continue;
+      const m = new THREE.Matrix4().makeRotationY(yaw);
+      m.setPosition(cx, groundY, czz);
+      merged.applyMatrix4(m);
+      parts.push(merged);
+
+      const c = Math.abs(Math.cos(yaw));
+      const s2 = Math.abs(Math.sin(yaw));
+      const halfX = (w / 2) * c + (d / 2) * s2;
+      const halfZ = (w / 2) * s2 + (d / 2) * c;
+      this.colliders.push({
+        minX: cx - halfX,
+        maxX: cx + halfX,
+        minZ: czz - halfZ,
+        maxZ: czz + halfZ,
+        minY: groundY - 1,
+        maxY: groundY + h + 2,
+      });
+    }
+
+    // A well and a couple of lantern posts to make it read as lived in.
+    const wellY = terrain.sampleHeight(0, cz);
+    parts.push(cyl(1.3, 1.5, 1, 10, 0, wellY + 0.5, cz, 0x8b8377));
+    parts.push(cone(1.9, 1, 4, 0, wellY + 2.6, cz, 0x6a4a34));
+    for (const dx of [-6, 6]) {
+      const ly = terrain.sampleHeight(dx, cz + 4);
+      parts.push(box(0.16, 2.4, 0.16, dx, ly + 1.2, cz + 4, 0x3d3428));
+    }
+
+    const merged = mergeGeometries(parts, false);
+    parts.forEach((g) => g.dispose());
+    if (merged) {
+      const mesh = new THREE.Mesh(merged, PROP_MATERIAL);
+      mesh.name = 'northVillage';
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+      this.group.add(mesh);
+      this.cameraObstacles.push(mesh);
+    }
+  }
+
   // ---------------------------------------------------------------- dungeon
   private buildDungeon(): void {
     const originX = 62;
@@ -459,6 +590,7 @@ export class WorldBuilder {
       if (Math.hypot(x - 62, z + 56) < 34) continue; // dungeon shelf
       if (Math.abs(z - 72) < 22) continue; // river
       if (Math.hypot(x, z) < 50) continue; // village clearing
+      if (Math.hypot(x, z - 108) < 36) continue; // far-bank village
       const y = terrain.sampleHeight(x, z);
       if (y < -0.5) continue; // underwater
       positions.push({ x, y, z, scale: 0.75 + this.rng() * 0.85, rot: this.rng() * Math.PI * 2 });
@@ -613,6 +745,7 @@ export class WorldBuilder {
       { id: 'villager_a', name: 'Bram the Smith', x: -8, z: 6, yaw: -1.2, questGiver: false },
       { id: 'villager_b', name: 'Sena the Herbalist', x: 10, z: 8, yaw: 2.2, questGiver: false },
       { id: 'villager_c', name: 'Old Tavin', x: -11, z: -9, yaw: 0.6, questGiver: false },
+      { id: 'villager_d', name: 'Odo the Ferryman', x: 3, z: 104, yaw: Math.PI, questGiver: true },
     ];
     for (const def of npcDefs) {
       const y = terrain.sampleHeight(def.x, def.z);
@@ -728,12 +861,16 @@ export class WorldBuilder {
     return 'grass';
   }
 
-  /** Highest collider top at or below the feet — what the player can stand on. */
-  supportHeight(x: number, z: number, radius: number, feetY: number): number | null {
+  /**
+   * Highest collider top at or below the feet — what the player can stand on.
+   * `tolerance` lets a fast fall still catch a surface it passed through in one
+   * step (the bridge deck is 40 cm below a sprinting player's step).
+   */
+  supportHeight(x: number, z: number, radius: number, feetY: number, tolerance = 0.12): number | null {
     let best: number | null = null;
     for (const collider of this.colliders) {
       const top = collider.maxY;
-      if (top > feetY + 0.12) continue;
+      if (top > feetY + tolerance) continue;
       if ('r' in collider) {
         if (Math.hypot(x - collider.x, z - collider.z) > collider.r + radius * 0.5) continue;
       } else if (
@@ -754,12 +891,22 @@ export class WorldBuilder {
    * Only colliders that overlap the body's vertical span are considered, so you
    * can stand on a crate but not walk through the wall behind it.
    */
-  resolveCollision(position: THREE.Vector3, radius: number, feetY: number, headY: number): void {
+  resolveCollision(
+    position: THREE.Vector3,
+    radius: number,
+    feetY: number,
+    headY: number,
+    /**
+     * How far below a collider's top still counts as "on top of it". The player
+     * passes its step height so a surface they are about to land on never ejects
+     * them sideways in the frame before the ground snap catches them.
+     */
+    standingTolerance = 0.02,
+  ): void {
     for (const collider of this.colliders) {
-      // Feet at or above the top means we are standing on it, not pushing into it.
-      if (headY < collider.minY || feetY > collider.maxY - 0.02) continue;
+      if (headY < collider.minY || feetY > collider.maxY - standingTolerance) continue;
       if ('r' in collider) {
-        if (headY < collider.minY || feetY > collider.maxY - 0.02) continue;
+        if (headY < collider.minY || feetY > collider.maxY - standingTolerance) continue;
         const dx = position.x - collider.x;
         const dz = position.z - collider.z;
         const minDist = collider.r + radius;
@@ -774,7 +921,7 @@ export class WorldBuilder {
         position.x += dx * push;
         position.z += dz * push;
       } else {
-        if (headY < collider.minY || feetY > collider.maxY - 0.02) continue;
+        if (headY < collider.minY || feetY > collider.maxY - standingTolerance) continue;
         const closestX = Math.min(collider.maxX, Math.max(collider.minX, position.x));
         const closestZ = Math.min(collider.maxZ, Math.max(collider.minZ, position.z));
         const dx = position.x - closestX;

@@ -44,7 +44,8 @@ Six phases, built in order. A phase is only "done" when its exit criteria are ch
 | **v0.14.0** | Combat & orientation | Block / parry / guard break · minimap + compass · adaptive quality |
 | **v0.15.0** | Verbs & world | Dodge roll · crafting + loot drops · rain with wet surfaces |
 | **v0.15.1** | Control fixes | Talking no longer pauses · dialogue keys + clicks · picker stacking |
-| **v0.16.0** (current) | Progression | Equipment slots · quest chain prerequisites · lightning + thunder |
+| **v0.16.0** | Progression | Equipment slots · quest chain prerequisites · lightning + thunder |
+| **v0.17.0** (current) | Depth | Skill tree (9 nodes) · far-bank village + bridge · photo mode |
 | **v1.0.0** | Ship | Real-GPU profiling pass, audio mix, mobile pass, E2E smoke in CI |
 | **v1.1.0** | Combat depth | Block/parry, dodge roll, equipment slots, boss arena trigger |
 | **v1.2.0** | World | Second village, fast travel, weather, fishing/mining |

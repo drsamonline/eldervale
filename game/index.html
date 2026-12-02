@@ -257,6 +257,33 @@
       .bind-btn { min-width: 108px; padding: 6px 10px; font-size: 11px; letter-spacing: 0.06em; text-transform: none; }
       .bind-btn.listening { border-color: var(--teal); color: var(--teal); }
 
+      /* ---------- Skills ---------- */
+      #skill-branches { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+      .skill-branch { display: flex; flex-direction: column; gap: 8px; }
+      .skill-branch h4 { margin: 0 0 2px; font-size: 11px; letter-spacing: 0.2em; text-transform: uppercase; font-weight: 700; }
+      .skill-node {
+        display: flex; flex-direction: column; gap: 3px; text-align: left; text-transform: none;
+        letter-spacing: 0.01em; padding: 9px 10px; border-radius: 8px; font-size: 12px;
+        border: 1px solid rgba(255, 255, 255, 0.1); background: rgba(255, 255, 255, 0.02); color: var(--ink-dim);
+      }
+      .skill-node b { color: var(--ink); font-size: 12px; }
+      .skill-node small { color: #5d7078; font-size: 11px; line-height: 1.4; }
+      .skill-node em { font-style: normal; font-size: 9px; letter-spacing: 0.14em; text-transform: uppercase; color: #5d7078; }
+      .skill-node.available { border-color: rgba(232, 196, 121, 0.55); background: rgba(232, 196, 121, 0.08); color: var(--ink); }
+      .skill-node.available em { color: var(--gold); }
+      .skill-node.unlocked { border-color: rgba(126, 224, 164, 0.5); background: rgba(126, 224, 164, 0.08); }
+      .skill-node.unlocked em { color: #7ee0a4; }
+      .skill-node.locked { opacity: 0.45; }
+      .skill-node:disabled { cursor: default; }
+
+      #photo-bar {
+        position: absolute; left: 50%; bottom: 22px; transform: translateX(-50%);
+        font-size: 11px; letter-spacing: 0.18em; text-transform: uppercase; color: #cfe0e4;
+        background: rgba(8, 14, 18, 0.75); border: 1px solid rgba(255, 255, 255, 0.12);
+        border-radius: 99px; padding: 8px 18px;
+      }
+      #photo-bar b { color: var(--gold); }
+
       /* ---------- Crafting ---------- */
       #crafting-list { display: flex; flex-direction: column; gap: 8px; }
       .recipe {
@@ -352,6 +379,7 @@
         <div id="hotbar"></div>
         <div id="crosshair"></div>
         <div id="stats" class="hidden"></div>
+        <div id="photo-bar" class="hidden">PHOTO MODE · mouse to look · scroll to zoom · <b>P</b> to exit</div>
         <div id="hint-keys">
           WASD move &middot; Shift sprint &middot; Space jump<br />
           LMB attack &middot; Q heavy &middot; RMB block / parry &middot; E interact<br />
@@ -384,6 +412,15 @@
             <button id="inv-use" class="small" disabled>Use / Equip</button>
             <button id="inv-close" class="small">Close [I]</button>
           </div>
+        </div>
+      </div>
+
+      <!-- ================= Skills ================= -->
+      <div id="skills" class="modal hidden">
+        <div class="panel" style="width: min(760px, 94vw)">
+          <h3>Skills <span id="skill-points" style="color: var(--ink-dim); font-size: 11px; letter-spacing: 0.08em; text-transform: none;"></span></h3>
+          <div id="skill-branches"></div>
+          <div class="close-row"><button id="skills-close" class="small">Close [K]</button></div>
         </div>
       </div>
 

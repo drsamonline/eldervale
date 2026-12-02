@@ -36,6 +36,8 @@ const REBINDABLE: Array<{ action: ActionName; label: string }> = [
   { action: 'interact', label: 'Interact' },
   { action: 'inventory', label: 'Inventory' },
   { action: 'questlog', label: 'Quest log' },
+  { action: 'skills', label: 'Skills' },
+  { action: 'photo', label: 'Photo mode' },
 ];
 
 /**

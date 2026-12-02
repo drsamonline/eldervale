@@ -130,6 +130,28 @@
           }
         ]
       }
+    },
+    {
+      "id": "q_far",
+      "title": "News from the Far Bank",
+      "description": "Sena has not heard from the four houses across the river in a month. Cross the bridge and look in on Odo the Ferryman.",
+      "giver": "villager_b",
+      "objectives": [
+        {
+          "type": "talk",
+          "targetId": "villager_d",
+          "count": 1
+        }
+      ],
+      "rewards": {
+        "xp": 90,
+        "items": [
+          {
+            "id": "health_potion",
+            "count": 2
+          }
+        ]
+      }
     }
   ]
 }

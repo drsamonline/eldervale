@@ -160,6 +160,10 @@
               "next": "accepted"
             },
             {
+              "text": "Anything across the river?",
+              "next": "far"
+            },
+            {
               "text": "Where do they grow?",
               "next": "hint"
             },
@@ -209,6 +213,40 @@
             {
               "text": "Farewell.",
               "action": "close"
+            }
+          ]
+        },
+        "far": {
+          "text": "The four houses on the far bank have gone quiet. Odo keeps the bridge \u2014 cross it and see that he is still standing.",
+          "choices": [
+            {
+              "text": "I'll cross.",
+              "action": "accept",
+              "quest": "q_far",
+              "next": "far_accepted"
+            },
+            {
+              "text": "Back",
+              "next": "root"
+            }
+          ]
+        },
+        "far_accepted": {
+          "text": "Follow the water north until you reach the stone span. Do not try to wade \u2014 the current is deeper than it looks.",
+          "choices": [
+            {
+              "text": "On my way.",
+              "action": "close"
+            }
+          ]
+        },
+        "turnin_far": {
+          "text": "He is alive and the nets are mended. That is more than I hoped for. Here, take these.",
+          "choices": [
+            {
+              "text": "Gladly.",
+              "action": "turnin",
+              "quest": "q_far"
             }
           ]
         }
@@ -272,6 +310,57 @@
         },
         "done": {
           "text": "Quiet nights again. I had forgotten what those sounded like.",
+          "choices": [
+            {
+              "text": "Farewell.",
+              "action": "close"
+            }
+          ]
+        }
+      }
+    },
+    "villager_d": {
+      "name": "Odo the Ferryman",
+      "nodes": {
+        "root": {
+          "text": "Bridge holds, if that is what you came to ask. Mind the rails \u2014 the river takes what it wants.",
+          "choices": [
+            {
+              "text": "Sena sent me to check on you.",
+              "action": "turnin",
+              "quest": "q_far"
+            },
+            {
+              "text": "What is over here?",
+              "next": "lore"
+            },
+            {
+              "text": "Farewell.",
+              "action": "close"
+            }
+          ]
+        },
+        "lore": {
+          "text": "Four houses and a well. We fish, we mend nets, and we do not cross after dark. Goblins do not swim either, so the water is the best wall we have.",
+          "choices": [
+            {
+              "text": "Back",
+              "next": "root"
+            }
+          ]
+        },
+        "turnin_far": {
+          "text": "Sena? Tell her the nets are mended and the north bank is quiet. That will settle her.",
+          "choices": [
+            {
+              "text": "I will.",
+              "action": "turnin",
+              "quest": "q_far"
+            }
+          ]
+        },
+        "done": {
+          "text": "The far bank is quiet. Cross whenever you like \u2014 the bridge is not going anywhere.",
           "choices": [
             {
               "text": "Farewell.",

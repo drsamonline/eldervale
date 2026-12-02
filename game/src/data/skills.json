@@ -1,0 +1,144 @@
+{
+  "branches": [
+    {
+      "id": "blade",
+      "name": "Blade",
+      "colour": "#e0574f"
+    },
+    {
+      "id": "guard",
+      "name": "Guard",
+      "colour": "#4fd1c5"
+    },
+    {
+      "id": "wander",
+      "name": "Wanderer",
+      "colour": "#e8c479"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "blade_1",
+      "branch": "blade",
+      "tier": 1,
+      "name": "Honed Edge",
+      "desc": "+10% weapon damage.",
+      "effects": [
+        {
+          "kind": "damage",
+          "value": 0.1
+        }
+      ]
+    },
+    {
+      "id": "blade_2",
+      "branch": "blade",
+      "tier": 2,
+      "requires": "blade_1",
+      "name": "Follow Through",
+      "desc": "+15% weapon damage.",
+      "effects": [
+        {
+          "kind": "damage",
+          "value": 0.15
+        }
+      ]
+    },
+    {
+      "id": "blade_3",
+      "branch": "blade",
+      "tier": 3,
+      "requires": "blade_2",
+      "name": "Heavy Hand",
+      "desc": "Heavy attacks deal 30% more.",
+      "effects": [
+        {
+          "kind": "heavyDamage",
+          "value": 0.3
+        }
+      ]
+    },
+    {
+      "id": "guard_1",
+      "branch": "guard",
+      "tier": 1,
+      "name": "Deep Lungs",
+      "desc": "+20 stamina.",
+      "effects": [
+        {
+          "kind": "staminaMax",
+          "value": 20
+        }
+      ]
+    },
+    {
+      "id": "guard_2",
+      "branch": "guard",
+      "tier": 2,
+      "requires": "guard_1",
+      "name": "Braced",
+      "desc": "Take 15% less damage.",
+      "effects": [
+        {
+          "kind": "reduction",
+          "value": 0.15
+        }
+      ]
+    },
+    {
+      "id": "guard_3",
+      "branch": "guard",
+      "tier": 3,
+      "requires": "guard_2",
+      "name": "Open Hand",
+      "desc": "Parry window grows from 0.25 s to 0.4 s.",
+      "effects": [
+        {
+          "kind": "parryWindow",
+          "value": 0.15
+        }
+      ]
+    },
+    {
+      "id": "wander_1",
+      "branch": "wander",
+      "tier": 1,
+      "name": "Long Stride",
+      "desc": "+10% movement speed.",
+      "effects": [
+        {
+          "kind": "moveSpeed",
+          "value": 0.1
+        }
+      ]
+    },
+    {
+      "id": "wander_2",
+      "branch": "wander",
+      "tier": 2,
+      "requires": "wander_1",
+      "name": "Second Wind",
+      "desc": "+25% stamina regeneration.",
+      "effects": [
+        {
+          "kind": "staminaRegen",
+          "value": 0.25
+        }
+      ]
+    },
+    {
+      "id": "wander_3",
+      "branch": "wander",
+      "tier": 3,
+      "requires": "wander_2",
+      "name": "Light Feet",
+      "desc": "Dodge cooldown cut by 40%.",
+      "effects": [
+        {
+          "kind": "dodgeCooldown",
+          "value": 0.4
+        }
+      ]
+    }
+  ]
+}

@@ -23,6 +23,7 @@ export type CharacterId =
   | 'villager_a'
   | 'villager_b'
   | 'villager_c'
+  | 'villager_d'
   | 'elder'
   | 'goblin'
   | 'hound'
@@ -544,6 +545,9 @@ function buildProceduralCharacter(id: CharacterId): CharacterAsset {
   if (id === 'villager_a') palette = VILLAGER_PALETTES[0]!;
   else if (id === 'villager_b') palette = VILLAGER_PALETTES[1]!;
   else if (id === 'villager_c') palette = VILLAGER_PALETTES[2]!;
+  else if (id === 'villager_d') {
+    palette = { skin: 0xc9976a, cloth: 0x3f5a6b, accent: 0x9ab0b8, metal: 0x8a8f96, dark: 0x2a2f34 };
+  }
   else if (id === 'elder') {
     palette = ELDER_PALETTE;
     scale = 0.97;

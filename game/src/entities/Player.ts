@@ -3,10 +3,22 @@ import { Entity, scratch } from './Entity';
 import type { CharacterAsset } from '../core/AssetManager';
 import type { InputManager } from '../core/InputManager';
 import type { EventBus } from '../core/EventBus';
-import type { Terrain } from '../world/Terrain';
+import { WATER_LEVEL, type Terrain } from '../world/Terrain';
 import type { WorldBuilder } from '../world/WorldBuilder';
 import type { CombatSystem } from '../systems/CombatSystem';
 import type { AudioManager } from '../audio/AudioManager';
+import type { SkillModifiers } from '../systems/SkillSystem';
+
+const EMPTY_SKILL: SkillModifiers = {
+  damage: 0,
+  heavyDamage: 0,
+  staminaMax: 0,
+  reduction: 0,
+  parryWindow: 0,
+  moveSpeed: 0,
+  staminaRegen: 0,
+  dodgeCooldown: 0,
+};
 
 export type PlayerState =
   | 'idle'
@@ -80,10 +92,13 @@ const ROLL_COOLDOWN = 0.6;
 export class Player extends Entity {
   /** Base 100 plus whatever the armour adds. */
   maxHp = 100;
-  readonly maxStamina = 100;
+  /** Base 100 plus the Guard branch. */
+  maxStamina = 100;
   private bonusDamage = 0;
   private damageReduction = 0;
   private staminaBonus = 0;
+  private skill = { ...EMPTY_SKILL };
+  private readonly baseStamina = 100;
   hp = 100;
   stamina = 100;
   level = 1;
@@ -204,7 +219,18 @@ export class Player extends Entity {
   }
 
   get attackDamage(): number {
-    return (WEAPON_DAMAGE[this.equipped ?? 'fists'] ?? WEAPON_DAMAGE.fists!) + this.bonusDamage;
+    const base = (WEAPON_DAMAGE[this.equipped ?? 'fists'] ?? WEAPON_DAMAGE.fists!) + this.bonusDamage;
+    return Math.round(base * (1 + this.skill.damage));
+  }
+
+  /** Applied next to the equipment bonuses; the two never overwrite each other. */
+  setSkillModifiers(mods: SkillModifiers): void {
+    this.skill = mods;
+    const nextMax = this.baseStamina + mods.staminaMax;
+    if (nextMax !== this.maxStamina) {
+      this.maxStamina = nextMax;
+      this.stamina = Math.min(this.stamina, this.maxStamina);
+    }
   }
 
   /** Applies the totals from the equipped armour and trinket. */
@@ -287,7 +313,7 @@ export class Player extends Entity {
     else this.rollDir.set(Math.sin(this.root.rotation.y), Math.cos(this.root.rotation.y));
     this.rollDir.normalize();
     this.rollTime = ROLL_DURATION;
-    this.dodgeCooldown = ROLL_COOLDOWN;
+    this.dodgeCooldown = ROLL_COOLDOWN * (1 - this.skill.dodgeCooldown);
     this.stamina = Math.max(0, this.stamina - ROLL_STAMINA);
     this.staminaCooldown = 1;
     this.invulnerableUntil = performance.now() / 1000 + ROLL_IFRAMES;
@@ -311,7 +337,8 @@ export class Player extends Entity {
     if (now < this.invulnerableUntil || this.state === 'death') return 'ignored';
 
     // Armour reduces the blow before block or parry maths.
-    const incoming = Math.max(1, Math.round(amount * (1 - this.damageReduction)));
+    const totalReduction = Math.min(0.75, this.damageReduction + this.skill.reduction);
+    const incoming = Math.max(1, Math.round(amount * (1 - totalReduction)));
 
     const dx = fromX - this.position.x;
     const dz = fromZ - this.position.z;
@@ -321,7 +348,7 @@ export class Player extends Entity {
     const frontal = (dx * facingX + dz * facingZ) / len > 0.1;
 
     if (this.blocking && frontal) {
-      if (now - this.blockStartedAt <= 0.25) {
+      if (now - this.blockStartedAt <= 0.25 + this.skill.parryWindow) {
         this.invulnerableUntil = now + 0.3;
         attacker?.stagger(0.9);
         this.deps.audio.play('parry');
@@ -436,7 +463,8 @@ export class Player extends Entity {
 
     if (this.staminaCooldown > 0) this.staminaCooldown -= dt;
     else if (this.stamina < this.maxStamina) {
-      this.stamina = Math.min(this.maxStamina, this.stamina + 22 * (1 + this.staminaBonus) * dt);
+      const regen = 22 * (1 + this.staminaBonus + this.skill.staminaRegen);
+      this.stamina = Math.min(this.maxStamina, this.stamina + regen * dt);
     }
 
     if (this.state === 'attack1' || this.state === 'attack2') {
@@ -460,7 +488,7 @@ export class Player extends Entity {
       forward,
       range: heavy ? 2.6 : 2.3,
       halfAngle: heavy ? 1.15 : 0.95,
-      damage: Math.round(this.attackDamage * (heavy ? 1.5 : 1)),
+      damage: Math.round(this.attackDamage * (heavy ? 1.5 * (1 + this.skill.heavyDamage) : 1)),
       knockback: heavy ? 6.5 : 3.2,
     });
   }
@@ -510,7 +538,8 @@ export class Player extends Entity {
 
     const wantsSprint = !this.blocking && input.isDown('sprint') && wishLen > 0.1 && this.stamina > 4;
     const speedScale = attacking ? 0.25 : this.blocking ? 0.35 : 1;
-    const targetSpeed = stunned ? 0 : wantsSprint ? RUN_SPEED : WALK_SPEED * speedScale;
+    const skillSpeed = 1 + this.skill.moveSpeed;
+    const targetSpeed = stunned ? 0 : wantsSprint ? RUN_SPEED * skillSpeed : WALK_SPEED * speedScale * skillSpeed;
 
     if (wantsSprint) this.spendStamina(13 * dt);
 
@@ -546,7 +575,7 @@ export class Player extends Entity {
       this.setState('jump', 0.1);
       this.deps.audio.play('jump');
     }
-    this.velocity.y += GRAVITY * dt;
+    this.velocity.y = Math.max(-40, this.velocity.y + GRAVITY * dt);
 
     this.position.x += this.velocity.x * dt;
     this.position.z += this.velocity.z * dt;
@@ -569,13 +598,36 @@ export class Player extends Entity {
       }
     }
 
-    this.deps.world.resolveCollision(this.position, this.radius, this.position.y, this.position.y + this.height);
+    this.deps.world.resolveCollision(
+      this.position,
+      this.radius,
+      this.position.y,
+      this.position.y + this.height,
+      STEP_HEIGHT,
+    );
 
     this.snapToGround();
     this.applySlopeSlide(dt);
 
     // Re-clamp after sliding so a slope cannot push us into a wall.
-    this.deps.world.resolveCollision(this.position, this.radius, this.position.y, this.position.y + this.height);
+    this.deps.world.resolveCollision(
+      this.position,
+      this.radius,
+      this.position.y,
+      this.position.y + this.height,
+      STEP_HEIGHT,
+    );
+
+    // The river is not swimmable: step back unless we are on the bridge.
+    if (
+      !this.deps.world.isOnBridge(this.position.x, this.position.z) &&
+      this.deps.terrain.sampleHeight(this.position.x, this.position.z) < WATER_LEVEL - 0.35
+    ) {
+      this.position.x = this.prevPosition.x;
+      this.position.z = this.prevPosition.z;
+      this.velocity.x = 0;
+      this.velocity.z = 0;
+    }
 
     if (this.state !== 'hit' && this.state !== 'attack1' && this.state !== 'attack2' && this.state !== 'dodge') {
       const next = this.locomotionState();
@@ -617,6 +669,7 @@ export class Player extends Entity {
       this.position.z,
       this.radius,
       this.position.y,
+      0.45,
     );
     if (support !== null) groundY = Math.max(groundY, support);
 

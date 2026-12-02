@@ -35,6 +35,7 @@ export interface GameEventMap {
   };
   'xp:gained': { amount: number; total: number };
   'level:up': { level: number };
+  'skills:changed': { points: number };
   'toast': { text: string; kind: 'info' | 'good' | 'bad' };
   'settings:changed': { volume: number };
   'game:paused': { paused: boolean };

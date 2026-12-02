@@ -14,6 +14,7 @@ import * as THREE from 'three';
 const PADS = [
   { x: 0, z: 0, r: 46, h: 0.9 }, // village plateau
   { x: 62, z: -56, r: 26, h: 2.4 }, // dungeon shelf
+  { x: 0, z: 108, r: 30, h: 1.6 }, // far bank village, across the river
 ];
 
 export const WATER_LEVEL = -0.35;
