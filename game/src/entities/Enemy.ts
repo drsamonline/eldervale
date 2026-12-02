@@ -1,0 +1,338 @@
+import * as THREE from 'three';
+import { Entity, scratch } from './Entity';
+import type { CharacterAsset } from '../core/AssetManager';
+import type { Terrain } from '../world/Terrain';
+import type { WorldBuilder } from '../world/WorldBuilder';
+import type { EventBus } from '../core/EventBus';
+
+export type EnemyState = 'patrol' | 'alert' | 'chase' | 'attack' | 'stagger' | 'dead';
+
+export interface EnemyStats {
+  hp: number;
+  damage: number;
+  speed: number;
+  xp: number;
+  attackRange: number;
+  attackCooldown: number;
+  windup: number;
+}
+
+export interface EnemyDeps {
+  terrain: Terrain;
+  world: WorldBuilder;
+  bus: EventBus;
+  onHitPlayer: (damage: number, fromX: number, fromZ: number) => void;
+}
+
+const ALERT_RANGE = 10;
+const LOSE_RANGE = 22;
+
+/**
+ * Goblin FSM: PATROL → ALERT → CHASE → ATTACK → STAGGER → DEAD.
+ *
+ * Transitions are driven by distance to the player and a small timer per state;
+ * the attack has a telegraphed wind-up so the player can step out of range.
+ */
+export class Enemy extends Entity {
+  readonly type: string;
+  readonly stats: EnemyStats;
+  /** Player state is pushed in each step to avoid a hard reference. */
+  playerTarget = new THREE.Vector3();
+  playerAlive = true;
+
+  hp: number;
+  state: EnemyState = 'patrol';
+
+  private readonly deps: EnemyDeps;
+  private readonly mixer: THREE.AnimationMixer;
+  private readonly actions = new Map<string, THREE.AnimationAction>();
+  private currentAction: THREE.AnimationAction | null = null;
+  private readonly patrolCenter = new THREE.Vector3();
+  private readonly patrolTarget = new THREE.Vector3();
+  private readonly patrolRadius: number;
+  private stateTimer = 0;
+  private attackTimer = 0;
+  private cooldown = 0;
+  private didDamage = false;
+  private readonly healthBar: THREE.Sprite;
+  private healthBarTimer = 0;
+  private deathTimer = 0;
+
+  constructor(
+    asset: CharacterAsset,
+    opts: { id: string; type: string; stats: EnemyStats; patrolRadius: number },
+    deps: EnemyDeps,
+  ) {
+    super(opts.id);
+    this.type = opts.type;
+    this.stats = opts.stats;
+    this.hp = opts.stats.hp;
+    this.radius = 0.42;
+    this.height = 1.5;
+    this.deps = deps;
+    this.patrolRadius = opts.patrolRadius;
+
+    this.root.add(asset.root);
+    this.mixer = new THREE.AnimationMixer(asset.root);
+    for (const clip of asset.clips) this.actions.set(clip.name, this.mixer.clipAction(clip));
+    this.mixer.addEventListener('finished', this.onFinished);
+
+    this.healthBar = this.buildHealthBar();
+    this.healthBar.position.set(0, 2.1, 0);
+    this.healthBar.visible = false;
+    this.root.add(this.healthBar);
+
+    this.play('idle', 0);
+  }
+
+  private buildHealthBar(): THREE.Sprite {
+    const canvas = document.createElement('canvas');
+    canvas.width = 64;
+    canvas.height = 12;
+    const texture = new THREE.CanvasTexture(canvas);
+    texture.colorSpace = THREE.SRGBColorSpace;
+    const material = new THREE.SpriteMaterial({ map: texture, transparent: true, depthWrite: false });
+    const sprite = new THREE.Sprite(material);
+    sprite.scale.set(0.9, 0.17, 1);
+    return sprite;
+  }
+
+  private redrawHealthBar(): void {
+    const texture = this.healthBar.material.map as THREE.CanvasTexture;
+    const canvas = texture.image as HTMLCanvasElement;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+    const pct = Math.max(0, this.hp / this.stats.hp);
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.fillStyle = 'rgba(0,0,0,0.72)';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.fillStyle = pct > 0.5 ? '#7ec96b' : pct > 0.25 ? '#e8c479' : '#e0574f';
+    ctx.fillRect(1, 1, (canvas.width - 2) * pct, canvas.height - 2);
+    texture.needsUpdate = true;
+  }
+
+  private play(name: string, fade = 0.15): void {
+    const action = this.actions.get(name);
+    if (!action || action === this.currentAction) return;
+    const oneShot = name === 'attack1' || name === 'hit' || name === 'death';
+    action.reset();
+    action.enabled = true;
+    action.setEffectiveWeight(1);
+    if (oneShot) {
+      action.setLoop(THREE.LoopOnce, 1);
+      action.clampWhenFinished = true;
+    } else {
+      action.setLoop(THREE.LoopRepeat, Infinity);
+      action.clampWhenFinished = false;
+    }
+    if (this.currentAction) action.crossFadeFrom(this.currentAction, fade, true);
+    action.play();
+    this.currentAction = action;
+  }
+
+  private readonly onFinished = (event: { action: THREE.AnimationAction }): void => {
+    const name = event.action.getClip().name;
+    if (name === 'attack1' && this.state === 'attack') {
+      this.state = 'chase';
+      this.cooldown = this.stats.attackCooldown;
+    }
+  };
+
+  /** Returns true when the hit landed (false if the enemy is already dead). */
+  takeDamage(amount: number, fromX: number, fromZ: number, knockback: number): boolean {
+    if (this.state === 'dead') return false;
+    this.hp -= amount;
+    this.healthBar.visible = true;
+    this.healthBarTimer = 3;
+    this.redrawHealthBar();
+
+    if (this.hp <= 0) {
+      this.die();
+      return true;
+    }
+
+    // Knockback along the attack direction.
+    const dx = this.position.x - fromX;
+    const dz = this.position.z - fromZ;
+    const len = Math.hypot(dx, dz) || 1;
+    this.velocity.x = (dx / len) * knockback;
+    this.velocity.z = (dz / len) * knockback;
+
+    this.state = 'stagger';
+    this.stateTimer = 0.35;
+    this.play('hit', 0.08);
+    return true;
+  }
+
+  private die(): void {
+    this.state = 'dead';
+    this.alive = false;
+    this.healthBar.visible = false;
+    this.velocity.set(0, 0, 0);
+    this.play('death', 0.08);
+    this.deps.bus.emit('enemy:killed', { id: this.id, type: this.type, xp: this.stats.xp });
+  }
+
+  override update(dt: number): void {
+    this.prevPosition.copy(this.position);
+
+    if (this.state === 'dead') {
+      this.deathTimer += dt;
+      this.mixer.update(dt);
+      // Sink into the ground after the death clip, then despawn.
+      if (this.deathTimer > 2.2) this.root.position.y -= dt * 0.6;
+      return;
+    }
+
+    const playerPos = scratch.v1.copy(this.playerTarget);
+    const dist = Math.hypot(playerPos.x - this.position.x, playerPos.z - this.position.z);
+
+    if (this.healthBarTimer > 0) {
+      this.healthBarTimer -= dt;
+      if (this.healthBarTimer <= 0) this.healthBar.visible = false;
+    }
+    if (this.cooldown > 0) this.cooldown -= dt;
+
+    switch (this.state) {
+      case 'patrol':
+        this.tickPatrol(dt);
+        if (dist < ALERT_RANGE && this.playerAlive) {
+          this.state = 'alert';
+          this.stateTimer = 0.45;
+          this.play('idle', 0.12);
+        }
+        break;
+
+      case 'alert':
+        this.stateTimer -= dt;
+        this.faceTowards(playerPos, dt, 8);
+        if (this.stateTimer <= 0) this.state = dist < ALERT_RANGE * 1.6 ? 'chase' : 'patrol';
+        break;
+
+      case 'chase':
+        if (!this.playerAlive || dist > LOSE_RANGE) {
+          this.state = 'patrol';
+          this.play('walk', 0.2);
+          break;
+        }
+        this.moveTowards(playerPos, this.stats.speed, dt);
+        this.faceTowards(playerPos, dt, 10);
+        this.play('run', 0.15);
+        if (dist < this.stats.attackRange && this.cooldown <= 0) {
+          this.state = 'attack';
+          this.attackTimer = 0;
+          this.didDamage = false;
+          this.play('attack1', 0.08);
+        }
+        break;
+
+      case 'attack': {
+        this.attackTimer += dt;
+        this.faceTowards(playerPos, dt, 6);
+        this.velocity.x *= 0.8;
+        this.velocity.z *= 0.8;
+        // Damage lands at the end of the wind-up, and only if still in reach.
+        if (!this.didDamage && this.attackTimer >= this.stats.windup) {
+          this.didDamage = true;
+          if (dist < this.stats.attackRange + 0.8 && this.playerAlive) {
+            this.deps.onHitPlayer(this.stats.damage, this.position.x, this.position.z);
+          }
+        }
+        if (this.attackTimer > this.stats.windup + 0.45) {
+          this.state = 'chase';
+          this.cooldown = this.stats.attackCooldown;
+        }
+        break;
+      }
+
+      case 'stagger':
+        this.stateTimer -= dt;
+        this.velocity.x *= 0.86;
+        this.velocity.z *= 0.86;
+        if (this.stateTimer <= 0) this.state = 'chase';
+        break;
+    }
+
+    // Integrate horizontal velocity, then settle onto the terrain.
+    this.position.x += this.velocity.x * dt;
+    this.position.z += this.velocity.z * dt;
+    this.deps.world.resolveCollision(
+      this.position,
+      this.radius,
+      this.position.y,
+      this.position.y + this.height,
+    );
+    this.position.y = this.deps.terrain.sampleHeight(this.position.x, this.position.z);
+
+    this.root.position.copy(this.position);
+    this.mixer.update(dt);
+
+    const speed = Math.hypot(this.velocity.x, this.velocity.z);
+    const runAction = this.actions.get('run');
+    if (runAction) runAction.setEffectiveTimeScale(THREE.MathUtils.clamp(speed / this.stats.speed, 0.7, 1.4));
+  }
+
+  private tickPatrol(dt: number): void {
+    const dist = Math.hypot(this.patrolTarget.x - this.position.x, this.patrolTarget.z - this.position.z);
+    if (dist < 0.6 || this.patrolTarget.lengthSq() === 0) {
+      this.stateTimer -= dt;
+      this.velocity.x *= 0.85;
+      this.velocity.z *= 0.85;
+      this.play('idle', 0.2);
+      if (this.stateTimer <= 0) {
+        const angle = Math.random() * Math.PI * 2;
+        const radius = Math.random() * this.patrolRadius;
+        this.patrolTarget.set(
+          this.patrolCenter.x + Math.cos(angle) * radius,
+          0,
+          this.patrolCenter.z + Math.sin(angle) * radius,
+        );
+        this.stateTimer = 2.5 + Math.random() * 3;
+      }
+      return;
+    }
+    this.play('walk', 0.2);
+    this.moveTowards(this.patrolTarget, this.stats.speed * 0.45, dt);
+    this.faceTowards(this.patrolTarget, dt, 5);
+  }
+
+  setPatrolCenter(x: number, z: number): void {
+    this.patrolCenter.set(x, 0, z);
+    this.patrolTarget.copy(this.patrolCenter);
+    this.stateTimer = 0;
+  }
+
+  private moveTowards(target: THREE.Vector3, speed: number, dt: number): void {
+    const dx = target.x - this.position.x;
+    const dz = target.z - this.position.z;
+    const len = Math.hypot(dx, dz) || 1;
+    const accel = Math.min(1, 8 * dt);
+    this.velocity.x += ((dx / len) * speed - this.velocity.x) * accel;
+    this.velocity.z += ((dz / len) * speed - this.velocity.z) * accel;
+  }
+
+  private faceTowards(target: THREE.Vector3, dt: number, rate: number): void {
+    const dx = target.x - this.position.x;
+    const dz = target.z - this.position.z;
+    if (Math.abs(dx) < 1e-3 && Math.abs(dz) < 1e-3) return;
+    const targetYaw = Math.atan2(dx, dz);
+    let delta = ((targetYaw - this.root.rotation.y + Math.PI) % (Math.PI * 2)) - Math.PI;
+    if (delta < -Math.PI) delta += Math.PI * 2;
+    this.root.rotation.y += delta * Math.min(1, rate * dt);
+  }
+
+  get isDead(): boolean {
+    return this.state === 'dead';
+  }
+
+  /** True once the corpse has finished sinking and can be removed. */
+  get canDespawn(): boolean {
+    return this.state === 'dead' && this.deathTimer > 4;
+  }
+
+  override dispose(): void {
+    this.mixer.stopAllAction();
+    this.mixer.uncacheRoot(this.root);
+    super.dispose();
+  }
+}

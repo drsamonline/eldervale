@@ -1,0 +1,24 @@
+{
+  "name": "ashes-of-eldervale",
+  "private": true,
+  "version": "0.9.0",
+  "type": "module",
+  "description": "Third-person low-poly action RPG in the browser — Three.js r160, TypeScript, Vite. Zero external assets.",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview --port 4173",
+    "typecheck": "tsc --noEmit",
+    "serve:site": "vite preview --outDir . --port 4173"
+  },
+  "dependencies": {
+    "howler": "2.2.4",
+    "three": "0.160.1"
+  },
+  "devDependencies": {
+    "@types/howler": "2.2.11",
+    "@types/three": "0.160.0",
+    "typescript": "5.4.5",
+    "vite": "5.2.11"
+  }
+}

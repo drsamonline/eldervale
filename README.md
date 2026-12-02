@@ -1,0 +1,131 @@
+<div align="center">
+
+<img src="assets/hero.png" alt="Ashes of Eldervale — the player standing in the village with a sword drawn" width="100%" />
+
+# Ashes of Eldervale
+
+**A third-person low-poly action RPG that runs in a browser tab.**
+Sword, sprint, quest, save — Three.js r160 + TypeScript + Vite, and every tree, bone and sound effect generated in code.
+
+[![▶ Play in browser](https://img.shields.io/badge/%E2%96%B6_PLAY-eldervale-e8c479?style=for-the-badge)](https://drsamonline.github.io/eldervale/play/)
+[![Landing page](https://img.shields.io/badge/landing_page-eldervale-2dd4bf?style=for-the-badge)](https://drsamonline.github.io/eldervale/)
+[![All projects](https://img.shields.io/badge/All%20projects-drsamonline.github.io-2dd4bf?style=for-the-badge)](https://drsamonline.github.io/)
+
+[![License: PolyForm Noncommercial 1.0.0](https://img.shields.io/badge/License-PolyForm_Noncommercial_1.0.0-e8c479.svg)](LICENSE)
+[![three.js](https://img.shields.io/badge/three.js-r160-000000?style=flat-square&logo=three.js&logoColor=white)](https://threejs.org)
+[![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178c6?style=flat-square&logo=typescript&logoColor=white)](tsconfig.json)
+[![External assets](https://img.shields.io/badge/external_assets-0-2dd4bf?style=flat-square)](assets/CREDITS.md)
+[![Bundle](https://img.shields.io/badge/bundle-276_KB_gz-2dd4bf?style=flat-square)](#budgets)
+[![Draw calls](https://img.shields.io/badge/draw_calls-58%20%2F%20150-2dd4bf?style=flat-square)](#budgets)
+[![Roadmap](https://img.shields.io/badge/roadmap-6_phases-e8c479?style=flat-square)](ROADMAP.md)
+[![Enhancements](https://img.shields.io/badge/backlog-84_items-e8c479?style=flat-square)](ENHANCEMENTS.md)
+
+**Play:** <https://drsamonline.github.io/eldervale/play/> &nbsp;·&nbsp; **Site:** <https://drsamonline.github.io/eldervale/>
+
+</div>
+
+---
+
+## What it is
+
+A vertical slice of an action RPG: one village, one dungeon, a forest, a river, and the systems that make them worth walking through.
+
+| | |
+| --- | --- |
+| **World** | 320 m heightfield · 8 cottages, well, fences, 6 lanterns · walled dungeon with lever door · ~460 instanced trees in 3 LOD tiers · 6-minute day/night cycle |
+| **Combat** | 2-hit light combo + heavy · 120 ms wind-up · cone hit query · 60 ms hit-stop · 0.4 s i-frames · knockback · pooled damage numbers |
+| **Enemies** | Goblin FSM: patrol → alert (10 m) → chase → attack (2 m) → stagger → dead, with a telegraphed wind-up |
+| **Quests** | 3 data-driven quests (kill / collect / talk) · objectives advance on the event bus · rewards auto-granted on completion |
+| **NPCs** | 4 villagers · idle look-around · floating `!` / `?` markers · typewriter dialogue with branching choices |
+| **Inventory** | 20 slots · stacking · weapon equip swaps the mesh and damage · potions |
+| **Saves** | Versioned v2 JSON in `localStorage` · autosave 60 s + on quest completion · v1 → v2 migration · corrupt save recovers instead of throwing |
+| **Input** | Rebindable action map · pointer-lock mouse look · gamepad · touch stick + buttons |
+
+---
+
+## Quick start
+
+| Command | What it does |
+| --- | --- |
+| `npm i` | install (three 0.160, howler, vite, typescript) |
+| `npm run dev` | dev server at <http://localhost:5173/game/> |
+| `npm run build` | `tsc --noEmit && vite build` → publishes into `play/` |
+| `npm run preview` | serve the production build |
+
+Node 20+. `npm run build` writes the game into `play/`, which is what GitHub Pages serves — the repo root is the published site.
+
+### Controls
+
+| Action | Key | | Action | Key |
+| --- | --- | --- | --- | --- |
+| Move | `W A S D` / arrows | | Light attack | Left mouse |
+| Sprint | `Shift` | | Heavy attack | Right mouse |
+| Jump | `Space` | | Interact / dialogue | `E` |
+| Inventory | `I` | | Quest log | `Tab` |
+| Pause / settings | `Esc` | | Manual save | `F5` |
+| Renderer stats | `F3` | | Camera zoom | Scroll |
+
+Click the canvas to lock the pointer. URL flags: `?quality=low|medium|high`, `?perf=1`, `?debug=1`.
+
+---
+
+## Status
+
+| Done | Left |
+| --- | --- |
+| Engine, fixed 60 Hz step, interpolated render | 60 fps @1080p unverified on real GPU |
+| Terrain, village, dungeon, forest LOD, river | Dungeon is open-topped except room B |
+| Player controller, camera collision, slope slide | Ledge/step-up handling is basic |
+| Combat, enemies, damage, death | One enemy type (goblin) |
+| NPCs, dialogue, quests, inventory, XP | Quest *progress* not persisted (schema has only active/completed) |
+| HUD, menus, settings, rebinding, touch | Touch layout untested on hardware |
+| Save/load with migration + corruption recovery | No multi-slot saves |
+| Budgets measured (58 calls, 58k tris) | No CI, no unit tests |
+
+Full breakdown: **[ROADMAP.md](ROADMAP.md)** · Backlog of 84 items: **[ENHANCEMENTS.md](ENHANCEMENTS.md)** · Build order and gates: **[PLAN.md](PLAN.md)** · Module map: **[documentation/architecture.md](documentation/architecture.md)**
+
+---
+
+## Architecture
+
+```
+game/
+  index.html                 Vite entry
+  src/main.ts                bootstrap, fixed-timestep loop, interaction, save/load
+  src/core/                  Engine · AssetManager · InputManager · EventBus · SaveSystem
+  src/world/                 Terrain · WorldBuilder · DayNight
+  src/entities/              Entity · Player · NPC · Enemy
+  src/systems/               CombatSystem · QuestSystem · InventorySystem
+  src/ui/                    HUD · Dialogue · Inventory · QuestLog · MainMenu · LoadingScreen
+  src/audio/AudioManager.ts  Howler + synthesised WAV data URIs
+  src/data/                  items · quests · dialogue · enemies JSON
+```
+
+Gameplay runs on a fixed 1/60 s accumulator (max 5 steps per frame); rendering interpolates between the last two simulated positions. Systems never import each other — everything meets on a typed `EventBus`.
+
+---
+
+## Budgets
+
+| Budget | Target | Measured |
+| --- | --- | --- |
+| Bundle (gzipped) | < 25 MB | **276 KB** |
+| Draw calls | ≤ 150 | **58** |
+| Visible triangles | ≤ 300k | **58,454** |
+| Terrain | ≤ 65k tris | 32,768 |
+| Player | ≤ 15k tris, ≤ 24 bones | ~600 tris, 12 bones |
+| NPC / enemy | ≤ 6k / ≤ 8k tris | ~600 tris each |
+
+Measured with the in-game `F3` overlay on the production build.
+
+---
+
+## Assets
+
+**Zero external files.** Characters are single-draw-call `SkinnedMesh` rigs with 12 bones and eight procedurally-authored animation clips; terrain, props, sky, water and every sound effect are generated at runtime. See **[assets/CREDITS.md](assets/CREDITS.md)** for the full inventory, licences, and how to drop real CC0 GLBs in through `game/public/assets/manifest.json`.
+
+---
+
+## Licence
+
+Code and generated assets: **PolyForm Noncommercial 1.0.0** — see [LICENSE](LICENSE).

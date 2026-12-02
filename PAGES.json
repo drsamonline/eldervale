@@ -1,0 +1,18 @@
+{
+  "_note": "Pages source is the repo root so one branch serves both the landing page and the game. /play/ is build output committed from `npm run build` (vite root = game/, base = /eldervale/play/) — do not hand-edit it.",
+  "manual": true,
+  "source": { "branch": "main", "path": "/" },
+  "landing": "index.html",
+  "app": "play/index.html",
+  "generated": ["play/"],
+  "protected": [
+    "index.html",
+    "play/index.html",
+    "play/assets/",
+    "assets/hero.png",
+    ".nojekyll",
+    "PAGES.json"
+  ],
+  "deleted": [],
+  "updated": "2026-12-02"
+}

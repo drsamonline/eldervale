@@ -1,0 +1,47 @@
+{
+  "items": [
+    {
+      "id": "rusty_sword",
+      "name": "Rusty Sword",
+      "type": "weapon",
+      "damage": 12,
+      "stack": 1,
+      "icon": "SW",
+      "desc": "A chipped village blade. Damage 12."
+    },
+    {
+      "id": "iron_sword",
+      "name": "Iron Sword",
+      "type": "weapon",
+      "damage": 20,
+      "stack": 1,
+      "icon": "IS",
+      "desc": "Well-balanced and freshly oiled. Damage 20."
+    },
+    {
+      "id": "health_potion",
+      "name": "Health Potion",
+      "type": "consumable",
+      "heal": 40,
+      "stack": 10,
+      "icon": "HP",
+      "desc": "Restores 40 health. Use it from the inventory screen."
+    },
+    {
+      "id": "herb",
+      "name": "Moonpetal",
+      "type": "material",
+      "stack": 20,
+      "icon": "MP",
+      "desc": "A pale herb that glows at dusk. Sena pays well for these."
+    },
+    {
+      "id": "goblin_ear",
+      "name": "Goblin Ear",
+      "type": "material",
+      "stack": 20,
+      "icon": "GE",
+      "desc": "Proof of a goblin slain. Grim, but the bounty is real."
+    }
+  ]
+}

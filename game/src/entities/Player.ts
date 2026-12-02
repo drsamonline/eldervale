@@ -1,0 +1,526 @@
+import * as THREE from 'three';
+import { Entity, scratch } from './Entity';
+import type { CharacterAsset } from '../core/AssetManager';
+import type { InputManager } from '../core/InputManager';
+import type { EventBus } from '../core/EventBus';
+import type { Terrain } from '../world/Terrain';
+import type { WorldBuilder } from '../world/WorldBuilder';
+import type { CombatSystem } from '../systems/CombatSystem';
+import type { AudioManager } from '../audio/AudioManager';
+
+export type PlayerState = 'idle' | 'walk' | 'run' | 'jump' | 'attack1' | 'attack2' | 'hit' | 'death';
+
+export interface PlayerDeps {
+  input: InputManager;
+  bus: EventBus;
+  terrain: Terrain;
+  world: WorldBuilder;
+  camera: THREE.PerspectiveCamera;
+  combat: CombatSystem;
+  audio: AudioManager;
+  groundMeshes: THREE.Object3D[];
+  cameraObstacles: THREE.Object3D[];
+}
+
+const GRAVITY = -25;
+const JUMP_VELOCITY = 8;
+const WALK_SPEED = 3.4;
+const RUN_SPEED = 6.6;
+const ACCEL = 16;
+const MAX_SLOPE = THREE.MathUtils.degToRad(45);
+const CAPSULE_RADIUS = 0.35;
+const CAPSULE_HEIGHT = 1.8;
+
+const WEAPON_DAMAGE: Record<string, number> = {
+  fists: 6,
+  rusty_sword: 12,
+  iron_sword: 20,
+};
+
+/** Attack timeline, in seconds from the start of the swing. */
+const ATTACK_WINDUP = 0.12;
+const ATTACK_TOTAL = 0.5;
+const COMBO_WINDOW_START = 0.18;
+const COMBO_WINDOW_END = 0.46;
+
+/**
+ * Third-person player controller.
+ *
+ * Root motion is off: movement is integrated here and the AnimationMixer is
+ * driven purely as a visual state machine (idle/walk/run/jump/attack/hit/death)
+ * with 0.15 s crossfades and 0.08 s for attacks.
+ */
+export class Player extends Entity {
+  readonly maxHp = 100;
+  readonly maxStamina = 100;
+  hp = 100;
+  stamina = 100;
+  level = 1;
+  xp = 0;
+  xpNext = 100;
+  equipped: string | null = 'rusty_sword';
+  invulnerableUntil = 0;
+
+  state: PlayerState = 'idle';
+  grounded = false;
+  camYaw = 0;
+  camPitch = 0.22;
+  camDistance = 6;
+
+  private readonly deps: PlayerDeps;
+  private readonly mixer: THREE.AnimationMixer;
+  private readonly actions = new Map<PlayerState, THREE.AnimationAction>();
+  private currentAction: THREE.AnimationAction | null = null;
+  private currentState: PlayerState | null = null;
+  private attackTime = 0;
+  private attackQueued = false;
+  private attackDidHit = false;
+  private stateTimer = 0;
+  private staminaCooldown = 0;
+  private readonly ray = new THREE.Raycaster();
+  private readonly look = { x: 0, y: 0 };
+  private readonly weaponAnchor = new THREE.Object3D();
+  private weaponMesh: THREE.Mesh | null = null;
+  private readonly groundRayOrigin = new THREE.Vector3();
+  private readonly groundRayDir = new THREE.Vector3(0, -1, 0);
+  private readonly camTarget = new THREE.Vector3();
+  private readonly camDesired = new THREE.Vector3();
+  private readonly camOffset = new THREE.Vector3();
+  private smoothedCamDistance = 6;
+
+  constructor(asset: CharacterAsset, deps: PlayerDeps) {
+    super('player');
+    this.deps = deps;
+    this.radius = CAPSULE_RADIUS;
+    this.height = CAPSULE_HEIGHT;
+
+    this.root.add(asset.root);
+    this.root.name = 'player';
+    this.mixer = new THREE.AnimationMixer(asset.root);
+
+    for (const clip of asset.clips) {
+      const action = this.mixer.clipAction(clip);
+      action.enabled = true;
+      this.actions.set(clip.name as PlayerState, action);
+    }
+    this.mixer.addEventListener('finished', this.onActionFinished);
+
+    const forearm = asset.root.getObjectByName('forearmR');
+    if (forearm) {
+      this.weaponAnchor.position.set(0, -0.24, 0.05);
+      forearm.add(this.weaponAnchor);
+      this.setEquipped('rusty_sword');
+    }
+
+    this.setState('idle');
+  }
+
+  // ------------------------------------------------------------- equipment
+  setEquipped(itemId: string | null): void {
+    this.equipped = itemId;
+    if (this.weaponMesh) {
+      this.weaponAnchor.remove(this.weaponMesh);
+      this.weaponMesh.geometry.dispose();
+      (this.weaponMesh.material as THREE.Material).dispose();
+      this.weaponMesh = null;
+    }
+    if (!itemId) return;
+
+    const length = itemId === 'iron_sword' ? 1.05 : 0.85;
+    const bladeColor = itemId === 'iron_sword' ? 0xcfd8e2 : 0x9a8f80;
+    const blade = new THREE.BoxGeometry(0.07, length, 0.02);
+    blade.translate(0, length / 2, 0);
+    const guard = new THREE.BoxGeometry(0.26, 0.05, 0.05);
+    const grip = new THREE.BoxGeometry(0.05, 0.18, 0.05);
+    grip.translate(0, -0.1, 0);
+
+    // Merge by hand: three small boxes are cheaper than another import.
+    const positions: number[] = [];
+    const normals: number[] = [];
+    for (const geo of [blade, guard, grip]) {
+      const pos = geo.getAttribute('position');
+      const nor = geo.getAttribute('normal');
+      const index = geo.getIndex();
+      const push = (i: number): void => {
+        positions.push(pos.getX(i), pos.getY(i), pos.getZ(i));
+        normals.push(nor.getX(i), nor.getY(i), nor.getZ(i));
+      };
+      if (index) for (let i = 0; i < index.count; i++) push(index.getX(i));
+      else for (let i = 0; i < pos.count; i++) push(i);
+      geo.dispose();
+    }
+    const merged = new THREE.BufferGeometry();
+    merged.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+    merged.setAttribute('normal', new THREE.Float32BufferAttribute(normals, 3));
+
+    const material = new THREE.MeshStandardMaterial({
+      color: bladeColor,
+      metalness: 0.55,
+      roughness: 0.42,
+    });
+    const mesh = new THREE.Mesh(merged, material);
+    mesh.rotation.x = Math.PI * 0.5; // point the blade out of the fist
+    mesh.castShadow = true;
+    this.weaponAnchor.add(mesh);
+    this.weaponMesh = mesh;
+  }
+
+  get attackDamage(): number {
+    return WEAPON_DAMAGE[this.equipped ?? 'fists'] ?? WEAPON_DAMAGE.fists!;
+  }
+
+  // ------------------------------------------------------------- animation
+  private setState(next: PlayerState, fade = 0.15): void {
+    if (this.currentState === next) return;
+    const action = this.actions.get(next);
+    if (!action) return;
+
+    const oneShot =
+      next === 'attack1' || next === 'attack2' || next === 'hit' || next === 'death' || next === 'jump';
+    action.reset();
+    action.enabled = true;
+    action.setEffectiveWeight(1);
+    action.setEffectiveTimeScale(1);
+    if (oneShot) {
+      action.setLoop(THREE.LoopOnce, 1);
+      action.clampWhenFinished = true;
+    } else {
+      action.setLoop(THREE.LoopRepeat, Infinity);
+      action.clampWhenFinished = false;
+    }
+
+    if (this.currentAction && this.currentAction !== action) {
+      action.crossFadeFrom(this.currentAction, fade, true);
+    }
+    action.play();
+    this.currentAction = action;
+    this.currentState = next;
+    this.state = next;
+  }
+
+  private readonly onActionFinished = (event: { action: THREE.AnimationAction }): void => {
+    const name = event.action.getClip().name as PlayerState;
+    if (name === 'death') return;
+    if (name === 'attack1' || name === 'attack2') {
+      if (this.attackQueued) {
+        this.attackQueued = false;
+        this.beginAttack('attack2');
+      } else {
+        this.setState(this.locomotionState());
+      }
+      return;
+    }
+    if (name === 'hit' || name === 'jump') this.setState(this.locomotionState());
+  };
+
+  private locomotionState(): PlayerState {
+    const speed = Math.hypot(this.velocity.x, this.velocity.z);
+    if (!this.grounded) return 'jump';
+    if (speed > RUN_SPEED * 0.72) return 'run';
+    if (speed > 0.35) return 'walk';
+    return 'idle';
+  }
+
+  // ------------------------------------------------------------- combat
+  private beginAttack(which: 'attack1' | 'attack2'): void {
+    this.attackTime = 0;
+    this.attackDidHit = false;
+    this.setState(which, 0.08);
+    this.deps.audio.play('swing');
+    this.spendStamina(which === 'attack1' ? 10 : 16);
+  }
+
+  private spendStamina(amount: number): void {
+    this.stamina = Math.max(0, this.stamina - amount);
+    this.staminaCooldown = 1;
+  }
+
+  takeDamage(amount: number, fromX: number, fromZ: number): boolean {
+    const now = performance.now() / 1000;
+    if (now < this.invulnerableUntil || this.state === 'death') return false;
+    this.invulnerableUntil = now + 0.4;
+
+    this.hp = Math.max(0, this.hp - amount);
+    this.deps.bus.emit('player:damaged', { amount, hp: this.hp, maxHp: this.maxHp });
+    this.deps.audio.play('hurt');
+
+    if (this.hp <= 0) {
+      this.die();
+      return true;
+    }
+
+    this.setState('hit', 0.08);
+    this.stateTimer = 0.36;
+
+    // Knockback away from the attacker.
+    const dx = this.position.x - fromX;
+    const dz = this.position.z - fromZ;
+    const len = Math.hypot(dx, dz) || 1;
+    this.velocity.x += (dx / len) * 4;
+    this.velocity.z += (dz / len) * 4;
+    return true;
+  }
+
+  heal(amount: number): void {
+    this.hp = Math.min(this.maxHp, this.hp + amount);
+    this.deps.bus.emit('player:healed', { amount });
+  }
+
+  addXp(amount: number): void {
+    this.xp += amount;
+    this.deps.bus.emit('xp:gained', { amount, total: this.xp });
+    while (this.xp >= this.xpNext) {
+      this.xp -= this.xpNext;
+      this.level += 1;
+      this.xpNext = Math.round(this.xpNext * 1.35);
+      this.deps.bus.emit('level:up', { level: this.level });
+      this.deps.bus.emit('toast', { text: `Level ${this.level}!`, kind: 'good' });
+    }
+  }
+
+  private die(): void {
+    this.setState('death', 0.1);
+    this.alive = false;
+    this.deps.bus.emit('player:died', { reason: 'slain' });
+    this.deps.audio.play('death');
+  }
+
+  // ------------------------------------------------------------- main loop
+  override update(dt: number): void {
+    this.prevPosition.copy(this.position);
+
+    if (this.state === 'death') {
+      this.velocity.set(0, 0, 0);
+      this.mixer.update(dt);
+      return;
+    }
+
+    this.handleLook();
+    this.handleTimers(dt);
+    this.handleMovement(dt);
+    this.handleActions();
+
+    this.mixer.update(dt);
+    this.syncAnimSpeed();
+    this.updateCamera(dt);
+  }
+
+  private handleLook(): void {
+    this.deps.input.consumeLook(this.look);
+    this.camYaw -= this.look.x;
+    this.camPitch = THREE.MathUtils.clamp(this.camPitch + this.look.y, -0.35, 1.15);
+
+    const zoom = this.deps.input.consumeZoom();
+    if (zoom !== 0) this.camDistance = THREE.MathUtils.clamp(this.camDistance + zoom * 0.6, 2.6, 9.5);
+  }
+
+  private handleTimers(dt: number): void {
+    if (this.stateTimer > 0) {
+      this.stateTimer -= dt;
+      if (this.stateTimer <= 0 && (this.state === 'hit' || this.state === 'attack1' || this.state === 'attack2')) {
+        this.setState(this.locomotionState(), 0.12);
+      }
+    }
+
+    if (this.staminaCooldown > 0) this.staminaCooldown -= dt;
+    else if (this.stamina < this.maxStamina) this.stamina = Math.min(this.maxStamina, this.stamina + 22 * dt);
+
+    if (this.state === 'attack1' || this.state === 'attack2') {
+      this.attackTime += dt;
+      if (!this.attackDidHit && this.attackTime >= ATTACK_WINDUP) {
+        this.attackDidHit = true;
+        this.resolveSwing();
+      }
+      if (this.attackTime > COMBO_WINDOW_START && this.attackTime < COMBO_WINDOW_END) {
+        if (this.deps.input.wasPressed('attack') && this.state === 'attack1') this.attackQueued = true;
+      }
+      if (this.attackTime > ATTACK_TOTAL + 0.12) this.setState(this.locomotionState(), 0.12);
+    }
+  }
+
+  private resolveSwing(): void {
+    const forward = scratch.v1.set(-Math.sin(this.camYaw), 0, -Math.cos(this.camYaw));
+    const heavy = this.state === 'attack2';
+    this.deps.combat.playerSwing({
+      origin: this.position,
+      forward,
+      range: heavy ? 2.6 : 2.3,
+      halfAngle: heavy ? 1.15 : 0.95,
+      damage: Math.round(this.attackDamage * (heavy ? 1.5 : 1)),
+      knockback: heavy ? 6.5 : 3.2,
+    });
+  }
+
+  private handleMovement(dt: number): void {
+    const input = this.deps.input;
+    const attacking = this.state === 'attack1' || this.state === 'attack2';
+    const stunned = this.state === 'hit';
+
+    // Camera-relative basis: forward is where the camera looks (flattened).
+    const fwdX = -Math.sin(this.camYaw);
+    const fwdZ = -Math.cos(this.camYaw);
+    const rightX = Math.cos(this.camYaw);
+    const rightZ = -Math.sin(this.camYaw);
+
+    let wishX = fwdX * input.moveAxis.y + rightX * input.moveAxis.x;
+    let wishZ = fwdZ * input.moveAxis.y + rightZ * input.moveAxis.x;
+    const wishLen = Math.hypot(wishX, wishZ);
+    if (wishLen > 1e-3) {
+      wishX /= wishLen;
+      wishZ /= wishLen;
+    }
+
+    const wantsSprint = input.isDown('sprint') && wishLen > 0.1 && this.stamina > 4;
+    const targetSpeed = stunned ? 0 : wantsSprint ? RUN_SPEED : WALK_SPEED * (attacking ? 0.25 : 1);
+
+    if (wantsSprint) this.spendStamina(13 * dt);
+
+    const accel = this.grounded ? ACCEL : ACCEL * 0.35;
+    const targetVX = wishX * targetSpeed;
+    const targetVZ = wishZ * targetSpeed;
+    this.velocity.x += (targetVX - this.velocity.x) * Math.min(1, accel * dt);
+    this.velocity.z += (targetVZ - this.velocity.z) * Math.min(1, accel * dt);
+
+    // Face the movement direction (or the camera when attacking).
+    if (attacking || stunned) {
+      this.root.rotation.y = this.camYaw + Math.PI;
+    } else if (wishLen > 0.1) {
+      const targetYaw = Math.atan2(wishX, wishZ);
+      this.root.rotation.y = angleLerp(this.root.rotation.y, targetYaw, Math.min(1, 12 * dt));
+    }
+
+    // Jump + gravity.
+    if (this.grounded && input.wasPressed('jump')) {
+      this.velocity.y = JUMP_VELOCITY;
+      this.grounded = false;
+      this.setState('jump', 0.1);
+      this.deps.audio.play('jump');
+    }
+    this.velocity.y += GRAVITY * dt;
+
+    this.position.x += this.velocity.x * dt;
+    this.position.z += this.velocity.z * dt;
+    this.position.y += this.velocity.y * dt;
+
+    this.deps.world.resolveCollision(this.position, this.radius, this.position.y, this.position.y + this.height);
+
+    this.snapToGround();
+    this.applySlopeSlide(dt);
+
+    // Re-clamp after sliding so a slope cannot push us into a wall.
+    this.deps.world.resolveCollision(this.position, this.radius, this.position.y, this.position.y + this.height);
+
+    if (this.state !== 'hit' && this.state !== 'attack1' && this.state !== 'attack2') {
+      const next = this.locomotionState();
+      if (next !== this.state) this.setState(next, 0.15);
+    }
+
+    this.root.position.copy(this.position);
+  }
+
+  /** Raycasts 2 m down against the collision proxies; also handles ledges. */
+  private snapToGround(): void {
+    this.groundRayOrigin.set(this.position.x, this.position.y + 1.0, this.position.z);
+    this.ray.set(this.groundRayOrigin, this.groundRayDir);
+    this.ray.far = 2.2;
+    const hits = this.ray.intersectObjects(this.deps.groundMeshes, false);
+    let groundY = this.deps.terrain.sampleHeight(this.position.x, this.position.z);
+
+    if (hits.length > 0 && hits[0]) groundY = Math.max(groundY, hits[0].point.y);
+
+    if (this.position.y <= groundY + 0.02 && this.velocity.y <= 0.01) {
+      this.position.y = groundY;
+      this.velocity.y = 0;
+      if (!this.grounded && this.state === 'jump') this.setState(this.locomotionState(), 0.1);
+      this.grounded = true;
+    } else {
+      this.grounded = false;
+    }
+  }
+
+  /** Above 45° the ground pushes you downhill instead of holding you up. */
+  private applySlopeSlide(dt: number): void {
+    if (!this.grounded) return;
+    const slope = this.deps.terrain.slopeAt(this.position.x, this.position.z);
+    if (slope <= MAX_SLOPE) return;
+
+    const normal = this.deps.terrain.sampleNormal(this.position.x, this.position.z, scratch.v2);
+    // Horizontal component of the surface normal points uphill; slide downhill.
+    const strength = Math.min(1, (slope - MAX_SLOPE) / MAX_SLOPE) * 14;
+    this.velocity.x += -normal.x * strength * dt;
+    this.velocity.z += -normal.z * strength * dt;
+  }
+
+  private handleActions(): void {
+    const input = this.deps.input;
+    if (this.state === 'hit') return;
+    if (this.state === 'attack1' || this.state === 'attack2') return;
+
+    if (input.wasPressed('attack') && this.stamina >= 8) this.beginAttack('attack1');
+    else if (input.wasPressed('heavy') && this.stamina >= 14) this.beginAttack('attack2');
+  }
+
+  private syncAnimSpeed(): void {
+    const speed = Math.hypot(this.velocity.x, this.velocity.z);
+    const walk = this.actions.get('walk');
+    const run = this.actions.get('run');
+    if (walk) walk.setEffectiveTimeScale(THREE.MathUtils.clamp(speed / WALK_SPEED, 0.65, 1.7));
+    if (run) run.setEffectiveTimeScale(THREE.MathUtils.clamp(speed / RUN_SPEED, 0.7, 1.4));
+  }
+
+  // ------------------------------------------------------------- camera
+  private updateCamera(dt: number): void {
+    const camera = this.deps.camera;
+    this.camTarget.set(this.position.x, this.position.y + 1.5, this.position.z);
+
+    const cosPitch = Math.cos(this.camPitch);
+    this.camOffset.set(
+      Math.sin(this.camYaw) * cosPitch,
+      Math.sin(this.camPitch),
+      Math.cos(this.camYaw) * cosPitch,
+    );
+
+    // Pull the camera in when geometry sits between it and the player.
+    let allowed = this.camDistance;
+    this.ray.set(this.camTarget, this.camOffset);
+    this.ray.far = this.camDistance + 0.4;
+    const hits = this.ray.intersectObjects(this.deps.cameraObstacles, false);
+    if (hits.length > 0 && hits[0]) allowed = Math.max(1.1, hits[0].distance - 0.35);
+
+    // Snap in immediately, ease back out — avoids the camera lagging through walls.
+    this.smoothedCamDistance =
+      allowed < this.smoothedCamDistance
+        ? allowed
+        : THREE.MathUtils.lerp(this.smoothedCamDistance, allowed, Math.min(1, 6 * dt));
+
+    this.camDesired.copy(this.camTarget).addScaledVector(this.camOffset, this.smoothedCamDistance);
+    const minY = this.deps.terrain.sampleHeight(this.camDesired.x, this.camDesired.z) + 0.6;
+    if (this.camDesired.y < minY) this.camDesired.y = minY;
+
+    camera.position.lerp(this.camDesired, Math.min(1, 14 * dt));
+    camera.lookAt(this.camTarget);
+  }
+
+  /** Teleports without the camera interpolation fighting it (used on load). */
+  snapTo(x: number, y: number, z: number, yaw: number): void {
+    this.setPosition(x, y, z);
+    this.velocity.set(0, 0, 0);
+    this.camYaw = yaw;
+    this.smoothedCamDistance = this.camDistance;
+    this.root.rotation.y = yaw + Math.PI;
+    this.updateCamera(1);
+  }
+
+  override dispose(): void {
+    this.mixer.stopAllAction();
+    this.mixer.uncacheRoot(this.root);
+    super.dispose();
+  }
+}
+
+/** Shortest-path angle interpolation in radians. */
+function angleLerp(from: number, to: number, t: number): number {
+  let delta = ((to - from + Math.PI) % (Math.PI * 2)) - Math.PI;
+  if (delta < -Math.PI) delta += Math.PI * 2;
+  return from + delta * t;
+}

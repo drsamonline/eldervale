@@ -1,0 +1,74 @@
+{
+  "quests": [
+    {
+      "id": "q_goblins",
+      "title": "Goblin Trouble",
+      "description": "Goblins have crept down from the northern hills. Thin their numbers so the village can breathe again.",
+      "giver": "elder",
+      "objectives": [
+        {
+          "type": "kill",
+          "targetId": "goblin",
+          "count": 3
+        }
+      ],
+      "rewards": {
+        "xp": 120,
+        "items": [
+          {
+            "id": "iron_sword",
+            "count": 1
+          },
+          {
+            "id": "health_potion",
+            "count": 2
+          }
+        ]
+      }
+    },
+    {
+      "id": "q_herbs",
+      "title": "Sena's Remedy",
+      "description": "Sena needs five moonpetal herbs picked before nightfall. They grow in the forest ring around the village.",
+      "giver": "villager_b",
+      "objectives": [
+        {
+          "type": "collect",
+          "targetId": "herb",
+          "count": 5
+        }
+      ],
+      "rewards": {
+        "xp": 80,
+        "items": [
+          {
+            "id": "health_potion",
+            "count": 3
+          }
+        ]
+      }
+    },
+    {
+      "id": "q_word",
+      "title": "Word from the Vale",
+      "description": "Bram wants you to carry word to Elder Maro about the road north.",
+      "giver": "villager_a",
+      "objectives": [
+        {
+          "type": "talk",
+          "targetId": "elder",
+          "count": 1
+        }
+      ],
+      "rewards": {
+        "xp": 40,
+        "items": [
+          {
+            "id": "health_potion",
+            "count": 1
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,262 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Ashes of Eldervale — a low-poly action RPG in your browser</title>
+    <meta name="description" content="A third-person low-poly action RPG that runs in a browser tab. Three.js, TypeScript, zero external assets — about 270 KB gzipped." />
+    <meta name="theme-color" content="#0a1014" />
+    <meta property="og:title" content="Ashes of Eldervale" />
+    <meta property="og:description" content="Third-person low-poly action RPG in the browser. Zero external assets, ~270 KB gzipped." />
+    <meta property="og:image" content="assets/hero.png" />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230a1014'/%3E%3Cpath d='M9 23 16 8l7 15z' fill='%23e8c479'/%3E%3C/svg%3E" />
+    <style>
+      :root {
+        --bg: #0a1014;
+        --bg2: #0d161c;
+        --ink: #e8f0f2;
+        --dim: #93a7b0;
+        --gold: #e8c479;
+        --teal: #4fd1c5;
+        --blood: #d9534f;
+        --line: rgba(232, 196, 121, 0.18);
+        --font: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+        --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+      }
+      * { box-sizing: border-box; }
+      html { scroll-behavior: smooth; }
+      body {
+        margin: 0; background: var(--bg); color: var(--ink); font-family: var(--font);
+        line-height: 1.65; -webkit-font-smoothing: antialiased;
+        background-image: radial-gradient(80% 50% at 50% 0%, rgba(79, 209, 197, 0.10), transparent 70%),
+                          radial-gradient(60% 40% at 80% 10%, rgba(232, 196, 121, 0.08), transparent 70%);
+      }
+      a { color: var(--teal); text-decoration: none; }
+      a:hover { text-decoration: underline; }
+      .wrap { max-width: 1060px; margin: 0 auto; padding: 0 22px; }
+
+      nav {
+        position: sticky; top: 0; z-index: 20;
+        backdrop-filter: blur(10px);
+        background: rgba(10, 16, 20, 0.82);
+        border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+      }
+      nav .wrap { display: flex; align-items: center; gap: 18px; height: 58px; }
+      .mark { display: flex; align-items: center; gap: 10px; font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase; font-size: 13px; color: var(--ink); }
+      .mark svg { width: 20px; height: 20px; }
+      nav .spacer { flex: 1; }
+      nav a.link { font-size: 12px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--dim); }
+      nav a.link:hover { color: var(--gold); text-decoration: none; }
+      .btn {
+        display: inline-flex; align-items: center; gap: 8px;
+        padding: 10px 18px; border-radius: 6px; font-size: 12px; font-weight: 600;
+        letter-spacing: 0.14em; text-transform: uppercase; border: 1px solid var(--line);
+        background: rgba(232, 196, 121, 0.08); color: #ffeccb; transition: transform 0.14s, background 0.14s;
+      }
+      .btn:hover { text-decoration: none; transform: translateY(-1px); background: rgba(232, 196, 121, 0.16); }
+      .btn.primary { background: linear-gradient(180deg, rgba(232, 196, 121, 0.3), rgba(232, 196, 121, 0.1)); border-color: rgba(232, 196, 121, 0.6); }
+      .btn.ghost { background: transparent; color: var(--dim); }
+
+      header.hero { padding: 64px 0 28px; text-align: center; }
+      h1 {
+        margin: 0 0 12px; font-size: clamp(38px, 7vw, 74px); line-height: 1.02;
+        letter-spacing: 0.02em; font-weight: 800;
+        background: linear-gradient(180deg, #fff6e2 20%, var(--gold) 65%, #b98b3c 100%);
+        -webkit-background-clip: text; background-clip: text; color: transparent;
+      }
+      .tagline { font-size: clamp(15px, 2.2vw, 19px); color: var(--dim); max-width: 660px; margin: 0 auto 26px; }
+      .cta { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; margin-bottom: 34px; }
+
+      .shot {
+        position: relative; border-radius: 12px; overflow: hidden;
+        border: 1px solid rgba(255, 255, 255, 0.09);
+        box-shadow: 0 40px 90px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(232, 196, 121, 0.08) inset;
+      }
+      .shot img { display: block; width: 100%; height: auto; }
+      .shot .caption {
+        position: absolute; left: 0; right: 0; bottom: 0; padding: 26px 18px 12px;
+        font-size: 11px; letter-spacing: 0.16em; text-transform: uppercase; color: #cfe0e4;
+        background: linear-gradient(180deg, transparent, rgba(4, 8, 10, 0.85));
+      }
+
+      .strip { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin: 34px 0 0; }
+      .pill {
+        font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase;
+        border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 99px; padding: 6px 12px; color: var(--dim);
+      }
+      .pill b { color: var(--ink); font-weight: 600; }
+
+      section { padding: 62px 0 10px; }
+      h2 { font-size: 13px; letter-spacing: 0.26em; text-transform: uppercase; color: var(--gold); margin: 0 0 6px; font-weight: 700; }
+      .lede { color: var(--dim); margin: 0 0 26px; max-width: 700px; font-size: 15px; }
+
+      .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(248px, 1fr)); gap: 14px; }
+      .card {
+        background: linear-gradient(180deg, rgba(255, 255, 255, 0.035), rgba(255, 255, 255, 0.012));
+        border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 10px; padding: 18px;
+      }
+      .card h3 { margin: 0 0 6px; font-size: 14px; letter-spacing: 0.04em; }
+      .card p { margin: 0; font-size: 13px; color: var(--dim); line-height: 1.6; }
+      .card .ico { font-family: var(--mono); color: var(--teal); font-size: 11px; letter-spacing: 0.2em; text-transform: uppercase; display: block; margin-bottom: 8px; }
+
+      table { width: 100%; border-collapse: collapse; font-size: 13px; }
+      th, td { text-align: left; padding: 9px 10px; border-bottom: 1px solid rgba(255, 255, 255, 0.07); }
+      th { font-size: 10px; letter-spacing: 0.18em; text-transform: uppercase; color: var(--dim); font-weight: 600; }
+      td.num { font-family: var(--mono); color: var(--teal); }
+      tr:last-child td { border-bottom: 0; }
+
+      .road { display: grid; gap: 8px; }
+      .phase {
+        display: grid; grid-template-columns: 66px 1fr auto; gap: 14px; align-items: center;
+        border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 8px; padding: 12px 14px;
+        background: rgba(255, 255, 255, 0.02);
+      }
+      .phase .n { font-family: var(--mono); font-size: 12px; color: var(--gold); letter-spacing: 0.1em; }
+      .phase .t { font-size: 13px; }
+      .phase .t small { display: block; color: var(--dim); font-size: 12px; }
+      .tag { font-size: 10px; letter-spacing: 0.14em; text-transform: uppercase; padding: 4px 9px; border-radius: 99px; border: 1px solid; white-space: nowrap; }
+      .tag.done { color: #7ee0a4; border-color: rgba(126, 224, 164, 0.4); background: rgba(126, 224, 164, 0.08); }
+      .tag.part { color: var(--gold); border-color: rgba(232, 196, 121, 0.4); background: rgba(232, 196, 121, 0.08); }
+      .tag.next { color: var(--dim); border-color: rgba(255, 255, 255, 0.16); }
+
+      footer { margin-top: 70px; border-top: 1px solid rgba(255, 255, 255, 0.07); padding: 26px 0 40px; font-size: 12px; color: #5d7078; }
+      footer .wrap { display: flex; flex-wrap: wrap; gap: 14px; justify-content: space-between; }
+      code { font-family: var(--mono); font-size: 12px; background: rgba(255, 255, 255, 0.06); padding: 1px 5px; border-radius: 4px; }
+      @media (max-width: 640px) {
+        .phase { grid-template-columns: 52px 1fr; }
+        .phase .tag { grid-column: 2; justify-self: start; }
+      }
+    </style>
+  </head>
+  <body>
+    <nav>
+      <div class="wrap">
+        <span class="mark">
+          <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M9 24 16 7l7 17z" fill="#e8c479" /></svg>
+          Eldervale
+        </span>
+        <span class="spacer"></span>
+        <a class="link" href="#features">Features</a>
+        <a class="link" href="#budget">Budget</a>
+        <a class="link" href="#roadmap">Roadmap</a>
+        <a class="btn primary" href="play/">▶ Play</a>
+      </div>
+    </nav>
+
+    <header class="hero wrap">
+      <h1>Ashes of Eldervale</h1>
+      <p class="tagline">
+        A third-person low-poly action RPG that runs in a browser tab. Sword, sprint, quest, save —
+        and every tree, bone and sound effect is generated in code.
+      </p>
+      <div class="cta">
+        <a class="btn primary" href="play/">▶ Play in browser</a>
+        <a class="btn" href="https://github.com/drsamonline/eldervale">Source on GitHub</a>
+      </div>
+
+      <div class="shot">
+        <img src="assets/hero.png" alt="The player character standing in the village of Eldervale, sword drawn, forest and river beyond" width="960" height="540" />
+        <div class="caption">Village of Eldervale · software-rendered capture, no post-processing</div>
+      </div>
+
+      <div class="strip">
+        <span class="pill"><b>~270 KB</b> gzipped</span>
+        <span class="pill"><b>0</b> external assets</span>
+        <span class="pill"><b>58</b> draw calls</span>
+        <span class="pill"><b>3</b> quests</span>
+        <span class="pill"><b>60 Hz</b> fixed step</span>
+        <span class="pill"><b>three.js</b> r160</span>
+      </div>
+    </header>
+
+    <section id="features" class="wrap">
+      <h2>What's in the vale</h2>
+      <p class="lede">A vertical slice of an action RPG: one village, one dungeon, a forest, and the systems that make them worth walking through.</p>
+      <div class="grid">
+        <div class="card">
+          <span class="ico">world</span>
+          <h3>Village, dungeon, forest</h3>
+          <p>Eight cottages around a well, a walled dungeon with a lever door and torchlight, and ~460 instanced trees in three LOD tiers. A river cuts the northern meadow.</p>
+        </div>
+        <div class="card">
+          <span class="ico">combat</span>
+          <h3>Two-hit combo + heavy</h3>
+          <p>120 ms wind-up, cone hit query, 60 ms hit-stop, 0.4 s i-frames, knockback and pooled floating damage numbers.</p>
+        </div>
+        <div class="card">
+          <span class="ico">enemies</span>
+          <h3>Goblin state machine</h3>
+          <p>Patrol → alert → chase → attack → stagger → dead, with a telegraphed wind-up you can step out of.</p>
+        </div>
+        <div class="card">
+          <span class="ico">quests</span>
+          <h3>Data-driven objectives</h3>
+          <p>Kill, collect and talk objectives read from JSON. The quest system never imports an enemy — it listens on the event bus.</p>
+        </div>
+        <div class="card">
+          <span class="ico">dialogue</span>
+          <h3>Typewriter + branches</h3>
+          <p>Four villagers, branching choices, floating quest markers and rewards granted the moment an objective lands.</p>
+        </div>
+        <div class="card">
+          <span class="ico">persistence</span>
+          <h3>Versioned saves</h3>
+          <p>v2 schema in localStorage, autosave every 60 s and on quest completion. v1 saves migrate; corrupt ones fall back to a fresh game instead of throwing.</p>
+        </div>
+        <div class="card">
+          <span class="ico">light</span>
+          <h3>Six-minute day cycle</h3>
+          <p>Sun orbit, shader sky, fog and light colours lerped by elevation, lanterns waking at dusk.</p>
+        </div>
+        <div class="card">
+          <span class="ico">input</span>
+          <h3>Keyboard, pad, touch</h3>
+          <p>Rebindable action map, pointer-lock mouse look, gamepad polling and a virtual stick with attack/jump buttons on touch devices.</p>
+        </div>
+        <div class="card">
+          <span class="ico">assets</span>
+          <h3>Nothing to download</h3>
+          <p>Twelve-bone skinned rigs, eight animation clips and every sound are generated at runtime. Drop real CC0 GLBs in through the manifest when you have them.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="budget" class="wrap">
+      <h2>Budget, and where it landed</h2>
+      <p class="lede">Measured with the in-game F3 overlay on the production build.</p>
+      <table>
+        <thead>
+          <tr><th>Budget</th><th>Target</th><th>Measured</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Bundle (gzipped)</td><td class="num">&lt; 25 MB</td><td class="num">276 KB</td></tr>
+          <tr><td>Draw calls</td><td class="num">≤ 150</td><td class="num">58</td></tr>
+          <tr><td>Visible triangles</td><td class="num">≤ 300k</td><td class="num">58,454</td></tr>
+          <tr><td>Terrain</td><td class="num">≤ 65k tris</td><td class="num">32,768 tris</td></tr>
+          <tr><td>Player character</td><td class="num">≤ 15k tris / ≤ 24 bones</td><td class="num">~600 tris / 12 bones</td></tr>
+          <tr><td>NPCs &amp; enemies</td><td class="num">≤ 6k / ≤ 8k tris</td><td class="num">~600 tris each</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section id="roadmap" class="wrap">
+      <h2>Roadmap</h2>
+      <p class="lede">Six phases, built in order. The full list of what is done and what is left lives in <a href="https://github.com/drsamonline/eldervale/blob/main/ROADMAP.md">ROADMAP.md</a>.</p>
+      <div class="road">
+        <div class="phase"><span class="n">01</span><span class="t">Engine, input, terrain, player controller<small>Fixed step, orbit camera, capsule + ground snap</small></span><span class="tag done">Done</span></div>
+        <div class="phase"><span class="n">02</span><span class="t">Asset pipeline, day/night, village<small>Manifest loader + procedural fallback, sky, props</small></span><span class="tag done">Done</span></div>
+        <div class="phase"><span class="n">03</span><span class="t">Combat, enemies, damage, death<small>Combo, hit-stop, goblin FSM</small></span><span class="tag done">Done</span></div>
+        <div class="phase"><span class="n">04</span><span class="t">NPCs, dialogue, quests, inventory<small>Three quests, four villagers, 20 slots</small></span><span class="tag done">Done</span></div>
+        <div class="phase"><span class="n">05</span><span class="t">UI polish, save/load, audio, touch<small>Menus, settings, rebinding, virtual stick</small></span><span class="tag done">Done</span></div>
+        <div class="phase"><span class="n">06</span><span class="t">Performance pass &amp; dispose audit<small>Budgets verified; real-GPU frame time pending</small></span><span class="tag part">In progress</span></div>
+      </div>
+    </section>
+
+    <footer>
+      <div class="wrap">
+        <span>Ashes of Eldervale · v0.9.0 · PolyForm Noncommercial 1.0.0</span>
+        <span><a href="https://github.com/drsamonline/eldervale">GitHub</a> · <a href="https://drsamonline.github.io/">All projects</a></span>
+      </div>
+    </footer>
+  </body>
+</html>

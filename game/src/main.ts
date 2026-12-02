@@ -1,0 +1,857 @@
+import * as THREE from 'three';
+import { Engine, type Quality } from './core/Engine';
+import { EventBus } from './core/EventBus';
+import { InputManager } from './core/InputManager';
+import { AssetManager, type CharacterId } from './core/AssetManager';
+import { SaveSystem, DEFAULT_SETTINGS, type SaveDataV2 } from './core/SaveSystem';
+import { Terrain } from './world/Terrain';
+import { WorldBuilder, type HerbSpawn } from './world/WorldBuilder';
+import { DayNight } from './world/DayNight';
+import { Player } from './entities/Player';
+import { NPC } from './entities/NPC';
+import { Enemy, type EnemyStats } from './entities/Enemy';
+import { CombatSystem } from './systems/CombatSystem';
+import { QuestSystem, type QuestsFile } from './systems/QuestSystem';
+import { InventorySystem } from './systems/InventorySystem';
+import { AudioManager } from './audio/AudioManager';
+import { HUD, type TrackerEntry } from './ui/HUD';
+import { Dialogue, type DialogueChoice, type DialogueData } from './ui/Dialogue';
+import { InventoryUI } from './ui/Inventory';
+import { QuestLogUI } from './ui/QuestLog';
+import { MainMenu, type GameSettings } from './ui/MainMenu';
+import { LoadingScreen } from './ui/LoadingScreen';
+
+import itemsJson from './data/items.json';
+import questsJson from './data/quests.json';
+import dialogueJson from './data/dialogue.json';
+import enemiesJson from './data/enemies.json';
+
+const STEP = 1 / 60;
+const AUTOSAVE_INTERVAL = 60;
+const INTERACT_RANGE = 3.2;
+
+interface ItemsFile {
+  items: Array<{
+    id: string;
+    name: string;
+    type: 'weapon' | 'consumable' | 'material';
+    damage?: number;
+    heal?: number;
+    stack?: number;
+    icon: string;
+    desc: string;
+  }>;
+}
+
+type EnemyFile = Record<string, EnemyStats & { name: string }>;
+
+type InteractTarget = { kind: 'npc'; npc: NPC } | { kind: 'herb'; herb: HerbSpawn } | { kind: 'lever' } | null;
+
+type GameState = 'boot' | 'menu' | 'playing' | 'paused';
+
+/** `?quality=low|medium|high` pins a preset (low-end devices, automated tests). */
+function readQualityOverride(): Quality | null {
+  try {
+    const value = new URLSearchParams(window.location.search).get('quality');
+    if (value === 'low' || value === 'medium' || value === 'high') return value;
+  } catch {
+    /* no location available */
+  }
+  return null;
+}
+
+function nextFrame(): Promise<void> {
+  return new Promise((resolve) => requestAnimationFrame(() => resolve()));
+}
+
+/**
+ * Game orchestration: boot sequence, the fixed-timestep loop, interaction
+ * dispatch and save/load wiring. Systems stay unaware of each other; everything
+ * meets here or on the event bus.
+ */
+class Game {
+  private readonly bus = new EventBus();
+  private readonly canvas: HTMLCanvasElement;
+  private engine!: Engine;
+  private input!: InputManager;
+  private assets!: AssetManager;
+  private audio!: AudioManager;
+  private terrain!: Terrain;
+  private world!: WorldBuilder;
+  private dayNight!: DayNight;
+  private combat!: CombatSystem;
+  private quests!: QuestSystem;
+  private inventory!: InventorySystem;
+
+  private hud!: HUD;
+  private dialogueUI!: Dialogue;
+  private inventoryUI!: InventoryUI;
+  private questLogUI!: QuestLogUI;
+  private menu!: MainMenu;
+  private loading!: LoadingScreen;
+
+  private player: Player | null = null;
+  private enemies: Enemy[] = [];
+  private npcs: NPC[] = [];
+
+  private state: GameState = 'boot';
+  private accumulator = 0;
+  private lastTime = 0;
+  private autosaveTimer = 0;
+  private menuOrbit = 0;
+  private frameCount = 0;
+  private fpsAccum = 0;
+  private fps = 0;
+  private statsVisible = false;
+  private currentTarget: InteractTarget = null;
+  private killedEnemyIds = new Set<string>();
+  private collectedHerbIds = new Set<string>();
+  private hadPointerLock = false;
+
+  private readonly menuFocus = new THREE.Vector3(0, 0, 0);
+  private readonly perfEnabled = new URLSearchParams(window.location.search).has('perf');
+  private perfUpdate = 0;
+  private perfRender = 0;
+  private perfFrames = 0;
+
+  private readonly settings: GameSettings = {
+    volume: DEFAULT_SETTINGS.volume,
+    sensitivity: DEFAULT_SETTINGS.sensitivity,
+    invertY: DEFAULT_SETTINGS.invertY,
+    quality: readQualityOverride() ?? DEFAULT_SETTINGS.quality,
+  };
+
+  private readonly questDefs: QuestsFile['quests'];
+  private readonly enemyDefs: EnemyFile;
+
+  constructor() {
+    const canvas = document.getElementById('canvas');
+    if (!(canvas instanceof HTMLCanvasElement)) throw new Error('missing #canvas');
+    this.canvas = canvas;
+    this.questDefs = (questsJson as unknown as QuestsFile).quests;
+    this.enemyDefs = enemiesJson as unknown as EnemyFile;
+  }
+
+  // ------------------------------------------------------------- bootstrap
+  async boot(): Promise<void> {
+    this.loading = new LoadingScreen();
+    this.loading.show();
+    this.loading.setProgress(0.05, 'renderer');
+    await nextFrame();
+
+    this.engine = new Engine(this.canvas);
+    this.input = new InputManager(this.canvas);
+    this.audio = new AudioManager();
+    this.assets = new AssetManager();
+    this.assets.attachRenderer(this.engine.renderer);
+
+    this.loading.setProgress(0.15, 'terrain');
+    await nextFrame();
+
+    this.terrain = new Terrain(320, 128);
+    this.engine.scene.add(this.terrain.mesh);
+    this.engine.scene.add(this.terrain.water);
+
+    this.loading.setProgress(0.3, 'sky');
+    await nextFrame();
+
+    this.dayNight = new DayNight(this.engine.scene, 2048);
+
+    this.loading.setProgress(0.38, 'assets');
+    await this.assets.loadAll((fraction, label) => {
+      this.loading.setProgress(0.38 + fraction * 0.32, label);
+    });
+
+    this.loading.setProgress(0.72, 'world');
+    await nextFrame();
+
+    this.world = new WorldBuilder();
+    this.world.build(this.terrain, this.dayNight);
+    this.engine.scene.add(this.world.group);
+
+    this.loading.setProgress(0.86, 'systems');
+    await nextFrame();
+
+    this.buildSystemsAndUI();
+
+    this.loading.setProgress(1, 'ready');
+    await nextFrame();
+    this.loading.hide();
+
+    this.state = 'menu';
+    this.menu.showMenu(SaveSystem.hasSave());
+    this.setupMenuCamera();
+
+    this.lastTime = performance.now();
+    requestAnimationFrame(this.frame);
+  }
+
+  private buildSystemsAndUI(): void {
+    this.combat = new CombatSystem(this.engine.scene, this.bus, this.audio);
+
+    this.inventory = new InventorySystem(this.bus, itemsJson as unknown as ItemsFile, (heal) => {
+      this.player?.heal(heal);
+    });
+
+    this.quests = new QuestSystem(
+      this.bus,
+      { quests: this.questDefs },
+      {
+        giveXp: (amount) => this.player?.addXp(amount),
+        giveItem: (id, count) => {
+          const added = this.inventory.add(id, count);
+          if (added > 0) this.bus.emit('item:collected', { id, count: added });
+        },
+      },
+    );
+
+    this.hud = new HUD(this.bus);
+    this.dialogueUI = new Dialogue(dialogueJson as unknown as DialogueData, this.bus, this.audio);
+    this.inventoryUI = new InventoryUI(this.inventory, this.bus, this.audio, (itemId) => {
+      this.player?.setEquipped(itemId);
+    });
+    this.questLogUI = new QuestLogUI(this.quests);
+
+    this.menu = new MainMenu({
+      settings: this.settings,
+      input: this.input,
+      audio: this.audio,
+      onNewGame: () => void this.startGame(null),
+      onContinue: () => void this.continueGame(),
+      onSettingsChanged: (settings) => this.applySettings(settings),
+      onBindingsChanged: () => this.save(),
+    });
+    this.menu.setPauseHandlers({
+      onResume: () => this.setPaused(false),
+      onSave: () => {
+        this.save();
+        this.hud.toast('Game saved', 'good');
+      },
+      onQuit: () => this.quitToMenu(),
+    });
+
+    this.applySettings(this.settings);
+
+    this.bus.on('enemy:killed', (p) => {
+      this.killedEnemyIds.add(p.id);
+      this.player?.addXp(p.xp);
+    });
+    this.bus.on('level:up', () => this.audio.play('levelup'));
+    this.bus.on('quest:completed', () => {
+      this.audio.play('quest');
+      this.save();
+    });
+    this.bus.on('player:died', () => {
+      this.audio.play('death');
+      this.hud.toast('You have fallen. Loading your last save…', 'bad');
+      window.setTimeout(() => void this.continueGame(), 2600);
+    });
+    this.bus.on('quest:updated', () => this.refreshQuestTracker());
+    this.bus.on('quest:accepted', () => this.refreshQuestTracker());
+
+    this.canvas.addEventListener('click', () => {
+      if (this.state === 'playing' && !this.dialogueUI.isOpen) this.input.requestPointerLock();
+    });
+    document.addEventListener('pointerlockchange', () => {
+      if (this.input.pointerLocked) {
+        this.hadPointerLock = true;
+      } else if (this.state === 'playing' && this.hadPointerLock && !this.inventoryUI.isOpen) {
+        this.hadPointerLock = false;
+        this.setPaused(true);
+      }
+    });
+  }
+
+  private applySettings(settings: GameSettings): void {
+    this.settings.volume = settings.volume;
+    this.settings.sensitivity = settings.sensitivity;
+    this.settings.invertY = settings.invertY;
+    this.settings.quality = settings.quality;
+    this.audio.setVolume(settings.volume);
+    this.input.setSensitivity(settings.sensitivity);
+    this.input.setInvertY(settings.invertY);
+    this.engine.setQuality(settings.quality);
+  }
+
+  // ------------------------------------------------------------- game start
+  private async startGame(save: SaveDataV2 | null): Promise<void> {
+    this.menu.hideMenu();
+    this.menu.hidePause();
+    this.clearEntities();
+    this.state = 'playing';
+
+    const asset = this.assets.createCharacter('player' as CharacterId);
+
+    this.player = new Player(asset, {
+      input: this.input,
+      bus: this.bus,
+      terrain: this.terrain,
+      world: this.world,
+      camera: this.engine.camera,
+      combat: this.combat,
+      audio: this.audio,
+      groundMeshes: [this.terrain.collisionProxy],
+      cameraObstacles: [this.terrain.collisionProxy, ...this.world.cameraObstacles],
+    });
+    this.engine.scene.add(this.player.root);
+
+    if (!save) {
+      // Fresh run: forget previous progress in this session.
+      this.killedEnemyIds = new Set();
+      this.collectedHerbIds = new Set();
+      for (const herb of this.world.herbs) this.world.restoreHerb(herb.id);
+      this.quests.reset();
+      this.inventory.reset();
+      this.inventory.add('rusty_sword', 1);
+      this.inventory.add('health_potion', 2);
+      this.player.setEquipped('rusty_sword');
+      this.dayNight.setTime(0.32);
+    }
+
+    this.spawnNpcs();
+    this.spawnEnemies();
+
+    if (save) {
+      this.applySave(save);
+    } else {
+      const startX = 0;
+      const startZ = 12;
+      this.player.snapTo(startX, this.terrain.sampleHeight(startX, startZ) + 0.1, startZ, Math.PI);
+    }
+
+    this.combat.setEnemies(this.enemies);
+    this.hud.show();
+    this.refreshQuestTracker();
+    this.refreshMarkers();
+    this.hud.setHotbar(this.inventory.toSave(), this.inventory.equipped);
+    this.hud.setVitals(
+      this.player.hp,
+      this.player.maxHp,
+      this.player.stamina,
+      this.player.maxStamina,
+      this.player.xp,
+      this.player.xpNext,
+      this.player.level,
+    );
+
+    this.autosaveTimer = 0;
+    this.accumulator = 0;
+    this.input.requestPointerLock();
+  }
+
+  private async continueGame(): Promise<void> {
+    const save = SaveSystem.read();
+    if (SaveSystem.lastLoadFailed) {
+      this.hud.toast('Save unreadable — starting a fresh game', 'bad');
+      SaveSystem.clear();
+      await this.startGame(null);
+      return;
+    }
+    await this.startGame(save);
+    if (save) this.hud.toast('Welcome back', 'good');
+  }
+
+  private clearEntities(): void {
+    if (this.player) {
+      this.player.dispose();
+      this.player = null;
+    }
+    for (const enemy of this.enemies) enemy.dispose();
+    this.enemies = [];
+    for (const npc of this.npcs) npc.dispose();
+    this.npcs = [];
+    this.combat.setEnemies(this.enemies);
+  }
+
+  private spawnNpcs(): void {
+    for (const spawn of this.world.npcSpawns) {
+      const asset = this.assets.createCharacter(spawn.id as CharacterId);
+      const npc = new NPC(
+        asset,
+        { id: spawn.id, name: spawn.name, questGiver: spawn.questGiver, yaw: spawn.yaw },
+        this.terrain,
+      );
+      npc.setPosition(spawn.position.x, spawn.position.y, spawn.position.z);
+      npc.root.rotation.y = spawn.yaw;
+      this.engine.scene.add(npc.root);
+      this.npcs.push(npc);
+    }
+  }
+
+  private spawnEnemies(): void {
+    for (const spawn of this.world.enemySpawns) {
+      if (this.killedEnemyIds.has(spawn.id)) continue;
+      const def = this.enemyDefs[spawn.type];
+      if (!def) continue;
+      const asset = this.assets.createCharacter('goblin');
+      const enemy = new Enemy(
+        asset,
+        {
+          id: spawn.id,
+          type: spawn.type,
+          stats: {
+            hp: def.hp,
+            damage: def.damage,
+            speed: def.speed,
+            xp: def.xp,
+            attackRange: def.attackRange,
+            attackCooldown: def.attackCooldown,
+            windup: def.windup,
+          },
+          patrolRadius: spawn.patrolRadius,
+        },
+        {
+          terrain: this.terrain,
+          world: this.world,
+          bus: this.bus,
+          onHitPlayer: (damage, fromX, fromZ) => {
+            if (!this.player) return;
+            if (this.player.takeDamage(damage, fromX, fromZ)) {
+              this.combat.damagePlayer();
+              this.hud.flashDamage();
+            }
+          },
+        },
+      );
+      enemy.setPosition(spawn.position.x, spawn.position.y, spawn.position.z);
+      enemy.setPatrolCenter(spawn.position.x, spawn.position.z);
+      this.engine.scene.add(enemy.root);
+      this.enemies.push(enemy);
+    }
+  }
+
+  // ------------------------------------------------------------- save/load
+  private save(): void {
+    if (!this.player) return;
+    const data: SaveDataV2 = {
+      version: 2,
+      timestamp: Date.now(),
+      player: {
+        pos: [this.player.position.x, this.player.position.y, this.player.position.z],
+        hp: this.player.hp,
+        stamina: this.player.stamina,
+        level: this.player.level,
+        xp: this.player.xp,
+        inventory: this.inventory.toSave(),
+        equipped: this.inventory.equipped,
+      },
+      quests: this.quests.toSave(),
+      world: {
+        timeOfDay: this.dayNight.timeOfDay,
+        enemiesKilled: [...this.killedEnemyIds],
+        herbsCollected: [...this.collectedHerbIds],
+      },
+      settings: {
+        volume: this.settings.volume,
+        sensitivity: this.settings.sensitivity,
+        invertY: this.settings.invertY,
+        quality: this.settings.quality,
+        bindings: this.input.getBindings() as unknown as Record<string, string[]>,
+      },
+    };
+    if (SaveSystem.write(data)) this.bus.emit('game:saved', { at: data.timestamp });
+  }
+
+  private applySave(save: SaveDataV2): void {
+    if (!this.player) return;
+
+    this.applySettings({
+      volume: save.settings.volume,
+      sensitivity: save.settings.sensitivity,
+      invertY: save.settings.invertY,
+      quality: save.settings.quality,
+    });
+    if (save.settings.bindings) this.input.applyBindings(save.settings.bindings as never);
+
+    this.inventory.fromSave(save.player.inventory, save.player.equipped);
+    this.quests.fromSave(save.quests);
+
+    this.player.hp = Math.max(1, Math.min(this.player.maxHp, save.player.hp));
+    this.player.stamina = Math.max(0, Math.min(this.player.maxStamina, save.player.stamina));
+    this.player.level = Math.max(1, save.player.level);
+    this.player.xp = save.player.xp;
+    this.player.xpNext = Math.round(100 * Math.pow(1.35, this.player.level - 1));
+    this.player.setEquipped(this.inventory.equipped);
+
+    const [x, y, z] = save.player.pos;
+    const groundY = this.terrain.sampleHeight(x, z);
+    this.player.snapTo(x, Math.max(groundY + 0.1, y), z, Math.PI);
+
+    this.dayNight.setTime(save.world.timeOfDay);
+
+    for (const id of save.world.enemiesKilled) this.killedEnemyIds.add(id);
+    for (const id of save.world.herbsCollected) {
+      this.collectedHerbIds.add(id);
+      this.world.removeHerb(id);
+    }
+
+    // Despawn enemies that were killed before the save was written.
+    for (const enemy of this.enemies) {
+      if (this.killedEnemyIds.has(enemy.id)) {
+        enemy.alive = false;
+        enemy.root.visible = false;
+      }
+    }
+  }
+
+  // ------------------------------------------------------------- loop
+  private readonly frame = (now: number): void => {
+    requestAnimationFrame(this.frame);
+
+    const perfStart = this.perfEnabled ? performance.now() : 0;
+    const rawDt = Math.min(0.1, Math.max(0, (now - this.lastTime) / 1000));
+    this.lastTime = now;
+    this.fpsAccum += rawDt;
+    this.frameCount++;
+    if (this.fpsAccum >= 0.5) {
+      this.fps = this.frameCount / this.fpsAccum;
+      this.fpsAccum = 0;
+      this.frameCount = 0;
+    }
+
+    this.input.update();
+    this.engine.resetInfo();
+
+    if (this.state === 'playing' && this.player) {
+      this.handleGlobalKeys();
+
+      if (this.state === 'playing') {
+        const scaled = rawDt * this.combat.getTimeScale();
+        this.accumulator = Math.min(this.accumulator + scaled, 0.25);
+        let steps = 0;
+        while (this.accumulator >= STEP && steps < 5) {
+          this.fixedUpdate(STEP);
+          this.accumulator -= STEP;
+          steps++;
+        }
+        this.renderScene(this.accumulator / STEP, rawDt);
+      }
+    } else if (this.state === 'menu') {
+      this.updateMenuCamera(rawDt);
+    } else if (this.state === 'paused' && this.player) {
+      // Keep the world visible but frozen while paused.
+      this.renderScene(1, 0);
+    }
+
+    const updateMs = this.perfEnabled ? performance.now() - perfStart : 0;
+    this.engine.render();
+
+    // Read the render stats after the composer has run, so the overlay shows this
+    // frame's totals rather than the zeros left by resetInfo().
+    if (this.statsVisible) {
+      const info = this.engine.renderer.info;
+      this.hud.setStatsText(
+        `fps ${this.fps.toFixed(0)}\ndraw calls ${info.render.calls}\ntriangles ${info.render.triangles}\n` +
+          `geometries ${info.memory.geometries}\ntextures ${info.memory.textures}\n` +
+          `enemies ${this.enemies.length}`,
+      );
+    }
+
+    if (this.perfEnabled) {
+      this.perfUpdate += updateMs;
+      this.perfRender += performance.now() - perfStart - updateMs;
+      this.perfFrames++;
+      if (this.perfFrames >= 8) {
+        const info = this.engine.renderer.info;
+        const upd = (this.perfUpdate / this.perfFrames).toFixed(1);
+        const ren = (this.perfRender / this.perfFrames).toFixed(1);
+        console.info(
+          `[perf] update ${upd}ms · render ${ren}ms · calls ${info.render.calls} · tris ${info.render.triangles}`,
+        );
+        this.perfUpdate = 0;
+        this.perfRender = 0;
+        this.perfFrames = 0;
+      }
+    }
+  };
+
+  private handleGlobalKeys(): void {
+    const input = this.input;
+
+    if (input.wasPressed('pause')) {
+      if (this.dialogueUI.isOpen) {
+        this.dialogueUI.close();
+      } else if (this.inventoryUI.isOpen) {
+        this.inventoryUI.close();
+      } else if (this.questLogUI.isOpen) {
+        this.questLogUI.close();
+      } else if (this.menu.isSettingsOpen) {
+        this.menu.closeSettings();
+      } else {
+        this.setPaused(!this.menu.isPauseOpen);
+      }
+      return;
+    }
+
+    if (input.wasPressed('inventory')) {
+      if (this.dialogueUI.isOpen) return;
+      this.inventoryUI.toggle();
+      if (this.inventoryUI.isOpen) this.input.exitPointerLock();
+      this.audio.play('ui');
+    }
+    if (input.wasPressed('questlog')) {
+      if (this.dialogueUI.isOpen) return;
+      this.questLogUI.toggle();
+      this.audio.play('ui');
+    }
+    if (input.wasPressed('save')) {
+      this.save();
+      this.hud.toast('Game saved', 'good');
+    }
+    if (input.wasPressed('stats')) {
+      this.statsVisible = this.hud.toggleStats();
+    }
+  }
+
+  private fixedUpdate(dt: number): void {
+    const player = this.player;
+    if (!player) return;
+
+    player.update(dt);
+
+    for (let i = this.enemies.length - 1; i >= 0; i--) {
+      const enemy = this.enemies[i];
+      if (!enemy) continue;
+      enemy.playerTarget.copy(player.position);
+      enemy.playerAlive = player.alive;
+      enemy.update(dt);
+      if (enemy.canDespawn) {
+        enemy.dispose();
+        this.enemies.splice(i, 1);
+        this.combat.setEnemies(this.enemies);
+      }
+    }
+
+    for (const npc of this.npcs) npc.update(dt);
+
+    this.combat.update(dt);
+    this.world.update(dt, player.position);
+    this.dayNight.update(dt, player.position);
+    this.terrain.update(dt, this.dayNight.sunDir, this.dayNight.sunColor);
+
+    this.updateInteraction();
+    this.updateHud(dt);
+
+    this.autosaveTimer += dt;
+    if (this.autosaveTimer >= AUTOSAVE_INTERVAL) {
+      this.autosaveTimer = 0;
+      this.save();
+    }
+
+    this.input.endStep();
+  }
+
+  private updateInteraction(): void {
+    const player = this.player;
+    if (!player) return;
+
+    if (this.dialogueUI.isOpen) {
+      this.hud.setPrompt(null);
+      if (this.input.wasPressed('interact')) this.dialogueUI.advance();
+      return;
+    }
+
+    let best: InteractTarget = null;
+    let bestDist = INTERACT_RANGE;
+
+    for (const npc of this.npcs) {
+      const d = npc.position.distanceTo(player.position);
+      if (d < npc.talkRadius + 1 && d < bestDist) {
+        bestDist = d;
+        best = { kind: 'npc', npc };
+      }
+    }
+
+    for (const herb of this.world.herbs) {
+      if (!herb.object.visible) continue;
+      const d = herb.position.distanceTo(player.position);
+      if (d < 2.2 && d < bestDist) {
+        bestDist = d;
+        best = { kind: 'herb', herb };
+      }
+    }
+
+    if (!this.world.lever.opened) {
+      const d = this.world.lever.position.distanceTo(player.position);
+      if (d < 2.6 && d < bestDist) {
+        bestDist = d;
+        best = { kind: 'lever' };
+      }
+    }
+
+    this.currentTarget = best;
+
+    if (!best) {
+      this.hud.setPrompt(null);
+      return;
+    }
+
+    if (best.kind === 'npc') this.hud.setPrompt(`<kbd>E</kbd> Talk to ${best.npc.displayName}`);
+    else if (best.kind === 'herb') this.hud.setPrompt('<kbd>E</kbd> Gather Moonpetal');
+    else this.hud.setPrompt('<kbd>E</kbd> Pull the lever');
+
+    if (this.input.wasPressed('interact')) this.interact(best);
+  }
+
+  private interact(target: InteractTarget): void {
+    if (!target) return;
+
+    if (target.kind === 'npc') {
+      this.startDialogue(target.npc);
+      return;
+    }
+
+    if (target.kind === 'herb') {
+      const added = this.inventory.add('herb', 1);
+      if (added > 0) {
+        this.world.removeHerb(target.herb.id);
+        this.collectedHerbIds.add(target.herb.id);
+        this.bus.emit('item:collected', { id: 'herb', count: added });
+        this.audio.play('pickup');
+        this.hud.toast('Moonpetal gathered', 'good');
+      } else {
+        this.hud.toast('Inventory full', 'bad');
+      }
+      return;
+    }
+
+    if (target.kind === 'lever') {
+      this.world.openDoor();
+      this.audio.play('door');
+      this.hud.toast('The sealed door grinds open', 'info');
+    }
+  }
+
+  private startDialogue(npc: NPC): void {
+    const giverQuests = this.questDefs.filter((q) => q.giver === npc.dialogueId);
+    const turnIn = this.quests.turnInForGiver(npc.dialogueId);
+    const available = this.quests.questForGiver(npc.dialogueId);
+
+    let startNode = 'root';
+    if (turnIn) startNode = 'turnin';
+    else if (!available && giverQuests.length > 0 && giverQuests.every((q) => this.quests.isCompleted(q.id))) {
+      startNode = 'done';
+    }
+
+    this.input.exitPointerLock();
+    const opened = this.dialogueUI.open(npc.dialogueId, startNode, (_index, choice: DialogueChoice) => {
+      if (choice.action === 'accept' && choice.quest) {
+        this.quests.accept(choice.quest);
+        this.audio.play('quest');
+      } else if (choice.action === 'turnin' && choice.quest) {
+        this.quests.acknowledge(choice.quest);
+        this.audio.play('quest');
+      }
+      this.refreshMarkers();
+      this.refreshQuestTracker();
+    });
+    if (!opened) this.input.requestPointerLock();
+  }
+
+  private updateHud(dt: number): void {
+    const player = this.player;
+    if (!player) return;
+    this.hud.setVitals(
+      player.hp,
+      player.maxHp,
+      player.stamina,
+      player.maxStamina,
+      player.xp,
+      player.xpNext,
+      player.level,
+    );
+    this.hud.update(dt);
+    this.dialogueUI.update(dt);
+  }
+
+  private renderScene(alpha: number, dt: number): void {
+    const player = this.player;
+    if (!player) return;
+    player.syncVisual(alpha);
+    for (const enemy of this.enemies) enemy.syncVisual(alpha);
+    for (const npc of this.npcs) npc.syncVisual(alpha);
+    if (dt > 0) this.hud.update(dt);
+  }
+
+  private refreshQuestTracker(): void {
+    const entries: TrackerEntry[] = this.quests.active.map((quest) => ({
+      title: quest.def.title,
+      detail: this.quests.progressText(quest),
+      done: false,
+    }));
+    this.hud.setQuestTracker(entries);
+    if (this.questLogUI.isOpen) this.questLogUI.render();
+  }
+
+  private refreshMarkers(): void {
+    for (const npc of this.npcs) {
+      if (this.quests.turnInForGiver(npc.dialogueId)) npc.setMarker('turnin');
+      else if (this.quests.questForGiver(npc.dialogueId)) npc.setMarker('available');
+      else npc.setMarker('none');
+    }
+  }
+
+  // ------------------------------------------------------------- menu state
+  private setPaused(paused: boolean): void {
+    if (paused) {
+      if (this.state !== 'playing') return;
+      this.state = 'paused';
+      this.menu.showPause();
+      this.input.exitPointerLock();
+      this.bus.emit('game:paused', { paused: true });
+    } else {
+      if (this.state !== 'paused') return;
+      this.state = 'playing';
+      this.menu.hidePause();
+      this.menu.closeSettings();
+      this.lastTime = performance.now();
+      this.accumulator = 0;
+      this.input.requestPointerLock();
+      this.bus.emit('game:paused', { paused: false });
+    }
+  }
+
+  private quitToMenu(): void {
+    this.save();
+    this.state = 'menu';
+    this.menu.hidePause();
+    this.menu.closeSettings();
+    this.hud.hide();
+    this.dialogueUI.close();
+    this.inventoryUI.close();
+    this.questLogUI.close();
+    this.input.exitPointerLock();
+    this.clearEntities();
+    this.menu.showMenu(SaveSystem.hasSave());
+    this.setupMenuCamera();
+  }
+
+  private setupMenuCamera(): void {
+    this.menuOrbit = 0;
+    const camera = this.engine.camera;
+    camera.position.set(26, 16, 34);
+    camera.lookAt(0, 2, 0);
+  }
+
+  private updateMenuCamera(dt: number): void {
+    this.menuOrbit += dt * 0.08;
+    const radius = 40;
+    const camera = this.engine.camera;
+    camera.position.set(Math.sin(this.menuOrbit) * radius, 18, Math.cos(this.menuOrbit) * radius);
+    camera.lookAt(0, 2, 0);
+    this.dayNight.update(dt, this.menuFocus);
+    this.terrain.update(dt, this.dayNight.sunDir, this.dayNight.sunColor);
+    this.loading.update(dt);
+  }
+}
+
+const game = new Game();
+// `?debug=1` exposes the game object for automated tests and console poking.
+if (new URLSearchParams(window.location.search).has('debug')) {
+  (window as unknown as Record<string, unknown>).__eldervale = { game };
+}
+void game.boot().catch((err) => {
+  console.error('[boot] failed', err);
+  const pct = document.getElementById('loading-pct');
+  if (pct) pct.textContent = 'Failed to start — see console';
+});

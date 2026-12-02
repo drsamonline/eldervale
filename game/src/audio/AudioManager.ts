@@ -1,0 +1,176 @@
+import { Howl, Howler } from 'howler';
+
+export type SfxName =
+  | 'swing'
+  | 'hit'
+  | 'miss'
+  | 'hurt'
+  | 'jump'
+  | 'pickup'
+  | 'ui'
+  | 'quest'
+  | 'levelup'
+  | 'death'
+  | 'door'
+  | 'talk';
+
+/**
+ * Howler-driven audio.
+ *
+ * The sound set is synthesised into 22 kHz 16-bit WAV data URIs at boot instead
+ * of shipping OGG files (no binary assets in this build), which keeps the
+ * download tiny and the API identical to file-backed Howls: swap `src` for a URL
+ * and nothing else changes.
+ */
+
+const SAMPLE_RATE = 22050;
+
+function encodeWav(samples: Float32Array): string {
+  const buffer = new ArrayBuffer(44 + samples.length * 2);
+  const view = new DataView(buffer);
+  const writeString = (offset: number, text: string): void => {
+    for (let i = 0; i < text.length; i++) view.setUint8(offset + i, text.charCodeAt(i));
+  };
+
+  writeString(0, 'RIFF');
+  view.setUint32(4, 36 + samples.length * 2, true);
+  writeString(8, 'WAVE');
+  writeString(12, 'fmt ');
+  view.setUint32(16, 16, true);
+  view.setUint16(20, 1, true); // PCM
+  view.setUint16(22, 1, true); // mono
+  view.setUint32(24, SAMPLE_RATE, true);
+  view.setUint32(28, SAMPLE_RATE * 2, true);
+  view.setUint16(32, 2, true);
+  view.setUint16(34, 16, true);
+  writeString(36, 'data');
+  view.setUint32(40, samples.length * 2, true);
+
+  let offset = 44;
+  for (let i = 0; i < samples.length; i++) {
+    const clamped = Math.max(-1, Math.min(1, samples[i] ?? 0));
+    view.setInt16(offset, clamped < 0 ? clamped * 0x8000 : clamped * 0x7fff, true);
+    offset += 2;
+  }
+
+  const bytes = new Uint8Array(buffer);
+  let binary = '';
+  const chunk = 0x8000;
+  for (let i = 0; i < bytes.length; i += chunk) {
+    binary += String.fromCharCode(...bytes.subarray(i, i + chunk));
+  }
+  return `data:audio/wav;base64,${btoa(binary)}`;
+}
+
+interface ToneOptions {
+  duration: number;
+  from: number;
+  to: number;
+  wave: 'sine' | 'square' | 'saw' | 'noise';
+  decay?: number;
+  gain?: number;
+  /** Adds a short noise burst at the start — reads as a transient. */
+  transient?: number;
+}
+
+function renderTone(options: ToneOptions): Float32Array {
+  const length = Math.floor(options.duration * SAMPLE_RATE);
+  const out = new Float32Array(length);
+  let phase = 0;
+  let noiseState = 0;
+
+  for (let i = 0; i < length; i++) {
+    const t = i / length;
+    const freq = options.from + (options.to - options.from) * t;
+    phase += (freq / SAMPLE_RATE) * Math.PI * 2;
+
+    let sample = 0;
+    switch (options.wave) {
+      case 'sine':
+        sample = Math.sin(phase);
+        break;
+      case 'square':
+        sample = Math.sin(phase) > 0 ? 0.7 : -0.7;
+        break;
+      case 'saw':
+        sample = ((phase / (Math.PI * 2)) % 1) * 2 - 1;
+        break;
+      case 'noise': {
+        const white = Math.random() * 2 - 1;
+        noiseState = noiseState * 0.72 + white * 0.28;
+        sample = noiseState;
+        break;
+      }
+    }
+
+    out[i] = sample * Math.exp(-(options.decay ?? 6) * t) * (options.gain ?? 0.55);
+  }
+
+  if (options.transient) {
+    const transientLength = Math.min(length, Math.floor(SAMPLE_RATE * 0.02));
+    for (let i = 0; i < transientLength; i++) {
+      const k = 1 - i / transientLength;
+      out[i] = (out[i] ?? 0) + (Math.random() * 2 - 1) * k * options.transient;
+    }
+  }
+
+  return out;
+}
+
+export class AudioManager {
+  private readonly sounds = new Map<SfxName, Howl>();
+  private volume = 0.7;
+  private muted = false;
+
+  constructor() {
+    const recipes: Record<SfxName, ToneOptions> = {
+      swing: { duration: 0.22, from: 900, to: 240, wave: 'noise', decay: 7, gain: 0.35, transient: 0.2 },
+      hit: { duration: 0.26, from: 320, to: 90, wave: 'square', decay: 9, gain: 0.5, transient: 0.5 },
+      miss: { duration: 0.16, from: 500, to: 300, wave: 'noise', decay: 12, gain: 0.18 },
+      hurt: { duration: 0.34, from: 260, to: 110, wave: 'saw', decay: 6, gain: 0.42 },
+      jump: { duration: 0.2, from: 420, to: 720, wave: 'sine', decay: 6, gain: 0.3 },
+      pickup: { duration: 0.3, from: 660, to: 1180, wave: 'sine', decay: 5, gain: 0.34 },
+      ui: { duration: 0.09, from: 780, to: 780, wave: 'sine', decay: 12, gain: 0.24 },
+      quest: { duration: 0.55, from: 520, to: 1040, wave: 'sine', decay: 3.2, gain: 0.34 },
+      levelup: { duration: 0.7, from: 380, to: 1280, wave: 'sine', decay: 2.6, gain: 0.36 },
+      death: { duration: 0.9, from: 300, to: 60, wave: 'saw', decay: 3, gain: 0.4 },
+      door: { duration: 0.7, from: 120, to: 70, wave: 'noise', decay: 2.4, gain: 0.35, transient: 0.4 },
+      talk: { duration: 0.07, from: 620, to: 640, wave: 'sine', decay: 16, gain: 0.12 },
+    };
+
+    for (const [name, recipe] of Object.entries(recipes) as Array<[SfxName, ToneOptions]>) {
+      try {
+        this.sounds.set(name, new Howl({ src: [encodeWav(renderTone(recipe))], format: ['wav'], volume: 1 }));
+      } catch (err) {
+        console.warn(`[Audio] could not build "${name}"`, err);
+      }
+    }
+    Howler.volume(this.volume);
+  }
+
+  play(name: SfxName): void {
+    if (this.muted) return;
+    const sound = this.sounds.get(name);
+    if (!sound) return;
+    try {
+      sound.play();
+    } catch {
+      // Autoplay policy before the first user gesture — harmless.
+    }
+  }
+
+  setVolume(v: number): void {
+    this.volume = Math.max(0, Math.min(1, v));
+    this.muted = this.volume <= 0.001;
+    Howler.volume(this.volume);
+  }
+
+  getVolume(): number {
+    return this.volume;
+  }
+
+  dispose(): void {
+    for (const sound of this.sounds.values()) sound.unload();
+    this.sounds.clear();
+  }
+}

@@ -1,0 +1,747 @@
+import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import type { Terrain } from './Terrain';
+import type { DayNight, Lantern } from './DayNight';
+
+/**
+ * Builds the whole static world: village, dungeon, forest.
+ *
+ * Everything static is merged into a handful of meshes (one material each) so
+ * the frame stays inside the 150 draw-call budget, and foliage is instanced with
+ * three LOD tiers re-bucketed only when the player has moved far enough.
+ */
+
+export interface ColliderBox {
+  minX: number;
+  maxX: number;
+  minZ: number;
+  maxZ: number;
+  minY: number;
+  maxY: number;
+}
+
+export interface ColliderCyl {
+  x: number;
+  z: number;
+  r: number;
+  minY: number;
+  maxY: number;
+}
+
+export type Collider = ColliderBox | ColliderCyl;
+
+export interface HerbSpawn {
+  id: string;
+  position: THREE.Vector3;
+  object: THREE.Object3D;
+}
+
+export interface EnemySpawn {
+  id: string;
+  type: 'goblin';
+  position: THREE.Vector3;
+  patrolRadius: number;
+}
+
+export interface NpcSpawn {
+  id: string;
+  name: string;
+  position: THREE.Vector3;
+  yaw: number;
+  questGiver: boolean;
+}
+
+export interface Lever {
+  position: THREE.Vector3;
+  handle: THREE.Object3D;
+  opened: boolean;
+}
+
+const PROP_MATERIAL = new THREE.MeshStandardMaterial({
+  vertexColors: true,
+  roughness: 0.92,
+  metalness: 0.02,
+  flatShading: true,
+});
+
+const FOLIAGE_MATERIAL = new THREE.MeshStandardMaterial({
+  vertexColors: true,
+  roughness: 0.95,
+  metalness: 0,
+  flatShading: true,
+});
+
+PROP_MATERIAL.userData.shared = true;
+FOLIAGE_MATERIAL.userData.shared = true;
+
+/** Deterministic PRNG so the forest is identical across reloads. */
+function mulberry32(seed: number): () => number {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+function paint(geo: THREE.BufferGeometry, hex: number, shadeTop = true): THREE.BufferGeometry {
+  const color = new THREE.Color(hex);
+  const count = geo.getAttribute('position').count;
+  const arr = new Float32Array(count * 3);
+  const pos = geo.getAttribute('position') as THREE.BufferAttribute;
+  for (let i = 0; i < count; i++) {
+    const y = pos.getY(i);
+    const k = shadeTop ? 0.84 + 0.16 * Math.min(1, Math.max(0, y / 4)) : 1;
+    arr[i * 3] = color.r * k;
+    arr[i * 3 + 1] = color.g * k;
+    arr[i * 3 + 2] = color.b * k;
+  }
+  geo.setAttribute('color', new THREE.BufferAttribute(arr, 3));
+  return geo;
+}
+
+function box(w: number, h: number, d: number, x: number, y: number, z: number, hex: number): THREE.BufferGeometry {
+  const g = new THREE.BoxGeometry(w, h, d);
+  g.translate(x, y, z);
+  return paint(g, hex);
+}
+
+function cone(r: number, h: number, seg: number, x: number, y: number, z: number, hex: number): THREE.BufferGeometry {
+  const g = new THREE.ConeGeometry(r, h, seg);
+  g.translate(x, y, z);
+  return paint(g, hex);
+}
+
+function cyl(
+  rt: number,
+  rb: number,
+  h: number,
+  seg: number,
+  x: number,
+  y: number,
+  z: number,
+  hex: number,
+): THREE.BufferGeometry {
+  const g = new THREE.CylinderGeometry(rt, rb, h, seg);
+  g.translate(x, y, z);
+  return paint(g, hex);
+}
+
+export class WorldBuilder {
+  readonly group = new THREE.Group();
+  readonly colliders: Collider[] = [];
+  readonly cameraObstacles: THREE.Object3D[] = [];
+  readonly groundMeshes: THREE.Object3D[] = [];
+  readonly herbs: HerbSpawn[] = [];
+  readonly enemySpawns: EnemySpawn[] = [];
+  readonly npcSpawns: NpcSpawn[] = [];
+  readonly worldRadius = 148;
+  lever: Lever = { position: new THREE.Vector3(), handle: new THREE.Object3D(), opened: false };
+
+  private readonly lanterns: Lantern[] = [];
+  private readonly trees: Array<{ x: number; y: number; z: number; scale: number; rot: number }> = [];
+  private readonly treeTiers: THREE.InstancedMesh[] = [];
+  private readonly bucketOrigin = new THREE.Vector3(9999, 0, 9999);
+  private doorMesh: THREE.Object3D | null = null;
+  private doorCollider: ColliderBox | null = null;
+  private readonly tempMatrix = new THREE.Matrix4();
+  private readonly tempQuat = new THREE.Quaternion();
+  private readonly tempVec = new THREE.Vector3();
+  private readonly tempScale = new THREE.Vector3();
+  private readonly upAxis = new THREE.Vector3(0, 1, 0);
+  private readonly rng = mulberry32(0x5eed1234);
+
+  build(terrain: Terrain, dayNight: DayNight): void {
+    this.buildVillage(terrain, dayNight);
+    this.buildDungeon();
+    this.buildForest(terrain);
+    this.buildHerbs(terrain);
+    this.buildSpawns(terrain);
+    this.groundMeshes.push(terrain.mesh);
+  }
+
+  // ---------------------------------------------------------------- village
+  private buildVillage(terrain: Terrain, dayNight: DayNight): void {
+    const parts: THREE.BufferGeometry[] = [];
+    const wallColours = [0xcfc0a4, 0xbfae90, 0xd6cbb2, 0xc4b299];
+    const roofColours = [0x8a4a3c, 0x6a4a34, 0x7a5540, 0x5f4436];
+
+    // Eight cottages on a ring, each turned to face the village well.
+    const count = 8;
+    for (let i = 0; i < count; i++) {
+      const angle = (i / count) * Math.PI * 2 + 0.22;
+      const radius = 21 + this.rng() * 5;
+      const cx = Math.cos(angle) * radius;
+      const cz = Math.sin(angle) * radius;
+      const w = 5 + this.rng() * 2.5;
+      const d = 4.4 + this.rng() * 2;
+      const h = 3 + this.rng() * 1.2;
+      const groundY = terrain.sampleHeight(cx, cz);
+      const yaw = -angle + Math.PI / 2;
+
+      const local: THREE.BufferGeometry[] = [];
+      local.push(box(w, h, d, 0, h / 2, 0, wallColours[i % wallColours.length]!));
+      // Roof: four-sided pyramid rotated 45° to sit on the box.
+      const roof = new THREE.ConeGeometry(Math.hypot(w, d) * 0.56, 1.9, 4);
+      roof.rotateY(Math.PI / 4);
+      roof.translate(0, h + 0.95, 0);
+      local.push(paint(roof, roofColours[i % roofColours.length]!));
+      // Door + windows so the facade reads from a distance.
+      local.push(box(1.1, 2, 0.16, 0, 1, d / 2 + 0.02, 0x4a3524));
+      local.push(box(0.9, 0.9, 0.12, w * 0.28, h * 0.62, d / 2 + 0.02, 0xf0d68a));
+      local.push(box(0.9, 0.9, 0.12, -w * 0.28, h * 0.62, d / 2 + 0.02, 0xf0d68a));
+
+      const merged = mergeGeometries(local, false);
+      local.forEach((g) => g.dispose());
+      if (!merged) continue;
+      const m = new THREE.Matrix4().makeRotationY(yaw);
+      m.setPosition(cx, groundY, cz);
+      merged.applyMatrix4(m);
+      parts.push(merged);
+
+      // AABB of the rotated footprint — slightly generous, never lets you through.
+      const c = Math.abs(Math.cos(yaw));
+      const s = Math.abs(Math.sin(yaw));
+      const halfX = (w / 2) * c + (d / 2) * s;
+      const halfZ = (w / 2) * s + (d / 2) * c;
+      this.colliders.push({
+        minX: cx - halfX,
+        maxX: cx + halfX,
+        minZ: cz - halfZ,
+        maxZ: cz + halfZ,
+        minY: groundY - 1,
+        maxY: groundY + h + 2,
+      });
+    }
+
+    // Well at the centre of the village.
+    const wellY = terrain.sampleHeight(0, 0);
+    parts.push(cyl(1.5, 1.7, 1.1, 10, 0, wellY + 0.55, 0, 0x8b8377));
+    parts.push(cyl(1.25, 1.25, 0.12, 10, 0, wellY + 1.12, 0, 0x1c2a33));
+    parts.push(cyl(0.12, 0.12, 2.6, 5, 1.5, wellY + 1.3, 0, 0x5a4632));
+    parts.push(cyl(0.12, 0.12, 2.6, 5, -1.5, wellY + 1.3, 0, 0x5a4632));
+    parts.push(cone(2.1, 1.1, 4, 0, wellY + 2.9, 0, 0x6a4a34));
+    this.colliders.push({ x: 0, z: 0, r: 1.8, minY: wellY - 1, maxY: wellY + 3 });
+
+    // Fence ring with two gaps, so the village reads as enclosed but walkable.
+    const fenceRadius = 31;
+    for (let i = 0; i < 74; i++) {
+      const a = (i / 74) * Math.PI * 2;
+      if (a > 0.55 && a < 0.95) continue; // gap
+      if (a > 3.5 && a < 3.9) continue; // gap
+      const fx = Math.cos(a) * fenceRadius;
+      const fz = Math.sin(a) * fenceRadius;
+      const fy = terrain.sampleHeight(fx, fz);
+      parts.push(box(0.16, 1.15, 0.16, fx, fy + 0.58, fz, 0x6b5638));
+      if (i % 2 === 0) {
+        const nx = Math.cos(a + 0.042) * fenceRadius;
+        const nz = Math.sin(a + 0.042) * fenceRadius;
+        const ny = terrain.sampleHeight(nx, nz);
+        const rail = box(0.1, 0.1, 1.9, 0, 0, 0, 0x7a6440);
+        rail.rotateY(-a);
+        rail.translate((fx + nx) / 2, (fy + ny) / 2 + 0.72, (fz + nz) / 2);
+        parts.push(rail);
+      }
+    }
+
+    // Lantern posts around the well.
+    const lanternGlobes: THREE.BufferGeometry[] = [];
+    for (let i = 0; i < 6; i++) {
+      const a = (i / 6) * Math.PI * 2 + 0.4;
+      const lx = Math.cos(a) * 9;
+      const lz = Math.sin(a) * 9;
+      const ly = terrain.sampleHeight(lx, lz);
+      parts.push(box(0.16, 2.6, 0.16, lx, ly + 1.3, lz, 0x3d3428));
+      parts.push(box(0.44, 0.44, 0.44, lx, ly + 2.72, lz, 0x2c2620));
+      lanternGlobes.push(new THREE.SphereGeometry(0.19, 8, 6).translate(lx, ly + 2.72, lz));
+
+      // Only three of the six cast real light — point lights are expensive.
+      if (i % 2 === 0) {
+        const light = new THREE.PointLight(0xffb066, 0, 17, 2);
+        light.position.set(lx, ly + 2.7, lz);
+        this.group.add(light);
+        const mat = new THREE.MeshStandardMaterial({
+          color: 0xffd9a0,
+          emissive: new THREE.Color(0xffb066),
+          emissiveIntensity: 0.3,
+          roughness: 0.6,
+        });
+        const lantern: Lantern = { light, emissive: [mat], intensity: 16 };
+        this.lanterns.push(lantern);
+        dayNight.registerLantern(lantern);
+      }
+    }
+
+    const villageGeo = mergeGeometries(parts, false);
+    parts.forEach((g) => g.dispose());
+    if (villageGeo) {
+      const mesh = new THREE.Mesh(villageGeo, PROP_MATERIAL);
+      mesh.name = 'village';
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+      this.group.add(mesh);
+      this.cameraObstacles.push(mesh);
+    }
+
+    const globeMat = new THREE.MeshStandardMaterial({
+      color: 0xffd9a0,
+      emissive: new THREE.Color(0xffb066),
+      emissiveIntensity: 0.4,
+      roughness: 0.5,
+    });
+    globeMat.userData.shared = true;
+    const globeGeo = mergeGeometries(lanternGlobes, false);
+    lanternGlobes.forEach((g) => g.dispose());
+    if (globeGeo) {
+      const mesh = new THREE.Mesh(globeGeo, globeMat);
+      mesh.name = 'lanternGlobes';
+      this.group.add(mesh);
+      // Registered so the day/night cycle can drive the emissive at dusk.
+      const lantern = this.lanterns[0];
+      if (lantern) lantern.emissive.push(globeMat);
+      else {
+        dayNight.registerLantern({
+          light: new THREE.PointLight(0xffb066, 0, 1, 2),
+          emissive: [globeMat],
+          intensity: 0,
+        });
+      }
+    }
+  }
+
+  // ---------------------------------------------------------------- dungeon
+  private buildDungeon(): void {
+    const originX = 62;
+    const originZ = -56;
+    const baseY = 2.4;
+    const wallH = 3.6;
+    const parts: THREE.BufferGeometry[] = [];
+    const stone = 0x6d6a63;
+    const stoneDark = 0x55524c;
+
+    const addWall = (w: number, d: number, x: number, z: number, hex = stone): void => {
+      parts.push(box(w, wallH, d, x, baseY + wallH / 2, z, hex));
+      this.colliders.push({
+        minX: originX + x - w / 2,
+        maxX: originX + x + w / 2,
+        minZ: originZ + z - d / 2,
+        maxZ: originZ + z + d / 2,
+        minY: baseY - 1,
+        maxY: baseY + wallH,
+      });
+    };
+
+    // Floor slab (corridor + both rooms).
+    parts.push(box(20, 0.6, 42, 0, baseY - 0.3, -5, stoneDark));
+
+    // Corridor from the entrance (south) up to room A.
+    addWall(0.6, 15, -2.8, 7.5);
+    addWall(0.6, 15, 2.8, 7.5);
+    // Room A side walls.
+    addWall(0.6, 12, -9, -6);
+    addWall(0.6, 12, 9, -6);
+    // Room A north wall, split around the corridor mouth.
+    addWall(6.2, 0.6, -5.9, 0);
+    addWall(6.2, 0.6, 5.9, 0);
+    // Room A south wall with a doorway to room B.
+    addWall(7.5, 0.6, -5.25, -12);
+    addWall(7.5, 0.6, 5.25, -12);
+    // Room B.
+    addWall(0.6, 12, -7, -18);
+    addWall(0.6, 12, 7, -18);
+    addWall(14.6, 0.6, 0, -24);
+    // Partial ceiling over room B only — keeps the camera usable elsewhere.
+    parts.push(box(15, 0.4, 12.6, 0, baseY + wallH + 0.2, -18, 0x403e3a));
+
+    // Torch brackets (emissive) inside.
+    const torches: Array<[number, number, number]> = [
+      [0, 2.5, 8],
+      [-8.4, 2.5, -6],
+      [8.4, 2.5, -18],
+    ];
+    const torchGeo: THREE.BufferGeometry[] = [];
+    for (const [tx, ty, tz] of torches) {
+      parts.push(box(0.22, 0.7, 0.22, tx, baseY + ty, tz, 0x3a2a1c));
+      torchGeo.push(new THREE.SphereGeometry(0.2, 7, 5).translate(tx, baseY + ty + 0.42, tz));
+      const light = new THREE.PointLight(0xff9a4a, 22, 15, 2);
+      light.position.set(originX + tx, baseY + ty + 0.5, originZ + tz);
+      this.group.add(light);
+      // Torches burn around the clock, so they are deliberately not registered
+      // with the day/night cycle (which would switch them off at dawn).
+    }
+
+    const merged = mergeGeometries(parts, false);
+    parts.forEach((g) => g.dispose());
+    if (merged) {
+      const mesh = new THREE.Mesh(merged, PROP_MATERIAL);
+      mesh.name = 'dungeon';
+      mesh.position.set(originX, 0, originZ);
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+      this.group.add(mesh);
+      this.cameraObstacles.push(mesh);
+    }
+
+    // Emissive torch heads.
+    const torchMerged = mergeGeometries(torchGeo, false);
+    torchGeo.forEach((g) => g.dispose());
+    if (torchMerged) {
+      const mat = new THREE.MeshStandardMaterial({
+        color: 0xffc27a,
+        emissive: new THREE.Color(0xff8a3a),
+        emissiveIntensity: 1.6,
+        roughness: 0.7,
+      });
+      mat.userData.shared = true;
+      const mesh = new THREE.Mesh(torchMerged, mat);
+      mesh.name = 'torchHeads';
+      mesh.position.set(originX, 0, originZ);
+      this.group.add(mesh);
+    }
+
+    // Lever door between room A and room B.
+    const door = new THREE.Mesh(box(3, 3.3, 0.4, 0, 1.65, 0, 0x7a5a34), PROP_MATERIAL);
+    door.position.set(originX, baseY, originZ - 12);
+    door.castShadow = true;
+    door.receiveShadow = true;
+    door.name = 'dungeonDoor';
+    this.group.add(door);
+    this.doorMesh = door;
+    this.doorCollider = {
+      minX: originX - 1.5,
+      maxX: originX + 1.5,
+      minZ: originZ - 12.25,
+      maxZ: originZ - 11.75,
+      minY: baseY - 1,
+      maxY: baseY + 3.3,
+    };
+    this.colliders.push(this.doorCollider);
+
+    // Lever on the room A wall.
+    const handle = new THREE.Mesh(box(0.12, 0.8, 0.12, 0, 0.4, 0, 0x9a8a5a), PROP_MATERIAL);
+    handle.position.set(originX + 8.4, baseY + 0.9, originZ - 10);
+    handle.rotation.x = -0.5;
+    handle.castShadow = true;
+    this.group.add(handle);
+    this.lever.position.set(originX + 8.4, baseY + 0.9, originZ - 10);
+    this.lever.handle = handle;
+  }
+
+  // ---------------------------------------------------------------- forest
+  private buildForest(terrain: Terrain): void {
+    // Three LOD tiers, each one merged tree geometry drawn as an InstancedMesh.
+    const nearParts = [
+      cyl(0.16, 0.26, 2.6, 6, 0, 1.3, 0, 0x5b4530),
+      cone(1.7, 2.9, 7, 0, 3.6, 0, 0x3f6b3a),
+      cone(1.25, 2.3, 7, 0, 4.9, 0, 0x4a7c42),
+    ];
+    const midParts = [
+      cyl(0.18, 0.3, 2.6, 4, 0, 1.3, 0, 0x5b4530),
+      cone(1.8, 3.9, 5, 0, 4, 0, 0x3f6b3a),
+    ];
+    const farParts = [cone(1.9, 4.6, 4, 0, 3.4, 0, 0x3a6236)];
+
+    const geos = [nearParts, midParts, farParts].map((parts) => mergeGeometries(parts, false));
+    nearParts.concat(midParts, farParts).forEach((g) => g.dispose());
+
+    const positions: Array<{ x: number; y: number; z: number; scale: number; rot: number }> = [];
+    const attempts = 2600;
+    for (let i = 0; i < attempts && positions.length < 460; i++) {
+      const a = this.rng() * Math.PI * 2;
+      const r = 52 + this.rng() * 92;
+      const x = Math.cos(a) * r;
+      const z = Math.sin(a) * r;
+      if (Math.hypot(x - 62, z + 56) < 34) continue; // dungeon shelf
+      if (Math.abs(z - 72) < 22) continue; // river
+      if (Math.hypot(x, z) < 50) continue; // village clearing
+      const y = terrain.sampleHeight(x, z);
+      if (y < -0.5) continue; // underwater
+      positions.push({ x, y, z, scale: 0.75 + this.rng() * 0.85, rot: this.rng() * Math.PI * 2 });
+    }
+    this.trees.push(...positions);
+
+    for (let tier = 0; tier < 3; tier++) {
+      const geo = geos[tier];
+      if (!geo) continue;
+      const mesh = new THREE.InstancedMesh(geo, FOLIAGE_MATERIAL, positions.length);
+      mesh.name = `trees_tier${tier}`;
+      mesh.castShadow = tier < 2;
+      mesh.receiveShadow = true;
+      mesh.frustumCulled = false;
+      mesh.count = 0;
+      this.group.add(mesh);
+      this.treeTiers.push(mesh);
+    }
+
+    // Trunk colliders only for trees near the playable ring.
+    for (const t of this.trees) {
+      if (Math.hypot(t.x, t.z) > 120) continue;
+      this.colliders.push({ x: t.x, z: t.z, r: 0.45 * t.scale, minY: t.y - 1, maxY: t.y + 6 });
+    }
+
+    // Rocks and bushes.
+    const rockGeo = paint(new THREE.IcosahedronGeometry(0.7, 0), 0x76736b);
+    const rocks = new THREE.InstancedMesh(rockGeo, FOLIAGE_MATERIAL, 90);
+    rocks.name = 'rocks';
+    rocks.castShadow = true;
+    rocks.receiveShadow = true;
+    rocks.frustumCulled = false;
+    let rockCount = 0;
+    for (let i = 0; i < 240 && rockCount < 90; i++) {
+      const a = this.rng() * Math.PI * 2;
+      const r = 40 + this.rng() * 100;
+      const x = Math.cos(a) * r;
+      const z = Math.sin(a) * r;
+      if (Math.hypot(x, z) < 36) continue;
+      if (Math.abs(z - 72) < 20) continue;
+      const y = terrain.sampleHeight(x, z);
+      if (y < -0.6) continue;
+      const s = 0.5 + this.rng() * 1.1;
+      this.tempMatrix.compose(
+        this.tempVec.set(x, y + s * 0.3, z),
+        this.tempQuat.setFromAxisAngle(this.upAxis, this.rng() * 6.28),
+        this.tempScale.set(s, s * 0.8, s),
+      );
+      rocks.setMatrixAt(rockCount++, this.tempMatrix);
+    }
+    rocks.count = rockCount;
+    rocks.instanceMatrix.needsUpdate = true;
+    this.group.add(rocks);
+
+    const bushGeo = paint(new THREE.IcosahedronGeometry(0.55, 0), 0x44663a);
+    const bushes = new THREE.InstancedMesh(bushGeo, FOLIAGE_MATERIAL, 150);
+    bushes.name = 'bushes';
+    bushes.castShadow = false;
+    bushes.receiveShadow = true;
+    bushes.frustumCulled = false;
+    let bushCount = 0;
+    for (let i = 0; i < 400 && bushCount < 150; i++) {
+      const a = this.rng() * Math.PI * 2;
+      const r = 34 + this.rng() * 100;
+      const x = Math.cos(a) * r;
+      const z = Math.sin(a) * r;
+      if (Math.hypot(x, z) < 30) continue;
+      const y = terrain.sampleHeight(x, z);
+      if (y < -0.4) continue;
+      const s = 0.6 + this.rng() * 0.9;
+      this.tempMatrix.compose(
+        this.tempVec.set(x, y + s * 0.35, z),
+        this.tempQuat.setFromAxisAngle(this.upAxis, this.rng() * 6.28),
+        this.tempScale.set(s, s * 0.7, s),
+      );
+      bushes.setMatrixAt(bushCount++, this.tempMatrix);
+    }
+    bushes.count = bushCount;
+    bushes.instanceMatrix.needsUpdate = true;
+    this.group.add(bushes);
+
+    this.rebucketTrees(new THREE.Vector3(0, 0, 0), true);
+  }
+
+  /** Distributes every tree into the LOD tier that matches its distance. */
+  private rebucketTrees(playerPos: THREE.Vector3, force = false): void {
+    if (!force && this.bucketOrigin.distanceToSquared(playerPos) < 64) return;
+    this.bucketOrigin.copy(playerPos);
+    const counts = [0, 0, 0];
+
+    for (const t of this.trees) {
+      const dist = Math.hypot(t.x - playerPos.x, t.z - playerPos.z);
+      const tier = dist < 30 ? 0 : dist < 75 ? 1 : 2;
+      const mesh = this.treeTiers[tier];
+      if (!mesh || counts[tier]! >= mesh.instanceMatrix.count) continue;
+      this.tempMatrix.compose(
+        this.tempVec.set(t.x, t.y, t.z),
+        this.tempQuat.setFromAxisAngle(this.upAxis, t.rot),
+        this.tempScale.set(t.scale, t.scale, t.scale),
+      );
+      mesh.setMatrixAt(counts[tier]!, this.tempMatrix);
+      counts[tier]!++;
+    }
+
+    for (let i = 0; i < this.treeTiers.length; i++) {
+      const mesh = this.treeTiers[i]!;
+      mesh.count = counts[i]!;
+      mesh.instanceMatrix.needsUpdate = true;
+    }
+  }
+
+  // ---------------------------------------------------------------- herbs
+  private buildHerbs(terrain: Terrain): void {
+    const spots: Array<[number, number]> = [
+      [-28, 26],
+      [34, 18],
+      [-14, -34],
+      [40, 44],
+      [-46, -18],
+    ];
+    const leafMat = new THREE.MeshStandardMaterial({
+      color: 0x6fe3c4,
+      emissive: new THREE.Color(0x2a9d8f),
+      emissiveIntensity: 0.9,
+      roughness: 0.5,
+    });
+    leafMat.userData.shared = true;
+
+    spots.forEach(([x, z], index) => {
+      const y = terrain.sampleHeight(x, z);
+      const parts = [
+        cyl(0.05, 0.07, 0.5, 5, 0, 0.25, 0, 0x4a7c42),
+        cone(0.22, 0.5, 5, 0, 0.62, 0, 0x6fe3c4),
+        cone(0.16, 0.38, 5, 0.16, 0.46, 0.06, 0x54c9ad),
+        cone(0.16, 0.38, 5, -0.16, 0.44, -0.06, 0x54c9ad),
+      ];
+      const geo = mergeGeometries(parts, false) ?? new THREE.ConeGeometry(0.2, 0.5, 5);
+      parts.forEach((g) => g.dispose());
+      const object = new THREE.Mesh(geo, leafMat);
+      object.position.set(x, y, z);
+      object.castShadow = true;
+      object.name = `herb_${index}`;
+      this.group.add(object);
+      this.herbs.push({ id: `herb_${index}`, position: new THREE.Vector3(x, y, z), object });
+    });
+  }
+
+  // ---------------------------------------------------------------- spawns
+  private buildSpawns(terrain: Terrain): void {
+    const npcDefs: Array<{ id: string; name: string; x: number; z: number; yaw: number; questGiver: boolean }> = [
+      { id: 'elder', name: 'Elder Maro', x: 4.5, z: -3.5, yaw: Math.PI, questGiver: true },
+      { id: 'villager_a', name: 'Bram the Smith', x: -8, z: 6, yaw: -1.2, questGiver: false },
+      { id: 'villager_b', name: 'Sena the Herbalist', x: 10, z: 8, yaw: 2.2, questGiver: false },
+      { id: 'villager_c', name: 'Old Tavin', x: -11, z: -9, yaw: 0.6, questGiver: false },
+    ];
+    for (const def of npcDefs) {
+      const y = terrain.sampleHeight(def.x, def.z);
+      this.npcSpawns.push({
+        id: def.id,
+        name: def.name,
+        position: new THREE.Vector3(def.x, y, def.z),
+        yaw: def.yaw,
+        questGiver: def.questGiver,
+      });
+    }
+
+    const zones: Array<{ x: number; z: number; radius: number; count: number }> = [
+      { x: 44, z: 34, radius: 9, count: 2 },
+      { x: -46, z: 30, radius: 10, count: 2 },
+      { x: 20, z: -52, radius: 9, count: 2 },
+    ];
+    let id = 0;
+    for (const zone of zones) {
+      for (let i = 0; i < zone.count; i++) {
+        const a = (i / zone.count) * Math.PI * 2 + zone.x;
+        const x = zone.x + Math.cos(a) * zone.radius * 0.55;
+        const z = zone.z + Math.sin(a) * zone.radius * 0.55;
+        const y = terrain.sampleHeight(x, z);
+        this.enemySpawns.push({
+          id: `goblin_${id++}`,
+          type: 'goblin',
+          position: new THREE.Vector3(x, y, z),
+          patrolRadius: zone.radius,
+        });
+      }
+    }
+  }
+
+  // ---------------------------------------------------------------- runtime
+  update(dt: number, playerPos: THREE.Vector3): void {
+    void dt;
+    this.rebucketTrees(playerPos);
+  }
+
+  /** Pulls the door up into the ceiling and drops its collider. */
+  openDoor(): void {
+    if (this.lever.opened) return;
+    this.lever.opened = true;
+    if (this.doorMesh) this.doorMesh.position.y += 3.4;
+    if (this.doorCollider) {
+      const index = this.colliders.indexOf(this.doorCollider);
+      if (index >= 0) this.colliders.splice(index, 1);
+      this.doorCollider = null;
+    }
+    this.lever.handle.rotation.x = 0.6;
+  }
+
+  removeHerb(id: string): void {
+    const herb = this.herbs.find((h) => h.id === id);
+    if (herb) herb.object.visible = false;
+  }
+
+  restoreHerb(id: string): void {
+    const herb = this.herbs.find((h) => h.id === id);
+    if (herb) herb.object.visible = true;
+  }
+
+  /**
+   * Circle-vs-AABB / circle-vs-circle push-out in XZ.
+   * Only colliders that overlap the body's vertical span are considered, so you
+   * can stand on a crate but not walk through the wall behind it.
+   */
+  resolveCollision(position: THREE.Vector3, radius: number, feetY: number, headY: number): void {
+    for (const collider of this.colliders) {
+      if ('r' in collider) {
+        if (headY < collider.minY || feetY > collider.maxY) continue;
+        const dx = position.x - collider.x;
+        const dz = position.z - collider.z;
+        const minDist = collider.r + radius;
+        const distSq = dx * dx + dz * dz;
+        if (distSq >= minDist * minDist) continue;
+        const dist = Math.sqrt(distSq);
+        if (dist < 1e-4) {
+          position.x += minDist;
+          continue;
+        }
+        const push = (minDist - dist) / dist;
+        position.x += dx * push;
+        position.z += dz * push;
+      } else {
+        if (headY < collider.minY || feetY > collider.maxY) continue;
+        const closestX = Math.min(collider.maxX, Math.max(collider.minX, position.x));
+        const closestZ = Math.min(collider.maxZ, Math.max(collider.minZ, position.z));
+        const dx = position.x - closestX;
+        const dz = position.z - closestZ;
+        const distSq = dx * dx + dz * dz;
+        if (distSq >= radius * radius) continue;
+
+        if (distSq > 1e-6) {
+          const dist = Math.sqrt(distSq);
+          const push = (radius - dist) / dist;
+          position.x += dx * push;
+          position.z += dz * push;
+        } else {
+          // Centre is inside the box: eject along the shallowest axis.
+          const left = position.x - collider.minX;
+          const right = collider.maxX - position.x;
+          const back = position.z - collider.minZ;
+          const front = collider.maxZ - position.z;
+          const min = Math.min(left, right, back, front);
+          if (min === left) position.x = collider.minX - radius;
+          else if (min === right) position.x = collider.maxX + radius;
+          else if (min === back) position.z = collider.minZ - radius;
+          else position.z = collider.maxZ + radius;
+        }
+      }
+    }
+
+    // Keep the player inside the authored world.
+    const limit = this.worldRadius;
+    const d = Math.hypot(position.x, position.z);
+    if (d > limit) {
+      position.x = (position.x / d) * limit;
+      position.z = (position.z / d) * limit;
+    }
+  }
+
+  dispose(): void {
+    this.group.traverse((obj) => {
+      const mesh = obj as THREE.Mesh;
+      if (mesh.isMesh) mesh.geometry?.dispose();
+    });
+    PROP_MATERIAL.dispose();
+    FOLIAGE_MATERIAL.dispose();
+    this.colliders.length = 0;
+    this.trees.length = 0;
+    this.treeTiers.length = 0;
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "goblin": {
+    "name": "Goblin",
+    "hp": 45,
+    "damage": 9,
+    "speed": 3.7,
+    "xp": 35,
+    "attackRange": 2,
+    "attackCooldown": 1.3,
+    "windup": 0.45
+  }
+}

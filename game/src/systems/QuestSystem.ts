@@ -1,0 +1,184 @@
+import type { EventBus } from '../core/EventBus';
+
+export type ObjectiveType = 'kill' | 'collect' | 'talk';
+
+export interface QuestObjective {
+  type: ObjectiveType;
+  targetId: string;
+  count: number;
+}
+
+export interface QuestRewardItem {
+  id: string;
+  count: number;
+}
+
+export interface QuestDef {
+  id: string;
+  title: string;
+  description: string;
+  giver: string;
+  objectives: QuestObjective[];
+  rewards: { xp: number; items: QuestRewardItem[] };
+}
+
+export interface QuestsFile {
+  quests: QuestDef[];
+}
+
+export interface QuestRuntime {
+  def: QuestDef;
+  progress: number[];
+}
+
+export interface QuestDeps {
+  giveXp: (amount: number) => void;
+  giveItem: (id: string, count: number) => void;
+}
+
+/**
+ * Data-driven quests.
+ *
+ * The system never imports enemies or items: it listens on the bus for
+ * "enemy:killed", "item:collected" and "npc:talked", advances the matching
+ * objective counters, and fires rewards when every objective is satisfied.
+ */
+export class QuestSystem {
+  readonly completed = new Set<string>();
+  readonly acknowledged = new Set<string>();
+
+  private readonly defs = new Map<string, QuestDef>();
+  private readonly runtime = new Map<string, QuestRuntime>();
+  private readonly bus: EventBus;
+  private readonly deps: QuestDeps;
+
+  constructor(bus: EventBus, data: QuestsFile, deps: QuestDeps) {
+    this.bus = bus;
+    this.deps = deps;
+    for (const def of data.quests) this.defs.set(def.id, def);
+
+    this.bus.on('enemy:killed', (payload) => this.advance('kill', payload.type, 1));
+    this.bus.on('item:collected', (payload) => this.advance('collect', payload.id, payload.count));
+    this.bus.on('npc:talked', (payload) => this.advance('talk', payload.id, 1));
+  }
+
+  getDef(id: string): QuestDef | undefined {
+    return this.defs.get(id);
+  }
+
+  get active(): QuestRuntime[] {
+    return [...this.runtime.values()];
+  }
+
+  isActive(id: string): boolean {
+    return this.runtime.has(id);
+  }
+
+  isCompleted(id: string): boolean {
+    return this.completed.has(id);
+  }
+
+  /** True when the quest exists, is not started and is not already finished. */
+  isAvailable(id: string): boolean {
+    return this.defs.has(id) && !this.runtime.has(id) && !this.completed.has(id);
+  }
+
+  accept(id: string): boolean {
+    if (!this.isAvailable(id)) return false;
+    const def = this.defs.get(id)!;
+    this.runtime.set(id, { def, progress: def.objectives.map(() => 0) });
+    this.bus.emit('quest:accepted', { id, title: def.title });
+    this.bus.emit('toast', { text: `Quest accepted: ${def.title}`, kind: 'info' });
+    this.bus.emit('quest:updated', { id });
+    return true;
+  }
+
+  /** Which quest, if any, this NPC currently offers. */
+  questForGiver(npcId: string): string | null {
+    for (const def of this.defs.values()) {
+      if (def.giver === npcId && this.isAvailable(def.id)) return def.id;
+    }
+    return null;
+  }
+
+  /** Which completed-but-unacknowledged quest this NPC is waiting on. */
+  turnInForGiver(npcId: string): string | null {
+    for (const def of this.defs.values()) {
+      if (def.giver === npcId && this.completed.has(def.id) && !this.acknowledged.has(def.id)) return def.id;
+    }
+    return null;
+  }
+
+  acknowledge(id: string): void {
+    if (this.completed.has(id)) this.acknowledged.add(id);
+  }
+
+  private advance(type: ObjectiveType, targetId: string, amount: number): void {
+    for (const quest of this.runtime.values()) {
+      let touched = false;
+      quest.def.objectives.forEach((objective, index) => {
+        if (objective.type !== type || objective.targetId !== targetId) return;
+        const before = quest.progress[index] ?? 0;
+        if (before >= objective.count) return;
+        quest.progress[index] = Math.min(objective.count, before + amount);
+        touched = true;
+      });
+      if (!touched) continue;
+      this.bus.emit('quest:updated', { id: quest.def.id });
+      this.checkCompletion(quest);
+    }
+  }
+
+  private checkCompletion(quest: QuestRuntime): void {
+    const done = quest.def.objectives.every(
+      (objective, index) => (quest.progress[index] ?? 0) >= objective.count,
+    );
+    if (!done) return;
+
+    this.runtime.delete(quest.def.id);
+    this.completed.add(quest.def.id);
+    this.bus.emit('quest:completed', { id: quest.def.id, title: quest.def.title });
+    this.bus.emit('toast', { text: `Quest complete: ${quest.def.title}`, kind: 'good' });
+
+    this.deps.giveXp(quest.def.rewards.xp);
+    for (const item of quest.def.rewards.items) this.deps.giveItem(item.id, item.count);
+  }
+
+  progressText(quest: QuestRuntime): string {
+    return quest.def.objectives
+      .map((objective, index) => {
+        const have = Math.min(objective.count, quest.progress[index] ?? 0);
+        const verb =
+          objective.type === 'kill' ? 'Slay' : objective.type === 'collect' ? 'Gather' : 'Speak to';
+        return `${verb} ${prettify(objective.targetId)} ${have}/${objective.count}`;
+      })
+      .join(' · ');
+  }
+
+  toSave(): { active: string[]; completed: string[] } {
+    return { active: [...this.runtime.keys()], completed: [...this.completed] };
+  }
+
+  fromSave(data: { active: string[]; completed: string[] }): void {
+    this.runtime.clear();
+    this.completed.clear();
+    this.acknowledged.clear();
+    for (const id of data.completed) if (this.defs.has(id)) this.completed.add(id);
+    for (const id of data.active) {
+      const def = this.defs.get(id);
+      // Objective progress is not part of the save schema, so restored quests
+      // start from zero rather than silently claiming credit.
+      if (def && !this.completed.has(id)) this.runtime.set(id, { def, progress: def.objectives.map(() => 0) });
+    }
+  }
+
+  reset(): void {
+    this.runtime.clear();
+    this.completed.clear();
+    this.acknowledged.clear();
+  }
+}
+
+function prettify(id: string): string {
+  return id.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
+}

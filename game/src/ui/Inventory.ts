@@ -1,0 +1,126 @@
+import { el, escapeHtml } from './HUD';
+import type { EventBus } from '../core/EventBus';
+import type { InventorySystem } from '../systems/InventorySystem';
+import type { AudioManager } from '../audio/AudioManager';
+
+/** 5×4 inventory grid with selection, equip and use. */
+export class InventoryUI {
+  private readonly root = el('inventory');
+  private readonly grid = el('inv-grid');
+  private readonly detail = el('inv-detail');
+  private readonly useButton = el<HTMLButtonElement>('inv-use');
+  private readonly closeButton = el<HTMLButtonElement>('inv-close');
+
+  private selected = -1;
+
+  constructor(
+    private readonly inventory: InventorySystem,
+    private readonly bus: EventBus,
+    private readonly audio: AudioManager,
+    private readonly onEquip: (itemId: string | null) => void,
+  ) {
+    this.closeButton.addEventListener('click', () => this.close());
+    this.useButton.addEventListener('click', () => this.useSelected());
+    this.bus.on('inventory:changed', () => {
+      if (this.isOpen) this.render();
+    });
+  }
+
+  get isOpen(): boolean {
+    return !this.root.classList.contains('hidden');
+  }
+
+  toggle(): void {
+    if (this.isOpen) this.close();
+    else this.open();
+  }
+
+  open(): void {
+    this.root.classList.remove('hidden');
+    this.render();
+  }
+
+  close(): void {
+    this.root.classList.add('hidden');
+  }
+
+  private useSelected(): void {
+    if (this.selected < 0) return;
+    const slot = this.inventory.slots[this.selected];
+    if (!slot) return;
+    const used = this.inventory.use(this.selected);
+    if (used) {
+      this.audio.play('pickup');
+      const def = this.inventory.getDef(slot.id);
+      if (def?.type === 'weapon') this.onEquip(this.inventory.equipped);
+    }
+    this.render();
+  }
+
+  render(): void {
+    this.grid.innerHTML = '';
+    for (let i = 0; i < this.inventory.slots.length; i++) {
+      const slot = this.inventory.slots[i];
+      const node = document.createElement('div');
+      node.className = 'inv-slot';
+      if (i === this.selected) node.classList.add('selected');
+      if (slot && this.inventory.equipped === slot.id) node.classList.add('equipped');
+
+      if (slot) {
+        const def = this.inventory.getDef(slot.id);
+        const name = document.createElement('span');
+        name.className = 'nm';
+        name.textContent = def?.name ?? slot.id;
+        node.appendChild(name);
+        if (slot.count > 1) {
+          const count = document.createElement('span');
+          count.className = 'ct';
+          count.textContent = String(slot.count);
+          node.appendChild(count);
+        }
+      }
+
+      node.addEventListener('click', () => {
+        this.selected = i;
+        this.audio.play('ui');
+        this.render();
+      });
+      node.addEventListener('dblclick', () => {
+        this.selected = i;
+        this.useSelected();
+      });
+      this.grid.appendChild(node);
+    }
+
+    this.renderDetail();
+  }
+
+  private renderDetail(): void {
+    const slot = this.selected >= 0 ? this.inventory.slots[this.selected] : null;
+    if (!slot) {
+      this.detail.innerHTML =
+        '<h4>Nothing selected</h4><p>Click an item to inspect it. Weapons can be equipped, potions used.</p>';
+      this.useButton.disabled = true;
+      this.useButton.textContent = 'Use / Equip';
+      return;
+    }
+    const def = this.inventory.getDef(slot.id);
+    if (!def) {
+      this.detail.innerHTML = '<h4>Unknown item</h4>';
+      this.useButton.disabled = true;
+      return;
+    }
+
+    const equipped = this.inventory.equipped === slot.id;
+    const stat =
+      def.type === 'weapon'
+        ? `<div class="stat">Damage ${def.damage ?? 0}${equipped ? ' · equipped' : ''}</div>`
+        : def.heal
+          ? `<div class="stat">Restores ${def.heal} health</div>`
+          : '<div class="stat">Material</div>';
+
+    this.detail.innerHTML = `<h4>${escapeHtml(def.name)}</h4>${stat}<p>${escapeHtml(def.desc)}</p><p>Owned: ${slot.count}</p>`;
+    this.useButton.disabled = def.type === 'material';
+    this.useButton.textContent = def.type === 'weapon' ? (equipped ? 'Equipped' : 'Equip') : 'Use';
+  }
+}

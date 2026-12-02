@@ -1,0 +1,207 @@
+{
+  "npcs": {
+    "elder": {
+      "name": "Elder Maro",
+      "nodes": {
+        "root": {
+          "text": "You came back. Good. The hills crawl with goblins and the well runs low. I need a blade that still works.",
+          "choices": [
+            {
+              "text": "I'll thin them out.",
+              "action": "accept",
+              "quest": "q_goblins",
+              "next": "accepted"
+            },
+            {
+              "text": "What happened here?",
+              "next": "lore"
+            },
+            {
+              "text": "Farewell.",
+              "action": "close"
+            }
+          ]
+        },
+        "lore": {
+          "text": "Ash fell for three days when the old road opened. The goblins followed it down. We shut the gate and waited for someone like you.",
+          "choices": [
+            {
+              "text": "Back",
+              "next": "root"
+            }
+          ]
+        },
+        "accepted": {
+          "text": "Three of them will do for a start. Their camp sits east of the well — you will smell it before you see it.",
+          "choices": [
+            {
+              "text": "I'm on it.",
+              "action": "close"
+            }
+          ]
+        },
+        "turnin": {
+          "text": "Three goblins down. The village breathes easier tonight. Take this — it belonged to the last watchman.",
+          "choices": [
+            {
+              "text": "I'll put it to use.",
+              "action": "turnin",
+              "quest": "q_goblins"
+            }
+          ]
+        },
+        "done": {
+          "text": "The road north is quiet again. Rest when you need to; the vale remembers its friends.",
+          "choices": [
+            {
+              "text": "Farewell.",
+              "action": "close"
+            }
+          ]
+        }
+      }
+    },
+    "villager_a": {
+      "name": "Bram the Smith",
+      "nodes": {
+        "root": {
+          "text": "Forge is cold and my arms ache. If you are heading north, carry word to Elder Maro for me.",
+          "choices": [
+            {
+              "text": "I'll take the message.",
+              "action": "accept",
+              "quest": "q_word",
+              "next": "accepted"
+            },
+            {
+              "text": "Later.",
+              "action": "close"
+            }
+          ]
+        },
+        "accepted": {
+          "text": "Tell him the northern road is passable but the bridge is rotten. He will know what to do with that.",
+          "choices": [
+            {
+              "text": "Understood.",
+              "action": "close"
+            }
+          ]
+        },
+        "turnin": {
+          "text": "You spoke to him? Then the message is delivered and I owe you a drink.",
+          "choices": [
+            {
+              "text": "Any time.",
+              "action": "turnin",
+              "quest": "q_word"
+            }
+          ]
+        },
+        "done": {
+          "text": "The forge still burns. Come back when you need an edge.",
+          "choices": [
+            {
+              "text": "Farewell.",
+              "action": "close"
+            }
+          ]
+        }
+      }
+    },
+    "villager_b": {
+      "name": "Sena the Herbalist",
+      "nodes": {
+        "root": {
+          "text": "Moonpetal. Pale leaves, glows faintly at dusk. Five of them and I can brew something that keeps you standing.",
+          "choices": [
+            {
+              "text": "I'll gather them.",
+              "action": "accept",
+              "quest": "q_herbs",
+              "next": "accepted"
+            },
+            {
+              "text": "Where do they grow?",
+              "next": "hint"
+            },
+            {
+              "text": "Not now.",
+              "action": "close"
+            }
+          ]
+        },
+        "hint": {
+          "text": "In the forest ring, just past the fences. Look for the glow — they do not hide well.",
+          "choices": [
+            {
+              "text": "I'll gather them.",
+              "action": "accept",
+              "quest": "q_herbs",
+              "next": "accepted"
+            },
+            {
+              "text": "Back",
+              "next": "root"
+            }
+          ]
+        },
+        "accepted": {
+          "text": "Five. Not four, not six. Bring them here and I will make it worth your while.",
+          "choices": [
+            {
+              "text": "On my way.",
+              "action": "close"
+            }
+          ]
+        },
+        "turnin": {
+          "text": "All five, and still green. Here — potions, brewed this morning.",
+          "choices": [
+            {
+              "text": "Thank you.",
+              "action": "turnin",
+              "quest": "q_herbs"
+            }
+          ]
+        },
+        "done": {
+          "text": "The potions keep. Do not drink them all at once.",
+          "choices": [
+            {
+              "text": "Farewell.",
+              "action": "close"
+            }
+          ]
+        }
+      }
+    },
+    "villager_c": {
+      "name": "Old Tavin",
+      "nodes": {
+        "root": {
+          "text": "There is a door in the stone shelf east of here. Lever on the inside. Nobody has come back to tell me what is behind it.",
+          "choices": [
+            {
+              "text": "I'll find out.",
+              "action": "close"
+            },
+            {
+              "text": "Sounds like a trap.",
+              "next": "trap"
+            }
+          ]
+        },
+        "trap": {
+          "text": "Everything is a trap, lad. The trick is knowing which ones are worth it.",
+          "choices": [
+            {
+              "text": "Fair enough.",
+              "action": "close"
+            }
+          ]
+        }
+      }
+    }
+  }
+}
