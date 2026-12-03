@@ -182,14 +182,14 @@ export class InventorySystem {
   /** Removes up to `count`; returns how many were removed. */
   addGold(amount: number): void {
     this.gold = Math.max(0, this.gold + amount);
-    this.bus.emit('inventory:changed', undefined as never);
+    this.changed();
   }
 
   /** Spends gold if there is enough; returns whether the purchase went through. */
   spendGold(amount: number): boolean {
     if (amount > this.gold) return false;
     this.gold -= amount;
-    this.bus.emit('inventory:changed', undefined as never);
+    this.changed();
     return true;
   }
 
@@ -200,7 +200,7 @@ export class InventorySystem {
     const taken = Math.min(count, slot.count);
     slot.count -= taken;
     if (slot.count <= 0) this.slots[index] = null;
-    this.bus.emit('inventory:changed', undefined as never);
+    this.changed();
     return taken;
   }
 

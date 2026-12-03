@@ -81,7 +81,8 @@ export class StashUI {
   }
 
   private afterMove(): void {
-    this.bus.emit('inventory:changed', undefined as never);
+    // The inventory emits its own change event on add/remove; the stash only
+    // needs to refresh the HUD and re-render.
     this.onChange();
     this.render();
   }
