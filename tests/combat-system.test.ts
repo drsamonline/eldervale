@@ -38,6 +38,7 @@ function makeEnemy(overrides: Record<string, unknown> = {}) {
     stats: { hp: 100, attackRange: 2, windup: 0.5 },
     damageMultiplier: (type: string) => (type === 'fire' ? 1.5 : type === 'frost' ? 0.5 : 1),
     guardMultiplier: () => 1,
+    applyPoise: vi.fn(),
     takeDamage: vi.fn(() => true),
     applyBurn: vi.fn(),
     applySlow: vi.fn(),
@@ -152,6 +153,36 @@ describe('CombatSystem', () => {
     expect((knight as unknown as { takeDamage: ReturnType<typeof vi.fn> }).takeDamage).toHaveBeenCalledWith(
       2, 0, 0, 0,
     );
+  });
+
+  it('chips poise on a light swing and breaks it on a heavy one', () => {
+    const { combat } = makeCombat();
+    const target = makeEnemy();
+    combat.setEnemies([target] as never);
+    const poise = (target as unknown as { applyPoise: ReturnType<typeof vi.fn> }).applyPoise;
+
+    combat.playerSwing({
+      origin: new THREE.Vector3(0, 0, 0),
+      forward,
+      range: 2.4,
+      halfAngle: 0.9,
+      damage: 10,
+      knockback: 0,
+      damageType: 'physical',
+    });
+    expect(poise).toHaveBeenLastCalledWith(9);
+
+    combat.playerSwing({
+      origin: new THREE.Vector3(0, 0, 0),
+      forward,
+      range: 2.4,
+      halfAngle: 0.9,
+      damage: 10,
+      knockback: 0,
+      damageType: 'physical',
+      heavy: true,
+    });
+    expect(poise).toHaveBeenLastCalledWith(26);
   });
 
   it('skips dead enemies', () => {
