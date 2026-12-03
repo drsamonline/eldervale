@@ -490,7 +490,7 @@ export class Player extends Entity {
     this.staminaCooldown = 1;
     // Running dry winds you: no sprint, no swing, slower recovery.
     if (this.stamina <= 0 && this.exhausted <= 0) {
-      this.exhausted = 2.5;
+      this.exhausted = 1.6;
       this.deps.bus.emit('player:exhausted', {});
       this.deps.bus.emit('toast', { text: 'Exhausted — catch your breath', kind: 'bad' });
     }
@@ -936,7 +936,8 @@ export class Player extends Entity {
     if (this.state === 'attack1' || this.state === 'attack2') return;
     if (this.blocking) return;
 
-    if (input.wasPressed('attack') && this.stamina >= 8 && this.exhausted <= 0) this.beginAttack('attack1');
+    // Winded means you cannot run; it must not mean you cannot defend yourself.
+    if (input.wasPressed('attack') && this.stamina >= 8) this.beginAttack('attack1');
     else if (input.wasPressed('heavy') && this.stamina >= 14) this.beginAttack('attack2');
   }
 

@@ -1937,10 +1937,11 @@ class Game {
     if (night === this.nightSpawned) return;
 
     if (night) {
+      // Out past the village edge: night should be tense at the treeline, not
+      // in the square where the player starts.
       const spots = [
-        { x: 26, z: 30 },
-        { x: -24, z: 34 },
-        { x: 6, z: -18 },
+        { x: 58, z: 44 },
+        { x: -56, z: 40 },
       ];
       spots.forEach((spot, index) => {
         this.addEnemy(

@@ -228,6 +228,18 @@ try {
   if (badResponses.length > 0) fail('no failed requests', badResponses.slice(0, 4).join(' | '));
   else pass('no failed requests');
 
+  const spawnClear = await page.evaluate(() => {
+    const game = window.__eldervale.game;
+    const player = game.player;
+    const near = game.enemies
+      .filter((e) => !e.isDead)
+      .map((e) => ({ id: e.id, type: e.type, d: Math.hypot(e.position.x - player.position.x, e.position.z - player.position.z) }))
+      .filter((e) => e.d < 20);
+    return near;
+  });
+  if (spawnClear.length > 0) fail('nothing spawns on top of you', JSON.stringify(spawnClear));
+  else pass('nothing spawns on top of you');
+
   // Every giver must open a dialogue when a quest is ready to turn in. A quest
   // id of q_toll versus a node named turnin_toll broke this silently once: the
   // suite passed while four of Odo's quests could not be handed in at all.

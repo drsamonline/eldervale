@@ -1609,10 +1609,12 @@ export class WorldBuilder {
     this.enemySpawns.push({
       id: 'boss_ferryman',
       type: 'ferryman',
-      position: new THREE.Vector3(0, 0, 6),
+      // Mid-span on the bridge (deck z 50..94), not on the village approach: he
+      // guards the crossing, and the player can reach him or avoid him.
+      position: new THREE.Vector3(0, 1.1, 72),
       patrolRadius: 4,
       boss: true,
-      arena: { x: 0, z: 6, r: 11 },
+      arena: { x: 0, z: 72, r: 9 },
     });
 
     // Third boss: the Pale Choir, on the ridge north of the far-bank village.

@@ -42,7 +42,7 @@ export interface EnemyDeps {
   spawnProjectile: (origin: THREE.Vector3, direction: THREE.Vector3, damage: number, speed: number) => void;
 }
 
-const ALERT_RANGE = 10;
+const ALERT_RANGE = 8;
 const LOSE_RANGE = 22;
 
 /**
@@ -483,8 +483,13 @@ export class Enemy extends Entity {
           this.strafeTimer = 1.4 + Math.random() * 1.6;
           this.strafeDir = Math.random() < 0.5 ? -1 : 1;
         }
-        if (this.ranged && dist < 5.5) {
-          this.moveAway(playerPos, this.effSpeed * 0.85, dt);
+        if (this.ranged && dist < 3.2) {
+          // Cornered: stand and shoot rather than back into a wall forever.
+          this.faceTowards(playerPos, dt, 10);
+        } else if (this.ranged && dist < 5.5) {
+          // A slow retreat. At 0.55x an archer loses ground to a walking player,
+          // which is the point: ranged enemies must be closable without sprint.
+          this.moveAway(playerPos, this.effSpeed * 0.55, dt);
         } else if (this.ranged && dist < 11) {
           // Sidestep: perpendicular to the line of sight, so arrows are harder
           // to trade with and the archer never stands still in the open.
