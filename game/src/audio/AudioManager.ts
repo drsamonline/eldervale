@@ -134,6 +134,8 @@ export class AudioManager {
   private ambienceCtx: AudioContext | null = null;
   private ambienceMaster: GainNode | null = null;
   private ambience: { wind: GainNode; river: GainNode; fire: GainNode } | null = null;
+  /** A-01: three synthesised music layers, crossfaded by state. */
+  private music: { explore: GainNode; combat: GainNode; dungeon: GainNode } | null = null;
 
   constructor() {
     const recipes: Record<SfxName, ToneOptions> = {
@@ -188,6 +190,22 @@ export class AudioManager {
    * is generated into a 4 s buffer and looped, so there is no file to load and
    * the loop point is inaudible.
    */
+  private ensureContext(): AudioContext | null {
+    if (this.ambienceCtx) return this.ambienceCtx;
+    const Ctor =
+      window.AudioContext ??
+      (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+    if (!Ctor) return null;
+    const ctx = new Ctor();
+    void ctx.resume();
+    this.ambienceCtx = ctx;
+    const master = ctx.createGain();
+    master.gain.value = this.muted ? 0 : this.volume;
+    master.connect(ctx.destination);
+    this.ambienceMaster = master;
+    return ctx;
+  }
+
   startAmbience(): void {
     if (this.ambience) return;
     const Ctor =
@@ -229,6 +247,55 @@ export class AudioManager {
     };
   }
 
+  /**
+   * Three drones on the ambience context: a wide fifth for exploring, a faster
+   * pulse for combat, a low minor third for the dungeon. Crossfaded by gain, so
+   * there is never a seam.
+   */
+  startMusic(): void {
+    if (this.music) return;
+    const ctx = this.ambienceCtx ?? this.ensureContext();
+    if (!ctx) return;
+    const master = this.ambienceMaster ?? ctx.destination;
+
+    const layer = (frequencies: number[], type: OscillatorType, gainValue: number): GainNode => {
+      const gain = ctx.createGain();
+      gain.gain.value = 0;
+      gain.connect(master);
+      for (const [index, frequency] of frequencies.entries()) {
+        const osc = ctx.createOscillator();
+        osc.type = type;
+        osc.frequency.value = frequency;
+        // A slow detune keeps the pair from phase-locking into a dead tone.
+        osc.detune.value = index * 6;
+        osc.connect(gain);
+        osc.start();
+      }
+      return gain;
+    };
+
+    this.music = {
+      explore: layer([110, 164.8], 'sine', 0),
+      combat: layer([146.8, 220, 293.7], 'triangle', 0),
+      dungeon: layer([73.4, 87.3], 'sine', 0),
+    };
+  }
+
+  /** 0..1 per layer; the three are normalised so the total never clips. */
+  setMusic(levels: { explore: number; combat: number; dungeon: number }): void {
+    if (!this.music) return;
+    const ctx = this.ambienceCtx;
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const total = Math.max(1, levels.explore + levels.combat + levels.dungeon);
+    const set = (node: GainNode, value: number): void => {
+      node.gain.setTargetAtTime((value / total) * 0.045, now, 1.2);
+    };
+    set(this.music.explore, levels.explore);
+    set(this.music.combat, levels.combat);
+    set(this.music.dungeon, levels.dungeon);
+  }
+
   /** 0..1 per bed; called every frame with distance-scaled values. */
   setAmbience(levels: { wind: number; river: number; fire: number }): void {
     if (!this.ambience || !this.ambienceCtx) return;
@@ -265,6 +332,7 @@ export class AudioManager {
   }
 
   dispose(): void {
+    this.music = null;
     void this.ambienceCtx?.close();
     this.ambienceCtx = null;
     this.ambienceMaster = null;

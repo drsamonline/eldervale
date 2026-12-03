@@ -5,11 +5,11 @@
 **Status is audited against the code, not against commit messages.** Where a
 shipped feature covers only part of an item, it says what is missing.
 
-Totals: **32 shipped · 14 partial · 39 open** across 84 items (one row added after the list was written).
+Totals: **35 shipped · 14 partial · 36 open** across 84 items (one row added after the list was written).
 
 ---
 
-## A — Combat & feel (12) — 2 shipped, 5 partial, 5 open
+## A — Combat & feel (12) — 3 shipped, 5 partial, 4 open
 
 | ID | Enhancement | Status |
 | --- | --- | --- |
@@ -20,19 +20,19 @@ Totals: **32 shipped · 14 partial · 39 open** across 84 items (one row added a
 | C-05 | Lock-on target cycling and camera framing | Shipped — `R` locks and cycles; the camera eases onto the target |
 | C-06 | Stamina cost curve + exhaustion state at zero | **Partial** — stamina drains and regenerates; no exhausted state |
 | C-07 | Weapon classes with distinct clip timing and reach | **Partial** — 5 weapons differ in damage, stamina and element; timing is shared |
-| C-08 | Impact decals and hit sparks | Open — damage numbers and hit-stop only |
+| C-08 | Impact decals and hit sparks | Shipped — 5 sparks per hit and a scuff that fades over 7 s |
 | C-09 | Enemy stagger meter (poise) | **Partial** — parry staggers; no poise meter for heavy hits |
 | C-10 | Aim-assist cone for the melee query | Open |
 | C-11 | Combat music state on first aggro | Open |
 | C-12 | Slash / blunt resistances | Open — fire and frost resistances shipped on a different axis |
 
-## B — Enemies & AI (10) — 4 shipped, 0 partial, 6 open
+## B — Enemies & AI (10) — 5 shipped, 0 partial, 5 open
 
 | ID | Enhancement | Status |
 | --- | --- | --- |
 | E-01 | Ranged archer + lead + volley + strafe | Shipped |
 | E-02 | Boss phases, arena, attack variants | Shipped — no unique animation per variant |
-| E-03 | Pack behaviour: wolves flank, goblins hold a line | Open |
+| E-03 | Pack behaviour: wolves flank, goblins hold a line | Shipped — per-enemy role and offset, plus separation |
 | E-04 | Waypoint navigation instead of straight-line chase | Open |
 | E-05 | Alert propagation across a camp | Shipped — a shout wakes the same type within 14 m, once |
 | E-06 | Patrol routes authored in data | Open — patrols pick random points |
@@ -97,11 +97,11 @@ Totals: **32 shipped · 14 partial · 39 open** across 84 items (one row added a
 | U-09 | Photo mode: free camera, hide HUD, FOV slider | Shipped — no FOV slider |
 | U-10 | Localisation scaffold + RTL-safe layout | Shipped — English and Hindi; RTL untested |
 
-## G — Audio (6 + 1 added) — 2 shipped, 0 partial, 5 open
+## G — Audio (6 + 1 added) — 3 shipped, 0 partial, 4 open
 
 | ID | Enhancement | Status |
 | --- | --- | --- |
-| A-01 | Adaptive music layers (explore / combat / dungeon) | Open |
+| A-01 | Adaptive music layers (explore / combat / dungeon) | Shipped — three drones crossfaded by state |
 | A-02 | Reverb zones: dungeon tail, open field dry | Open |
 | A-03 | Footstep surface detection + variation | Shipped — grass, stone, wet |
 | A-04 | 3D positional audio for enemies and pickups | Open |

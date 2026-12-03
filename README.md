@@ -39,7 +39,7 @@ A vertical slice of an action RPG: one village, one dungeon, a forest, a river, 
 | **Progression** | XP and levels · **one skill point per level** across three branches (Blade / Guard / Wanderer, 9 nodes) · **free respec** · levels gate nothing else, the tree does |
 | **Damage types** | Physical / fire / frost weapons · fire burns for 3 s, frost slows to 55 % · **per-enemy resistances** (hounds fear fire, brutes shrug it off, Marrow resists both) · two craftable blades |
 | **Combat** | Every swing telegraphs on the ground — ring for a slash, wide arc for a sweep, disc for a slam — closing to the real reach · 2-hit light combo + heavy · **block** cuts a frontal blow to 20 % for stamina · **parry** (0.25 s) negates and staggers · **dodge roll** with 0.35 s i-frames · guard break at zero stamina · 120 ms wind-up · 60 ms hit-stop · pooled damage numbers |
-| **Enemies** | Goblin FSM: patrol → alert (10 m) → chase → attack → stagger → dead · vale hounds (fast, fragile) · **alert propagation**: one shout wakes the same type within 14 m · **goblin archers** that kite, strafe and volley · **the Warden**: 340 HP, sleeps in its arena, wakes when you enter, unlocks sweep and slam attacks across three phases |
+| **Enemies** | Goblin FSM: patrol → alert (10 m) → chase → attack → stagger → dead · vale hounds (fast, fragile) · **alert propagation** (one shout wakes the same type within 14 m) · **pack roles**: hounds flank, goblins ring you, and bodies push apart · **goblin archers** that kite, strafe and volley · **the Warden**: 340 HP, sleeps in its arena, wakes when you enter, unlocks sweep and slam attacks across three phases |
 | **Photo mode** | `P` hides the HUD and hands you a free camera: WASD flies, Space/RMB rise and sink, `H` hides the player, `F9` saves a PNG |
 | **Quests** | 14 data-driven quests (kill / collect / talk) · **prerequisite chains** (`requires`) · **branching pairs** that close each other off · **conditional dialogue** (a line only appears once its quest is done) · **a journal** recording each completed quest with the branch you left undone · **a chain that changes the world** (finish *A Light in the Vale* and the village shrine lights for good) · **tracked quest** pinned in the HUD, on the minimap and by a floating chevron · objectives advance on the event bus · rewards auto-granted |
 | **NPCs** | 4 villagers · idle look-around · floating `!` / `?` markers · typewriter dialogue with branching choices |
@@ -52,7 +52,7 @@ A vertical slice of an action RPG: one village, one dungeon, a forest, a river, 
 | **Onboarding** | Five one-shot hints that fire on first attack, block, dodge, pickup and quest · remembered in the save |
 | **Accessibility** | Three HUD palettes (default / deuteranopia / protanopia) · reduced-motion mode that stops the decorative loops |
 | **Install** | PWA manifest + service worker — installs to the home screen and runs offline after the first load |
-| **Audio** | Howler with synthesised SFX · footsteps by surface · enemy growls, swings and death cries · **ambient beds**: wind, river (rises near the water) and hearth crackle indoors |
+| **Audio** | Three adaptive music drones (explore / combat / dungeon) · Howler with synthesised SFX · footsteps by surface · enemy growls, swings and death cries · **ambient beds**: wind, river (rises near the water) and hearth crackle indoors |
 
 ---
 

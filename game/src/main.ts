@@ -467,6 +467,7 @@ class Game {
     applyI18n();
     this.audio.setVolume(settings.volume);
     this.audio.startAmbience();
+    this.audio.startMusic();
     this.input.setSensitivity(settings.sensitivity);
     this.input.setInvertY(settings.invertY);
     this.engine.setQuality(settings.quality);
@@ -1198,7 +1199,9 @@ class Game {
     if (fog instanceof THREE.Fog) {
       this.weather.update(dt, player.position, this.dayNight.sun, this.dayNight.hemi, fog);
       this.world.wetness = this.weather.intensity;
+      this.separateEnemies();
       this.updateAmbience(player.position);
+      this.updateMusic(player.position);
       this.updateRitual();
     }
     this.terrain.update(dt, this.dayNight.sunDir, this.dayNight.sunColor);
@@ -1682,6 +1685,48 @@ class Game {
    * Wind is always present, the river rises as you approach it (it runs east to
    * west at z = 0), and the hearth only speaks up indoors.
    */
+  /**
+   * Pushes overlapping enemies apart. Pack steering decides where they want to
+   * be; this stops them occupying the same square metre once they get there.
+   */
+  private separateEnemies(): void {
+    const list = this.enemies;
+    for (let i = 0; i < list.length; i++) {
+      const a = list[i]!;
+      if (a.isDead) continue;
+      for (let j = i + 1; j < list.length; j++) {
+        const b = list[j]!;
+        if (b.isDead) continue;
+        const dx = b.position.x - a.position.x;
+        const dz = b.position.z - a.position.z;
+        const min = a.radius + b.radius + 0.25;
+        const distance = Math.hypot(dx, dz);
+        if (distance > min || distance < 0.0001) continue;
+        const push = (min - distance) * 0.5;
+        const nx = dx / distance;
+        const nz = dz / distance;
+        a.position.x -= nx * push;
+        a.position.z -= nz * push;
+        b.position.x += nx * push;
+        b.position.z += nz * push;
+      }
+    }
+  }
+
+  /** Music follows the room: dungeon, combat, or open air. */
+  private updateMusic(position: THREE.Vector3): void {
+    const inDungeon = position.x > 46 && position.x < 78 && position.z < -38 && position.z > -90;
+    const inArena = Math.hypot(position.x - 62, position.z + 74) < 16 && position.y > 6;
+    const fighting = this.enemies.some(
+      (enemy) => !enemy.isDead && enemy.awake && enemy.position.distanceTo(position) < 20,
+    );
+    this.audio.setMusic({
+      explore: fighting || inDungeon ? 0 : 1,
+      combat: fighting ? 1 : 0,
+      dungeon: !fighting && (inDungeon || inArena) ? 1 : 0,
+    });
+  }
+
   private updateAmbience(position: THREE.Vector3): void {
     const riverDistance = Math.abs(position.z);
     const river = Math.max(0, 1 - riverDistance / 34);

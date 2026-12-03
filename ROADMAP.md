@@ -68,7 +68,8 @@ Six phases, built in order. A phase is only "done" when its exit criteria are ch
 | **v0.37.0** | Payoff and reach | Gated fifth boss · River set · localisation scaffold |
 | **v0.38.0** | Two languages | Menus and settings localised · full Hindi bundle |
 | **v0.39.0** | Feel and onboarding | Attack buffering · conditional dialogue · first-run hints |
-| **v0.40.0** (current) | Targeting and display | Lock-on · alert propagation · FOV / brightness / HUD scale |
+| **v0.40.0** | Targeting and display | Lock-on · alert propagation · FOV / brightness / HUD scale |
+| **v0.41.0** (current) | Contact and company | Hit sparks and decals · pack behaviour · adaptive music |
 | **v1.0.0** | Ship | Real-GPU profiling pass, audio mix, mobile pass, E2E smoke in CI |
 | **v1.1.0** | Combat depth | Block/parry, dodge roll, equipment slots, boss arena trigger |
 | **v1.2.0** | World | Second village, fast travel, weather, fishing/mining |

@@ -7,6 +7,9 @@ import type { EventBus } from '../core/EventBus';
 
 export type EnemyState = 'patrol' | 'alert' | 'chase' | 'attack' | 'stagger' | 'dead';
 
+/** Scratch target used by the pack steering, so it allocates nothing. */
+const scratchTarget = new THREE.Vector3();
+
 export interface EnemyStats {
   /** Arrows per shot; >1 fires a spread. */
   volley?: number;
@@ -74,6 +77,10 @@ export class Enemy extends Entity {
   private slowTime = 0;
   private slowFactor = 1;
   private voiceCooldown = 0;
+  /** Pack behaviour: hounds flank, goblins form a line, everyone else charges. */
+  private packRole: 'flank' | 'line' | 'charge' = 'charge';
+  /** -1..1 offset that keeps pack members from sharing a lane. */
+  private packOffset = 0;
   private shouted = false;
   /** True when this enemy carries a shield; see absorbs(). */
   private guard = false;
@@ -125,6 +132,16 @@ export class Enemy extends Entity {
     this.arena = opts.arena ?? null;
     this.awake = this.arena === null;
     this.guard = opts.guard === true;
+    // A stable per-enemy offset so a pack spreads out without any coordination.
+    let hash = 0;
+    for (let i = 0; i < opts.id.length; i++) hash = (hash * 31 + opts.id.charCodeAt(i)) % 997;
+    this.packOffset = (hash / 997) * 2 - 1;
+    this.packRole =
+      opts.type === 'hound' || opts.type === 'alpha'
+        ? 'flank'
+        : opts.type === 'goblin' || opts.type === 'brute'
+          ? 'line'
+          : 'charge';
     this.hybrid = opts.hybrid === true;
     this.radius = this.boss ? 0.75 : this.elite ? 0.55 : 0.42;
     this.height = this.boss ? 2.6 : this.elite ? 1.9 : 1.5;
@@ -429,6 +446,21 @@ export class Enemy extends Entity {
           const accel = Math.min(1, 8 * dt);
           this.velocity.x += (strafeX * speed - this.velocity.x) * accel;
           this.velocity.z += (strafeZ * speed - this.velocity.z) * accel;
+        } else if (this.packRole === 'flank') {
+          // Hounds run wide and come in from the side of the player's facing.
+          const lateral = this.packOffset;
+          const targetX = playerPos.x + lateral * 2.6;
+          const targetZ = playerPos.z + (lateral > 0 ? 1.6 : -1.6);
+          scratchTarget.set(targetX, playerPos.y, targetZ);
+          this.moveTowards(scratchTarget, this.effSpeed, dt);
+        } else if (this.packRole === 'line') {
+          // Goblins spread onto a ring so they surround instead of stacking.
+          const angle = this.packOffset * Math.PI;
+          const targetX = playerPos.x + Math.cos(angle) * 1.9;
+          const targetZ = playerPos.z + Math.sin(angle) * 1.9;
+          scratchTarget.set(targetX, playerPos.y, targetZ);
+          if (dist > 2.4) this.moveTowards(scratchTarget, this.effSpeed, dt);
+          else this.moveTowards(playerPos, this.effSpeed * 0.5, dt);
         } else {
           this.moveTowards(playerPos, this.effSpeed, dt);
         }

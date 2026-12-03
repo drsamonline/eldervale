@@ -44,9 +44,15 @@ interface Projectile {
  * Hitboxes are sphere queries (distance + facing cone) rather than a physics
  * engine: cheap, deterministic and enough for a two-attack combo.
  */
+/** Scratch vectors so the hit path allocates nothing. */
+const scratchHit = new THREE.Vector3();
+
 export class CombatSystem {
   private enemies: Enemy[] = [];
   private readonly numbers: DamageNumber[] = [];
+  /** C-08: sparks and ground decals, both pooled. */
+  private readonly sparks: Array<{ mesh: THREE.Mesh; velocity: THREE.Vector3; life: number }> = [];
+  private readonly decals: Array<{ mesh: THREE.Mesh; life: number }> = [];
   private hitstopTimer = 0;
   private readonly scene: THREE.Scene;
   private readonly bus: EventBus;
@@ -68,6 +74,7 @@ export class CombatSystem {
     this.bus = bus;
     this.audio = audio;
     this.buildPool();
+    this.buildImpactPool();
   }
 
   /** Who enemy projectiles can hit, and where the ground is. */
@@ -77,6 +84,78 @@ export class CombatSystem {
 
   setGroundSampler(fn: (x: number, z: number) => number): void {
     this.groundAt = fn;
+  }
+
+  private buildImpactPool(): void {
+    const sparkGeometry = new THREE.BoxGeometry(0.06, 0.06, 0.06);
+    const sparkMaterial = new THREE.MeshBasicMaterial({ color: 0xffd9a0, transparent: true });
+    for (let i = 0; i < 40; i++) {
+      const mesh = new THREE.Mesh(sparkGeometry, sparkMaterial.clone());
+      mesh.visible = false;
+      this.scene.add(mesh);
+      this.sparks.push({ mesh, velocity: new THREE.Vector3(), life: 0 });
+    }
+
+    const decalGeometry = new THREE.PlaneGeometry(0.7, 0.7);
+    decalGeometry.rotateX(-Math.PI / 2);
+    for (let i = 0; i < 12; i++) {
+      const mesh = new THREE.Mesh(
+        decalGeometry,
+        new THREE.MeshBasicMaterial({ color: 0x1a1210, transparent: true, opacity: 0, depthWrite: false }),
+      );
+      mesh.visible = false;
+      this.scene.add(mesh);
+      this.decals.push({ mesh, life: 0 });
+    }
+  }
+
+  /** A short spray of sparks plus a scuff on the ground. */
+  private spawnImpact(position: THREE.Vector3, colour: number): void {
+    for (let i = 0; i < 5; i++) {
+      const spark = this.sparks.find((s) => s.life <= 0);
+      if (!spark) break;
+      spark.life = 0.32;
+      spark.mesh.visible = true;
+      spark.mesh.position.copy(position);
+      (spark.mesh.material as THREE.MeshBasicMaterial).color.setHex(colour);
+      (spark.mesh.material as THREE.MeshBasicMaterial).opacity = 1;
+      spark.velocity.set((Math.random() - 0.5) * 4, 1.5 + Math.random() * 2.5, (Math.random() - 0.5) * 4);
+    }
+
+    const groundY = this.groundAt ? this.groundAt(position.x, position.z) : position.y - 0.8;
+    const decal = this.decals.find((d) => d.life <= 0);
+    if (decal) {
+      decal.life = 7;
+      decal.mesh.visible = true;
+      decal.mesh.position.set(position.x, groundY + 0.02, position.z);
+      decal.mesh.rotation.y = Math.random() * Math.PI;
+      (decal.mesh.material as THREE.MeshBasicMaterial).opacity = 0.5;
+    }
+  }
+
+  private updateImpacts(dt: number): void {
+    for (const spark of this.sparks) {
+      if (spark.life <= 0) continue;
+      spark.life -= dt;
+      if (spark.life <= 0) {
+        spark.mesh.visible = false;
+        continue;
+      }
+      spark.velocity.y -= 9 * dt;
+      spark.mesh.position.addScaledVector(spark.velocity, dt);
+      (spark.mesh.material as THREE.MeshBasicMaterial).opacity = Math.max(0, spark.life / 0.32);
+    }
+
+    for (const decal of this.decals) {
+      if (decal.life <= 0) continue;
+      decal.life -= dt;
+      if (decal.life <= 0) {
+        decal.mesh.visible = false;
+        continue;
+      }
+      // Fade over the last second so it does not pop out.
+      (decal.mesh.material as THREE.MeshBasicMaterial).opacity = Math.min(0.5, decal.life * 0.5);
+    }
   }
 
   private buildProjectiles(): void {
@@ -201,6 +280,10 @@ export class CombatSystem {
                 ? 0x8fd6ff
                 : 0xffd166;
         this.spawnNumber(`${damage}`, enemy.position, colour);
+        this.spawnImpact(
+          scratchHit.set(enemy.position.x, enemy.position.y + enemy.height * 0.55, enemy.position.z),
+          colour,
+        );
         this.hitstopTimer = HITSTOP_SECONDS;
         this.audio.play('hit');
       }
@@ -243,6 +326,7 @@ export class CombatSystem {
   }
 
   update(dt: number): void {
+    this.updateImpacts(dt);
     if (this.hitstopTimer > 0) this.hitstopTimer -= dt;
     this.updateProjectiles(dt);
 
