@@ -165,5 +165,19 @@
       "fire": 1.1,
       "frost": 0.9
     }
+  },
+  "debt": {
+    "name": "The River's Debt",
+    "hp": 460,
+    "damage": 24,
+    "speed": 2.4,
+    "xp": 700,
+    "attackRange": 3.4,
+    "attackCooldown": 1.5,
+    "windup": 1.0,
+    "resist": {
+      "fire": 0.7,
+      "frost": 1.3
+    }
   }
 }

@@ -13,6 +13,7 @@ aspiration.
 | [data/structures.md](data/structures.md) | `structures.json` — the prop format and the editor |
 | [save-schema.md](save-schema.md) | Save v3, migration, export/import |
 | [performance.md](performance.md) | How to measure the game on your own hardware |
+| [localisation.md](localisation.md) | The string table, `t()`, and adding a locale |
 
 ## Editing content
 

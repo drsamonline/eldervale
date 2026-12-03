@@ -176,6 +176,32 @@
         "stamina": 0.15
       },
       "damageType": "physical"
+    },
+    {
+      "id": "debt_scale",
+      "name": "River's Scale",
+      "type": "trinket",
+      "stack": 1,
+      "icon": "RS",
+      "desc": "A plate of something that lived in the water longer than the village has stood.",
+      "stats": {
+        "hp": 30,
+        "stamina": 0.2
+      },
+      "set": "river"
+    },
+    {
+      "id": "river_mail",
+      "name": "River Mail",
+      "type": "armor",
+      "stack": 1,
+      "icon": "RM",
+      "desc": "Leather over scale. Heavy, cold, and it does not tear.",
+      "stats": {
+        "hp": 20,
+        "reduction": 0.14
+      },
+      "set": "river"
     }
   ]
 }

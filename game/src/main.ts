@@ -5,6 +5,7 @@ import { InputManager, type ActionName } from './core/InputManager';
 import { AssetManager, type CharacterId } from './core/AssetManager';
 import { SaveSystem, DEFAULT_SETTINGS, type SaveDataV3 } from './core/SaveSystem';
 import { Terrain } from './world/Terrain';
+import { t } from './core/i18n';
 import { WorldBuilder, type EnemySpawnType, type HerbSpawn } from './world/WorldBuilder';
 import { DayNight } from './world/DayNight';
 import { Weather } from './world/Weather';
@@ -68,6 +69,7 @@ const DROPS: Record<string, Array<{ id: string; count: number }>> = {
   choir: [{ id: 'choir_bell', count: 1 }, { id: 'health_potion', count: 4 }],
   knight: [{ id: 'health_potion', count: 2 }, { id: 'goblin_ear', count: 1 }],
   ferryman: [{ id: 'ferryman_hook', count: 1 }, { id: 'health_potion', count: 3 }],
+  debt: [{ id: 'debt_scale', count: 1 }, { id: 'health_potion', count: 4 }],
   alpha: [{ id: 'herb', count: 2 }, { id: 'health_potion', count: 1 }],
 };
 
@@ -369,6 +371,7 @@ class Game {
     this.bus.on('level:up', () => this.audio.play('levelup'));
     this.bus.on('quest:completed', (p) => {
       if (p.id === 'q_vale') this.world.activateShrine();
+      if (p.id === 'q_watch') this.spawnRiverDebt();
     });
 
     this.bus.on('quest:completed', () => {
@@ -492,6 +495,9 @@ class Game {
 
     if (save) {
       this.applySave(save);
+      // The quest state only exists after the save is applied, so the gated
+      // boss is spawned here rather than beside the static spawn table.
+      if (this.quests.isCompleted('q_watch')) this.spawnRiverDebt();
     } else {
       const startX = 0;
       const startZ = 12;
@@ -620,7 +626,9 @@ class Game {
                         ? 'knight'
                         : type === 'ferryman'
                           ? 'warden'
-                          : 'goblin';
+                          : type === 'debt'
+                            ? 'bog'
+                            : 'goblin';
     const asset = this.assets.createCharacter(characterId);
     const enemy = new Enemy(
       asset,
@@ -1264,16 +1272,15 @@ class Game {
       return;
     }
 
-    if (best.kind === 'npc') this.hud.setPrompt(`<kbd>E</kbd> Talk to ${best.npc.displayName}`);
-    else if (best.kind === 'herb') this.hud.setPrompt('<kbd>E</kbd> Gather Moonpetal');
-    else if (best.kind === 'door') this.hud.setPrompt(`<kbd>E</kbd> Enter ${best.door.name}`);
-    else if (best.kind === 'exit') this.hud.setPrompt('<kbd>E</kbd> Step outside');
-    else if (best.kind === 'hearth') this.hud.setPrompt('<kbd>E</kbd> Use the hearth');
+    const kbd = '<kbd>E</kbd> ';
+    if (best.kind === 'npc') this.hud.setPrompt(kbd + t('prompt.talk', { name: best.npc.displayName }));
+    else if (best.kind === 'herb') this.hud.setPrompt(kbd + t('prompt.gather'));
+    else if (best.kind === 'door') this.hud.setPrompt(kbd + t('prompt.door', { name: best.door.name }));
+    else if (best.kind === 'exit') this.hud.setPrompt(kbd + t('prompt.exit'));
+    else if (best.kind === 'hearth') this.hud.setPrompt(kbd + t('prompt.hearth'));
     else if (best.kind === 'chest')
-      this.hud.setPrompt(
-        this.world.arenaChest.unlocked ? '<kbd>E</kbd> Open the chest' : '<kbd>E</kbd> Sealed — the Warden holds the key',
-      );
-    else this.hud.setPrompt('<kbd>E</kbd> Pull the lever');
+      this.hud.setPrompt(kbd + (this.world.arenaChest.unlocked ? t('prompt.chest') : t('prompt.chestLocked')));
+    else this.hud.setPrompt(kbd + t('prompt.lever'));
 
     if (this.input.wasPressed('interact')) this.interact(best);
   }
@@ -1516,6 +1523,26 @@ class Game {
   }
 
   /**
+   * The fifth boss only exists once the far-bank chain is finished: the nets go
+   * back in the water and something old comes up with them.
+   */
+  private spawnRiverDebt(): void {
+    if (this.enemies.some((enemy) => enemy.type === 'debt' && !enemy.isDead)) return;
+    const site = this.world.debtSite;
+    const boss = this.addEnemy(
+      'boss_debt',
+      'debt',
+      site.x,
+      this.terrain.sampleHeight(site.x, site.z),
+      site.z,
+      { patrolRadius: 5, boss: true, arena: { x: site.x, z: site.z, r: 12 } },
+    );
+    if (!boss) return;
+    this.hud.toast('Something surfaces in the water', 'bad');
+    this.audio.play('quest');
+  }
+
+  /**
    * When the snow is heavy, three cultists begin a ritual at the north cairn.
    * Kill all three for the reward; it runs once per session.
    */
@@ -1614,7 +1641,7 @@ class Game {
       if (this.knownRecipes.has(recipe.id)) continue;
       if (recipe.inputs.every((input) => this.inventory.countOf(input.id) > 0)) {
         this.knownRecipes.add(recipe.id);
-        this.hud.toast(`Recipe learned: ${recipe.name}`, 'good');
+        this.hud.toast(t('toast.recipeLearned', { name: recipe.name }), 'good');
       }
     }
   }

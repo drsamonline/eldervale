@@ -48,7 +48,8 @@ export type EnemySpawnType =
   | 'cultist'
   | 'choir'
   | 'knight'
-  | 'ferryman';
+  | 'ferryman'
+  | 'debt';
 
 export interface EnemySpawn {
   id: string;
@@ -181,6 +182,8 @@ export class WorldBuilder {
     light.position.set(room.hearth.x, room.hearth.y + 1.3, room.hearth.z);
   }
 
+  /** Where the River's Debt surfaces once the far-bank chain is done. */
+  readonly debtSite = { x: -34, z: 104 };
   /** Rune circle at the north cairn: lights when the snow ritual starts. */
   private ritualRune: THREE.Mesh | null = null;
   readonly ritualSite = { x: 12, z: 128 };
@@ -1256,7 +1259,8 @@ export class WorldBuilder {
         | 'alpha'
         | 'cultist'
         | 'knight'
-        | 'ferryman';
+        | 'ferryman'
+  | 'debt';
     }> = [
       { x: 44, z: 34, radius: 9, count: 2, type: 'goblin' },
       { x: -46, z: 30, radius: 10, count: 2, type: 'hound' },

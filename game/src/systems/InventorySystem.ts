@@ -82,6 +82,12 @@ export const GEAR_SETS: GearSet[] = [
     pieces: ['warden_plate', 'bog_heart'],
     bonus: { hp: 25, reduction: 0.05 },
   },
+  {
+    id: 'river',
+    name: "River's Debt",
+    pieces: ['river_mail', 'debt_scale'],
+    bonus: { hp: 40, damage: 8, stamina: 0.1 },
+  },
 ];
 
 export class InventorySystem {

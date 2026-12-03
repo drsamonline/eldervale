@@ -234,6 +234,29 @@
         "id": "frost_edge",
         "count": 1
       }
+    },
+    {
+      "id": "r_river_mail",
+      "name": "River Mail",
+      "desc": "Leather stitched over a river scale.",
+      "inputs": [
+        {
+          "id": "leather_vest",
+          "count": 1
+        },
+        {
+          "id": "debt_scale",
+          "count": 1
+        },
+        {
+          "id": "goblin_ear",
+          "count": 2
+        }
+      ],
+      "output": {
+        "id": "river_mail",
+        "count": 1
+      }
     }
   ]
 }

@@ -48,6 +48,7 @@ A vertical slice of an action RPG: one village, one dungeon, a forest, a river, 
 | **Input** | Rebindable action map · pointer-lock mouse look · gamepad · **touch stick + four buttons, shown only on coarse-pointer devices** |
 | **HUD** | HP / stamina / XP bars · **skill-point pip** · hotbar · quest tracker · **boss health bar** · **fog-of-war minimap** · **scrolling compass** · toasts · damage vignette |
 | **Touch** | 78 px thumb targets, 132 px stick lifted clear of the hotbar, safe-area insets |
+| **Localisation** | UI strings in `data/strings.json` behind `t()` — prompts and toasts already routed, menus next |
 | **Accessibility** | Three HUD palettes (default / deuteranopia / protanopia) · reduced-motion mode that stops the decorative loops |
 | **Install** | PWA manifest + service worker — installs to the home screen and runs offline after the first load |
 | **Audio** | Howler with synthesised SFX · footsteps by surface · enemy growls, swings and death cries · **ambient beds**: wind, river (rises near the water) and hearth crackle indoors |
@@ -96,7 +97,7 @@ Click the canvas to lock the pointer. URL flags: `?quality=low|medium|high`, `?p
 | NPCs, dialogue, quests, inventory, XP | No quest chains / prerequisites |
 | HUD, menus, settings, rebinding, touch, PWA | Touch verified in an emulated 390×844 viewport, not on hardware |
 | Save v3 with 3 slots, picker, delete, objective progress, migration | Cloud/export saves |
-| Budgets measured, 56 unit tests behind a coverage gate + a headless E2E smoke in CI, adaptive quality, frame-log harness | Real-device performance |
+| Budgets measured, 62 unit tests behind a coverage gate + a headless E2E smoke in CI, adaptive quality, frame-log harness | Real-device performance |
 
 Full breakdown: **[ROADMAP.md](ROADMAP.md)** · Backlog of 84 items: **[ENHANCEMENTS.md](ENHANCEMENTS.md)** · Build order and gates: **[PLAN.md](PLAN.md)** · Module map: **[documentation/architecture.md](documentation/architecture.md)**
 
@@ -125,7 +126,7 @@ Gameplay runs on a fixed 1/60 s accumulator (max 5 steps per frame); rendering i
 
 | Budget | Target | Measured |
 | --- | --- | --- |
-| Bundle (gzipped) | < 25 MB | **300 KB** |
+| Bundle (gzipped) | < 25 MB | **302 KB** |
 | Draw calls | ≤ 150 | **~60** |
 | Visible triangles | ≤ 300k | **~62k** |
 | Terrain | ≤ 65k tris | 32,768 |

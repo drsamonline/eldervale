@@ -65,6 +65,7 @@
         <a href="#data-enemies">`enemies.json`</a>
         <a href="#data-structures">`structures.json`</a>
         <a href="#performance">Performance on your hardware</a>
+        <a href="#localisation">Localisation</a>
   <p style="margin-top:18px"><a href="../..">← back to the game</a></p>
 </nav>
 <main>
@@ -108,6 +109,10 @@ aspiration.</p>
 <tr>
 <td><a href="performance.md">performance.md</a></td>
 <td>How to measure the game on your own hardware</td>
+</tr>
+<tr>
+<td><a href="localisation.md">localisation.md</a></td>
+<td>The string table, <code>t()</code>, and adding a locale</td>
 </tr>
 </tbody></table>
 <h2>Editing content</h2>
@@ -818,6 +823,41 @@ guessed.</p>
 <td>CI: headless E2E smoke on every push</td>
 </tr>
 </tbody></table>
+
+    </section>
+<section id="localisation">
+      <h2>Localisation</h2>
+      <p class="src">documentation/localisation.md</p>
+      <p>UI strings live in <code>game/src/data/strings.json</code>, keyed by screen and read through
+<code>t()</code> in <code>game/src/core/i18n.ts</code>.</p>
+<pre><code class="language-ts">import { t } from &#39;./core/i18n&#39;;
+
+hud.setPrompt(t(&#39;prompt.door&#39;, { name: &#39;Cottage 3&#39; }));  // &quot;Enter Cottage 3&quot;
+</code></pre>
+<h2>Adding a locale</h2>
+<ol>
+<li>Copy the <code>en</code> object in <code>strings.json</code> under a new key (<code>hi</code>, <code>ta</code>, …).</li>
+<li>Translate the values. Do not change the keys or the <code>{placeholders}</code>.</li>
+<li>Call <code>setLocale(&#39;hi&#39;)</code> at boot, or store the choice beside the other settings.</li>
+</ol>
+<p><code>setLocale</code> ignores a locale with no bundle and stays on English, so a partial
+translation can ship without breaking the game.</p>
+<h2>Rules</h2>
+<ul>
+<li><strong>Keys are stable.</strong> Renaming one is a code change, not a data change.</li>
+<li><strong>Placeholders are named</strong>, not positional: <code>{name}</code>, <code>{n}</code>, <code>{title}</code>. A
+missing variable leaves the placeholder visible rather than printing
+<code>undefined</code>.</li>
+<li><strong>A missing key falls back</strong> to English, then to the key itself, and warns once
+in the console so the gap shows up in testing.</li>
+<li><strong>Content is separate.</strong> Quest titles, item names and dialogue are content, not
+chrome; they are translated by localising those data files, not this table.</li>
+</ul>
+<h2>Current coverage</h2>
+<p>The first slice covers the interaction prompts, the quest-complete and
+recipe-learned toasts and the branch-closed message. The menus and settings panel
+still carry their English strings in <code>game/index.html</code>; the next slice is to move
+them into this table and render from it.</p>
 
     </section>
 </main>

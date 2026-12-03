@@ -1,4 +1,5 @@
 import type { EventBus } from '../core/EventBus';
+import { t } from '../core/i18n';
 import type { SaveQuest } from '../core/SaveSystem';
 
 export type ObjectiveType = 'kill' | 'collect' | 'talk';
@@ -187,7 +188,7 @@ export class QuestSystem {
       skipped: this.branchNotes(quest.def.id),
     });
     this.bus.emit('quest:completed', { id: quest.def.id, title: quest.def.title });
-    this.bus.emit('toast', { text: `Quest complete: ${quest.def.title}`, kind: 'good' });
+    this.bus.emit('toast', { text: t('toast.questComplete', { title: quest.def.title }), kind: 'good' });
 
     this.deps.giveXp(quest.def.rewards.xp);
     for (const item of quest.def.rewards.items) this.deps.giveItem(item.id, item.count);
