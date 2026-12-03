@@ -50,7 +50,8 @@ export type EnemySpawnType =
   | 'choir'
   | 'knight'
   | 'ferryman'
-  | 'debt';
+  | 'debt'
+  | 'dummy';
 
 export interface EnemySpawn {
   id: string;
@@ -1574,7 +1575,8 @@ export class WorldBuilder {
         | 'cultist'
         | 'knight'
         | 'ferryman'
-  | 'debt';
+  | 'debt'
+        | 'dummy';
     }> = [
       { x: 44, z: 34, radius: 9, count: 2, type: 'goblin', route: 'village_east' },
       { x: -46, z: 30, radius: 10, count: 2, type: 'hound' },
@@ -1585,6 +1587,8 @@ export class WorldBuilder {
       { x: -22, z: 118, radius: 7, count: 3, type: 'cultist' },
       { x: 56, z: -50, radius: 6, count: 2, type: 'knight' },
       { x: 106, z: 30, radius: 8, count: 2, type: 'hound', route: 'ridge_road' },
+      // A practice dummy by the east gate: it swings slowly and cannot kill you.
+      { x: 24, z: 24, radius: 1, count: 1, type: 'dummy' },
     ];
     let id = 0;
     for (const zone of zones) {

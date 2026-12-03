@@ -2,7 +2,7 @@ import type { EventBus } from '../core/EventBus';
 import { t } from '../core/i18n';
 import type { SaveQuest } from '../core/SaveSystem';
 
-export type ObjectiveType = 'kill' | 'collect' | 'talk';
+export type ObjectiveType = 'kill' | 'collect' | 'talk' | 'block' | 'parry' | 'riposte';
 
 export interface QuestObjective {
   type: ObjectiveType;
@@ -82,6 +82,11 @@ export class QuestSystem {
     this.bus.on('enemy:killed', (payload) => this.advance('kill', payload.type, 1));
     this.bus.on('item:collected', (payload) => this.advance('collect', payload.id, payload.count));
     this.bus.on('npc:talked', (payload) => this.advance('talk', payload.id, 1));
+    // Objectives that ask the player to use a defensive verb.
+    this.bus.on('player:blocked', (payload) =>
+      this.advance(payload.parried ? 'parry' : 'block', 'any', 1),
+    );
+    this.bus.on('player:riposte', () => this.advance('riposte', 'any', 1));
   }
 
   getDef(id: string): QuestDef | undefined {

@@ -692,7 +692,7 @@ export class Player extends Entity {
   private resolveSwing(): void {
     const forward = scratch.v1.set(-Math.sin(this.camYaw), 0, -Math.cos(this.camYaw));
     const heavy = this.state === 'attack2';
-    this.deps.combat.playerSwing({
+    const hits = this.deps.combat.playerSwing({
       origin: this.position,
       forward,
       range: heavy ? this.weaponProfile.range + 0.3 : this.weaponProfile.range,
@@ -708,6 +708,8 @@ export class Player extends Entity {
       heavy,
       knockback: heavy ? 6.5 : 3.2,
     });
+    // Quests can ask for a riposte, so the swing announces when one landed.
+    if (hits > 0 && this.riposteWindow > 0) this.deps.bus.emit('player:riposte', {});
   }
 
   private handleMovement(dt: number): void {

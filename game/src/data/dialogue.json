@@ -386,6 +386,10 @@
           "text": "Forge is cold and my arms ache. If you are heading north, carry word to Elder Maro for me.",
           "choices": [
             {
+              "text": "You look at my hands.",
+              "next": "drill"
+            },
+            {
               "text": "I'll take the message.",
               "action": "accept",
               "quest": "q_word",
@@ -504,6 +508,108 @@
               "text": "He did.",
               "action": "turnin",
               "quest": "q_word"
+            }
+          ]
+        },
+        "drill": {
+          "text": "You are carrying a blade and you flinch when it comes back at you. There is a dummy by the east gate. Block five blows on it and come back.",
+          "choices": [
+            {
+              "text": "Five blows.",
+              "action": "accept",
+              "quest": "q_drill_block",
+              "next": "drill_yes"
+            },
+            {
+              "text": "I know how to block.",
+              "action": "close"
+            }
+          ]
+        },
+        "drill_yes": {
+          "text": "Then it will be quick.",
+          "choices": [
+            {
+              "text": "Mm.",
+              "action": "close"
+            }
+          ]
+        },
+        "turnin_drill_block": {
+          "text": "Five held. Now the harder half \u2014 a block that lands just before the blow is a parry, and a parry staggers them.",
+          "choices": [
+            {
+              "text": "Show me the beat.",
+              "action": "turnin",
+              "quest": "q_drill_block"
+            }
+          ]
+        },
+        "drill_parry": {
+          "text": "Three parries. Time it, do not hold it.",
+          "choices": [
+            {
+              "text": "I'll time it.",
+              "action": "accept",
+              "quest": "q_drill_parry",
+              "next": "parry_yes"
+            },
+            {
+              "text": "Later.",
+              "action": "close"
+            }
+          ]
+        },
+        "parry_yes": {
+          "text": "Watch the shoulder, not the blade.",
+          "choices": [
+            {
+              "text": "Mm.",
+              "action": "close"
+            }
+          ]
+        },
+        "turnin_drill_parry": {
+          "text": "Three. Good. Last thing: after a parry there is a moment where your swing lands double. Take it.",
+          "choices": [
+            {
+              "text": "I'll take it.",
+              "action": "turnin",
+              "quest": "q_drill_parry"
+            }
+          ]
+        },
+        "drill_riposte": {
+          "text": "Three ripostes. Parry, then hit before they recover. Do it on the dummy until it is not thinking.",
+          "choices": [
+            {
+              "text": "Three.",
+              "action": "accept",
+              "quest": "q_drill_riposte",
+              "next": "riposte_yes"
+            },
+            {
+              "text": "Later.",
+              "action": "close"
+            }
+          ]
+        },
+        "riposte_yes": {
+          "text": "The forge is open to you either way.",
+          "choices": [
+            {
+              "text": "Mm.",
+              "action": "close"
+            }
+          ]
+        },
+        "turnin_drill_riposte": {
+          "text": "Then you are not carrying a blade any more, you are using one. Take the sword. It is the last one I made before the flood.",
+          "choices": [
+            {
+              "text": "Thank you.",
+              "action": "turnin",
+              "quest": "q_drill_riposte"
             }
           ]
         }

@@ -1046,6 +1046,84 @@
         ]
       },
       "journalNote": "He looked, and came back, and said nothing about it."
+    },
+    {
+      "id": "q_drill_block",
+      "title": "Guard Drill",
+      "description": "Bram will not sell to someone who cannot hold a guard. Block five blows on the dummy by the east gate.",
+      "giver": "villager_a",
+      "faction": "village",
+      "objectives": [
+        {
+          "type": "block",
+          "targetId": "any",
+          "count": 5
+        }
+      ],
+      "rewards": {
+        "xp": 120,
+        "items": [
+          {
+            "id": "health_potion",
+            "count": 1
+          }
+        ]
+      },
+      "journalNote": "Five blows held. Bram nodded once, which is his way."
+    },
+    {
+      "id": "q_drill_parry",
+      "title": "On the Beat",
+      "description": "A block is surviving. A parry is winning. Parry three blows on the dummy.",
+      "giver": "villager_a",
+      "requires": [
+        "q_drill_block"
+      ],
+      "faction": "village",
+      "objectives": [
+        {
+          "type": "parry",
+          "targetId": "any",
+          "count": 3
+        }
+      ],
+      "rewards": {
+        "xp": 200,
+        "items": [
+          {
+            "id": "iron_dagger",
+            "count": 1
+          }
+        ]
+      },
+      "journalNote": "Three parries. He said you had the beat of it."
+    },
+    {
+      "id": "q_drill_riposte",
+      "title": "Answer the Blow",
+      "description": "A parry opens a moment. Land three ripostes inside it.",
+      "giver": "villager_a",
+      "requires": [
+        "q_drill_parry"
+      ],
+      "faction": "village",
+      "objectives": [
+        {
+          "type": "riposte",
+          "targetId": "any",
+          "count": 3
+        }
+      ],
+      "rewards": {
+        "xp": 300,
+        "items": [
+          {
+            "id": "iron_sword",
+            "count": 1
+          }
+        ]
+      },
+      "journalNote": "Three answers. The forge is yours to use."
     }
   ]
 }
