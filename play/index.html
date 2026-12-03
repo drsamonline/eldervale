@@ -249,9 +249,21 @@
       #inventory .panel { width: min(760px, 94vw); }
       .inv-wrap { display: grid; grid-template-columns: 1fr 220px; gap: 16px; }
       #inv-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
+      .shop-gold { font-size: 11px; letter-spacing: 0.12em; color: var(--gold); margin-bottom: 8px; }
+      .shop-row {
+        display: flex; align-items: center; gap: 10px; padding: 7px 0;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+      }
+      .shop-row b { flex: 1; font-size: 13px; }
+      .shop-row .price { font-size: 12px; color: var(--ink-dim); }
+      .shop-row .price.discounted { color: #7ee0a4; }
+      .shop-row .price s { opacity: 0.5; }
       .stash-wrap { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
       .stash-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 6px; }
       .stash-grid .inv-slot { min-height: 46px; }
+      #inv-detail .compare { font-size: 11px; margin-top: 4px; color: #9fb3bb; }
+      #inv-detail .compare .up { color: #7ee0a4; }
+      #inv-detail .compare .down { color: #e0574f; }
       .inv-slot[data-rarity="uncommon"] { box-shadow: inset 0 0 0 1px rgba(126, 224, 164, 0.55); }
       .inv-slot[data-rarity="rare"] { box-shadow: inset 0 0 0 1px rgba(232, 196, 121, 0.75); }
       .inv-slot {
@@ -462,7 +474,7 @@
         #inv-detail { border-left: 0; padding-left: 0; border-top: 1px solid rgba(255,255,255,0.08); padding-top: 10px; }
       }
     </style>
-    <script type="module" crossorigin src="/eldervale/play/assets/index-DvCwO3U2.js"></script>
+    <script type="module" crossorigin src="/eldervale/play/assets/index-l-h1d7vC.js"></script>
     <link rel="modulepreload" crossorigin href="/eldervale/play/assets/three-Bv5xWQHg.js">
     <link rel="modulepreload" crossorigin href="/eldervale/play/assets/postfx-DtR371zw.js">
     <link rel="modulepreload" crossorigin href="/eldervale/play/assets/audio-B3uvysex.js">
@@ -571,6 +583,16 @@
           <h3 data-i18n="quest.title">Quest Log</h3>
           <div id="quest-list"></div>
           <div class="close-row"><button id="quest-close" class="small" data-i18n="ui.closeKey" data-i18n-key="Tab">Close [Tab]</button></div>
+        </div>
+      </div>
+
+      <!-- ================= Shop ================= -->
+      <div id="shop" class="modal hidden">
+        <div class="panel" style="width: min(480px, 92vw)">
+          <h3 data-i18n="shop.title">Trader</h3>
+          <div id="shop-gold" class="shop-gold"></div>
+          <div id="shop-list"></div>
+          <div class="close-row"><button id="shop-close" class="small" data-i18n="ui.close">Close</button></div>
         </div>
       </div>
 

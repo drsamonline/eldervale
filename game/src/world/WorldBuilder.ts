@@ -187,6 +187,8 @@ export class WorldBuilder {
 
   /** Village stash chest, beside the well. */
   readonly stashChest = { x: 3.4, z: 15.2 };
+  /** Trader stall, opposite the stash. */
+  readonly shopSpot = { x: -4.2, z: 16.0 };
   /** Dungeon ceiling; fades when the camera rises above it. */
   private ceilingMesh: THREE.Mesh | null = null;
   /** Where the River's Debt surfaces once the far-bank chain is done. */
@@ -230,6 +232,7 @@ export class WorldBuilder {
     this.buildVillage(terrain, dayNight);
     this.buildShrine(terrain);
     this.buildStashChest(terrain);
+    this.buildShopStall(terrain);
     this.buildRitualRune(terrain);
     this.buildStructures(terrain);
     // The dungeon is the only place where walking straight at the player fails,
@@ -822,6 +825,35 @@ export class WorldBuilder {
 
   /** Height of the dungeon ceiling slab. */
   ceilingY = 7.2;
+
+  /** A plank stall with a canvas awning — the trader. */
+  private buildShopStall(terrain: Terrain): void {
+    const y = terrain.sampleHeight(this.shopSpot.x, this.shopSpot.z);
+    const parts: THREE.BufferGeometry[] = [];
+    parts.push(box(2.4, 0.14, 1, 0, 1, 0, 0x7a5f42));           // counter
+    parts.push(box(0.16, 1, 0.16, -1.1, 0.5, -0.4, 0x5a4530));
+    parts.push(box(0.16, 1, 0.16, 1.1, 0.5, -0.4, 0x5a4530));
+    parts.push(box(2.8, 0.12, 1.6, 0, 2.1, 0, 0x8a4a3a));        // awning
+    parts.push(box(0.12, 1.1, 0.12, -1.3, 1.55, -0.7, 0x5a4530));
+    parts.push(box(0.12, 1.1, 0.12, 1.3, 1.55, -0.7, 0x5a4530));
+    const merged = mergeGeometries(parts, false);
+    parts.forEach((g) => g.dispose());
+    if (!merged) return;
+    merged.translate(this.shopSpot.x, y, this.shopSpot.z);
+    const mesh = new THREE.Mesh(merged, PROP_MATERIAL);
+    mesh.name = 'shop_stall';
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+    this.group.add(mesh);
+    this.colliders.push({
+      minX: this.shopSpot.x - 1.3,
+      maxX: this.shopSpot.x + 1.3,
+      minZ: this.shopSpot.z - 0.6,
+      maxZ: this.shopSpot.z + 0.6,
+      minY: y - 1,
+      maxY: y + 1.1,
+    });
+  }
 
   /** A banded chest by the well: the village stash. */
   private buildStashChest(terrain: Terrain): void {

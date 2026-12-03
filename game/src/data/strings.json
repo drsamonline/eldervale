@@ -52,7 +52,9 @@
     "stash.title": "Stash",
     "stash.bag": "Bag",
     "stash.chest": "Chest",
-    "prompt.stash": "Open the stash"
+    "prompt.stash": "Open the stash",
+    "shop.title": "Trader",
+    "prompt.shop": "Trade"
   },
   "hi": {
     "menu.new": "नया खेल",
@@ -106,6 +108,8 @@
     "stash.title": "भंडार",
     "stash.bag": "थैला",
     "stash.chest": "संदूक",
-    "prompt.stash": "भंडार खोलें"
+    "prompt.stash": "भंडार खोलें",
+    "shop.title": "व्यापारी",
+    "prompt.shop": "व्यापार करें"
   }
 }

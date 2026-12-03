@@ -24,6 +24,7 @@ import { CraftingUI } from './ui/Crafting';
 import { SkillsUI } from './ui/Skills';
 import { QuestLogUI } from './ui/QuestLog';
 import { StashUI } from './ui/Stash';
+import { ShopUI } from './ui/Shop';
 import { MainMenu, type GameSettings } from './ui/MainMenu';
 import { LoadingScreen } from './ui/LoadingScreen';
 import { Minimap } from './ui/Minimap';
@@ -83,6 +84,7 @@ type InteractTarget =
   | { kind: 'hearth' }
   | { kind: 'chest' }
   | { kind: 'stash' }
+  | { kind: 'shop' }
   | null;
 
 type GameState = 'boot' | 'menu' | 'playing' | 'paused';
@@ -143,6 +145,7 @@ class Game {
   private lockTarget: Enemy | null = null;
   private timerTick = 0;
   private stashUI!: StashUI;
+  private shopUI!: ShopUI;
   /** Seconds of cooldown left per hotbar slot. */
   private readonly hotbarCooldown = [0, 0, 0, 0];
   /** E-09: three hounds walk the village after dark and leave at dawn. */
@@ -334,6 +337,12 @@ class Game {
       }
       return true;
     });
+    this.shopUI = new ShopUI(
+      this.inventory,
+      this.bus,
+      (faction) => this.quests.standing(faction),
+      () => this.hud.setHotbar(this.inventory.toSave(), this.inventory.equipped),
+    );
     this.stashUI = new StashUI(this.inventory, this.bus, () => {
       this.hud.setHotbar(this.inventory.toSave(), this.inventory.equipped);
     });
@@ -396,6 +405,9 @@ class Game {
       if (p.type === 'warden') this.world.unlockArenaChest();
       this.checkRitualProgress(p.id);
       this.player?.addXp(p.xp);
+      // Coin, so the trader has something to take.
+      const coin = p.type === 'debt' ? 220 : p.type === 'warden' ? 160 : p.type === 'bog' ? 180 : p.type === 'choir' ? 150 : p.type === 'ferryman' ? 140 : p.type === 'brute' || p.type === 'alpha' ? 30 : p.type === 'knight' ? 25 : 12;
+      this.inventory.addGold(coin);
       const drops = DROPS[p.type] ?? [];
       for (const drop of drops) {
         const added = this.inventory.add(drop.id, drop.count);
@@ -750,6 +762,7 @@ class Game {
         xp: this.player.xp,
         inventory: this.inventory.toSave(),
         equipped: this.inventory.equipped,
+      gold: this.inventory.gold,
         armor: this.inventory.armor,
         trinket: this.inventory.trinket,
       },
@@ -800,6 +813,7 @@ class Game {
       save.player.armor ?? null,
       save.player.trinket ?? null,
     );
+    this.inventory.gold = save.player.gold ?? 0;
     this.quests.fromSave(save.quests);
     this.skills.fromSave(save.skills ?? { points: 1, unlocked: [] });
     this.knownRecipes.clear();
@@ -1328,6 +1342,13 @@ class Game {
       }
     }
 
+    const shop = this.world.shopSpot;
+    const shopDist = Math.hypot(shop.x - player.position.x, shop.z - player.position.z);
+    if (shopDist < 2.6 && shopDist < bestDist) {
+      bestDist = shopDist;
+      best = { kind: 'shop' };
+    }
+
     const stash = this.world.stashChest;
     const stashDist = Math.hypot(stash.x - player.position.x, stash.z - player.position.z);
     if (stashDist < 2.4 && stashDist < bestDist) {
@@ -1376,6 +1397,7 @@ class Game {
     else if (best.kind === 'exit') this.hud.setPrompt(kbd + t('prompt.exit'));
     else if (best.kind === 'hearth') this.hud.setPrompt(kbd + t('prompt.hearth'));
     else if (best.kind === 'stash') this.hud.setPrompt(kbd + t('prompt.stash'));
+    else if (best.kind === 'shop') this.hud.setPrompt(kbd + t('prompt.shop'));
     else if (best.kind === 'chest')
       this.hud.setPrompt(kbd + (this.world.arenaChest.unlocked ? t('prompt.chest') : t('prompt.chestLocked')));
     else this.hud.setPrompt(kbd + t('prompt.lever'));
@@ -1414,6 +1436,13 @@ class Game {
       }
       this.audio.play('door');
       this.hud.toast(`Inside ${target.door.name}`, 'info');
+      return;
+    }
+
+    if (target.kind === 'shop') {
+      this.shopUI.open();
+      this.releasePointer();
+      this.audio.play('ui');
       return;
     }
 

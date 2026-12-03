@@ -1,6 +1,6 @@
 import { el, escapeHtml } from './HUD';
 import type { EventBus } from '../core/EventBus';
-import type { InventorySystem } from '../systems/InventorySystem';
+import type { InventorySystem, ItemDef } from '../systems/InventorySystem';
 import type { AudioManager } from '../audio/AudioManager';
 
 /** 5×4 inventory grid with selection, equip and use. */
@@ -90,6 +90,40 @@ export class InventoryUI {
     }
   }
 
+  /** Difference between this item and the one in its slot, as ± lines. */
+  private compare(def: ItemDef, isEquipped: boolean): string {
+    if (isEquipped) return '';
+    const slotId =
+      def.type === 'weapon'
+        ? this.inventory.equipped
+        : def.type === 'armor'
+          ? this.inventory.armor
+          : def.type === 'trinket'
+            ? this.inventory.trinket
+            : null;
+    if (!slotId) return '';
+    const current = this.inventory.getDef(slotId);
+    if (!current) return '';
+
+    const pairs: Array<[string, number, number]> = [
+      ['damage', def.stats?.damage ?? def.damage ?? 0, current.stats?.damage ?? current.damage ?? 0],
+      ['health', def.stats?.hp ?? 0, current.stats?.hp ?? 0],
+      ['% less damage', (def.stats?.reduction ?? 0) * 100, (current.stats?.reduction ?? 0) * 100],
+      ['% stamina', (def.stats?.stamina ?? 0) * 100, (current.stats?.stamina ?? 0) * 100],
+    ];
+    const lines = pairs
+      .map(([label, mine, theirs]) => {
+        const delta = Math.round((mine - theirs) * 10) / 10;
+        if (delta === 0) return '';
+        const sign = delta > 0 ? '+' : '';
+        const cls = delta > 0 ? 'up' : 'down';
+        return `<span class="${cls}">${sign}${delta} ${label}</span>`;
+      })
+      .filter(Boolean);
+    if (lines.length === 0) return '<div class="compare">Same as equipped</div>';
+    return `<div class="compare">vs ${escapeHtml(current.name)}: ${lines.join(' · ')}</div>`;
+  }
+
   render(): void {
     this.renderEquipment();
     this.grid.innerHTML = '';
@@ -170,7 +204,11 @@ export class InventoryUI {
       stat = '<div class="stat">Material</div>';
     }
 
-    this.detail.innerHTML = `<h4>${escapeHtml(def.name)}</h4>${stat}<p>${escapeHtml(def.desc)}</p><p>Owned: ${slot.count}</p>`;
+    // I-08: compare against whatever is already in that slot.
+    const comparison = this.compare(def, isEquipped);
+    this.detail.innerHTML =
+      `<h4>${escapeHtml(def.name)}</h4>${stat}${comparison}` +
+      `<p>${escapeHtml(def.desc)}</p><p>Owned: ${slot.count}</p>`;
     const equippable = def.type === 'weapon' || def.type === 'armor' || def.type === 'trinket';
     this.useButton.disabled = def.type === 'material';
     this.useButton.textContent = equippable ? (isEquipped ? 'Equipped' : 'Equip') : 'Use';

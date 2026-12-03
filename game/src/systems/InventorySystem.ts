@@ -105,6 +105,8 @@ export const GEAR_SETS: GearSet[] = [
 
 export class InventorySystem {
   readonly slots: Array<InventorySlot | null> = new Array(INVENTORY_SIZE).fill(null);
+  /** Coin, spent at the trader. */
+  gold = 0;
   /** Weapon slot; kept as `equipped` because the HUD and saves already use it. */
   equipped: string | null = null;
   armor: string | null = null;
@@ -178,6 +180,19 @@ export class InventorySystem {
   }
 
   /** Removes up to `count`; returns how many were removed. */
+  addGold(amount: number): void {
+    this.gold = Math.max(0, this.gold + amount);
+    this.bus.emit('inventory:changed', undefined as never);
+  }
+
+  /** Spends gold if there is enough; returns whether the purchase went through. */
+  spendGold(amount: number): boolean {
+    if (amount > this.gold) return false;
+    this.gold -= amount;
+    this.bus.emit('inventory:changed', undefined as never);
+    return true;
+  }
+
   /** Takes `count` from one specific slot — used when a stack moves wholesale. */
   removeAt(index: number, count: number): number {
     const slot = this.slots[index];

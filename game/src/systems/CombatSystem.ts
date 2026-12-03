@@ -48,6 +48,7 @@ interface Projectile {
  */
 /** Scratch vectors so the hit path allocates nothing. */
 const scratchHit = new THREE.Vector3();
+const scratchAim = new THREE.Vector3();
 
 export class CombatSystem {
   private enemies: Enemy[] = [];
@@ -248,6 +249,27 @@ export class CombatSystem {
   /** Melee sweep from the player. Returns how many enemies were hit. */
   playerSwing(params: SwingParams): number {
     const forward = this.scratchVec.copy(params.forward).setY(0).normalize();
+    // Aim assist: if nothing is inside the swing arc but something is close and
+    // roughly ahead, bend the arc onto it — a pad swing should not miss by 10°.
+    let bestTarget: { x: number; z: number } | null = null;
+    let bestScore = -1;
+    for (const enemy of this.enemies) {
+      if (enemy.isDead) continue;
+      const dx = enemy.position.x - params.origin.x;
+      const dz = enemy.position.z - params.origin.z;
+      const dist = Math.hypot(dx, dz);
+      if (dist > params.range + enemy.radius + 0.6 || dist < 0.001) continue;
+      const dot = (dx / dist) * forward.x + (dz / dist) * forward.z;
+      if (dot < Math.cos(Math.min(Math.PI, params.halfAngle + 0.55))) continue;
+      if (dot > bestScore) {
+        bestScore = dot;
+        bestTarget = { x: dx, z: dz };
+      }
+    }
+    if (bestTarget) {
+      const length = Math.hypot(bestTarget.x, bestTarget.z) || 1;
+      forward.lerp(scratchAim.set(bestTarget.x / length, 0, bestTarget.z / length), 0.45).normalize();
+    }
     const cosHalf = Math.cos(params.halfAngle);
     let hits = 0;
 

@@ -58,6 +58,7 @@ export interface SaveDataV3 {
     equipped: string | null;
     armor?: string | null;
     trinket?: string | null;
+    gold?: number;
   };
   quests: {
     active: SaveQuest[];
@@ -115,6 +116,7 @@ interface SaveDataV1 {
     equipped: string | null;
     armor?: string | null;
     trinket?: string | null;
+    gold?: number;
   };
   quests: { active: string[]; completed: string[] };
   timeOfDay: number;
@@ -438,6 +440,7 @@ export class SaveSystem {
         xp: isFiniteNumber(player.xp) ? Math.max(0, player.xp) : 0,
         inventory: asSlotArray(player.inventory),
         equipped: typeof player.equipped === 'string' ? player.equipped : null,
+        gold: isFiniteNumber(player.gold) ? Math.max(0, Math.round(player.gold)) : 0,
       },
       quests: {
         active: asStringArray(quests.active),
@@ -466,6 +469,7 @@ export class SaveSystem {
         xp: isFiniteNumber(player.xp) ? Math.max(0, player.xp) : 0,
         inventory: asSlotArray(player.inventory),
         equipped: typeof player.equipped === 'string' ? player.equipped : null,
+        gold: isFiniteNumber(player.gold) ? Math.max(0, Math.round(player.gold)) : 0,
         armor: typeof player.armor === 'string' ? player.armor : null,
         trinket: typeof player.trinket === 'string' ? player.trinket : null,
       },
@@ -498,6 +502,7 @@ export class SaveSystem {
         xp: isFiniteNumber(player.xp) ? Math.max(0, player.xp) : 0,
         inventory: asSlotArray(player.inventory),
         equipped: typeof player.equipped === 'string' ? player.equipped : null,
+        gold: isFiniteNumber(player.gold) ? Math.max(0, Math.round(player.gold)) : 0,
         armor: typeof player.armor === 'string' ? player.armor : null,
         trinket: typeof player.trinket === 'string' ? player.trinket : null,
       },

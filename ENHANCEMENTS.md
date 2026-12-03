@@ -5,11 +5,11 @@
 **Status is audited against the code, not against commit messages.** Where a
 shipped feature covers only part of an item, it says what is missing.
 
-Totals: **50 shipped · 14 partial · 21 open** across 84 items (one row added after the list was written).
+Totals: **53 shipped · 13 partial · 19 open** across 84 items (one row added after the list was written).
 
 ---
 
-## A — Combat & feel (12) — 5 shipped, 4 partial, 3 open
+## A — Combat & feel (12) — 6 shipped, 4 partial, 2 open
 
 | ID | Enhancement | Status |
 | --- | --- | --- |
@@ -22,7 +22,7 @@ Totals: **50 shipped · 14 partial · 21 open** across 84 items (one row added a
 | C-07 | Weapon classes with distinct clip timing and reach | **Partial** — 5 weapons differ in damage, stamina and element; timing is shared |
 | C-08 | Impact decals and hit sparks | Shipped — 5 sparks per hit and a scuff that fades over 7 s |
 | C-09 | Enemy stagger meter (poise) | Shipped — 40 poise, 9 per light hit, 26 per heavy, 0.9 s break |
-| C-10 | Aim-assist cone for the melee query | Open |
+| C-10 | Aim-assist cone for the melee query | Shipped — the arc bends up to ~31° onto a nearby target |
 | C-11 | Combat music state on first aggro | Open |
 | C-12 | Slash / blunt resistances | Open — fire and frost resistances shipped on a different axis |
 
@@ -56,7 +56,7 @@ Totals: **50 shipped · 14 partial · 21 open** across 84 items (one row added a
 | W-09 | Grass patches as instanced billboards | Open |
 | W-10 | Seasonal palette swap from one config object | Open |
 
-## D — Quests & narrative (8) — 5 shipped, 1 partial, 2 open
+## D — Quests & narrative (8) — 6 shipped, 0 partial, 2 open
 
 | ID | Enhancement | Status |
 | --- | --- | --- |
@@ -65,11 +65,11 @@ Totals: **50 shipped · 14 partial · 21 open** across 84 items (one row added a
 | Q-03 | Objective markers in world and on the minimap | Shipped — minimap pin + floating chevron |
 | Q-04 | Dialogue conditions (branch gated on quest or item) | Shipped — `requires: { questDone, questActive, hasItem }` |
 | Q-05 | Journal that unlocks lore as you explore | **Partial** — journal records outcomes; no lore unlock |
-| Q-06 | Faction reputation gating prices | **Partial** — standing tracked, saved and gating dialogue; no vendor to price |
+| Q-06 | Faction reputation gating prices | Shipped — a trader discounts 5 % per point of standing, capped at 30 % |
 | Q-07 | Cutscene camera on rails | Open |
 | Q-08 | Voice-over hooks per dialogue line | Open |
 
-## E — Inventory & progression (8) — 6 shipped, 1 partial, 1 open
+## E — Inventory & progression (8) — 7 shipped, 0 partial, 1 open
 
 | ID | Enhancement | Status |
 | --- | --- | --- |
@@ -80,7 +80,7 @@ Totals: **50 shipped · 14 partial · 21 open** across 84 items (one row added a
 | I-05 | Drag-and-drop slot rearrangement | Open |
 | I-06 | Weight or slot pressure plus a stash | Shipped — a 24-slot village stash, saved with the game |
 | I-07 | Consumable quick-slots with cooldowns | Shipped — digits 1–4 use the slot, 3 s cooldown |
-| I-08 | Tooltips comparing against equipped | **Partial** — detail panel only |
+| I-08 | Tooltips comparing against equipped | Shipped — ± deltas against the item in that slot |
 
 ## F — UI / UX (10) — 7 shipped, 2 partial, 1 open
 
