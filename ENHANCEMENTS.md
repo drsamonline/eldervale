@@ -5,11 +5,11 @@
 **Status is audited against the code, not against commit messages.** Where a
 shipped feature covers only part of an item, it says what is missing.
 
-Totals: **44 shipped · 14 partial · 27 open** across 84 items (one row added after the list was written).
+Totals: **47 shipped · 14 partial · 24 open** across 84 items (one row added after the list was written).
 
 ---
 
-## A — Combat & feel (12) — 4 shipped, 5 partial, 3 open
+## A — Combat & feel (12) — 5 shipped, 4 partial, 3 open
 
 | ID | Enhancement | Status |
 | --- | --- | --- |
@@ -18,7 +18,7 @@ Totals: **44 shipped · 14 partial · 27 open** across 84 items (one row added a
 | C-03 | Attack buffering: queue the next input in the last 30 % of a swing | Shipped — a press after the wind-up replays when the clip ends |
 | C-04 | Directional attacks — thrust / left / right from stick input | Open |
 | C-05 | Lock-on target cycling and camera framing | Shipped — `R` locks and cycles; the camera eases onto the target |
-| C-06 | Stamina cost curve + exhaustion state at zero | **Partial** — stamina drains and regenerates; no exhausted state |
+| C-06 | Stamina cost curve + exhaustion state at zero | Shipped — zero stamina winds you for 2.5 s: no sprint, no swing |
 | C-07 | Weapon classes with distinct clip timing and reach | **Partial** — 5 weapons differ in damage, stamina and element; timing is shared |
 | C-08 | Impact decals and hit sparks | Shipped — 5 sparks per hit and a scuff that fades over 7 s |
 | C-09 | Enemy stagger meter (poise) | Shipped — 40 poise, 9 per light hit, 26 per heavy, 0.9 s break |
@@ -69,7 +69,7 @@ Totals: **44 shipped · 14 partial · 27 open** across 84 items (one row added a
 | Q-07 | Cutscene camera on rails | Open |
 | Q-08 | Voice-over hooks per dialogue line | Open |
 
-## E — Inventory & progression (8) — 5 shipped, 2 partial, 1 open
+## E — Inventory & progression (8) — 6 shipped, 1 partial, 1 open
 
 | ID | Enhancement | Status |
 | --- | --- | --- |
@@ -79,10 +79,10 @@ Totals: **44 shipped · 14 partial · 27 open** across 84 items (one row added a
 | I-04 | Item rarity tiers with roll variance | Shipped — three tiers, per-drop rolls, tinted slots |
 | I-05 | Drag-and-drop slot rearrangement | Open |
 | I-06 | Weight or slot pressure plus a stash | Shipped — a 24-slot village stash, saved with the game |
-| I-07 | Consumable quick-slots with cooldowns | **Partial** — hotbar shows items 1–4; no cooldowns |
+| I-07 | Consumable quick-slots with cooldowns | Shipped — digits 1–4 use the slot, 3 s cooldown |
 | I-08 | Tooltips comparing against equipped | **Partial** — detail panel only |
 
-## F — UI / UX (10) — 6 shipped, 2 partial, 2 open
+## F — UI / UX (10) — 7 shipped, 2 partial, 1 open
 
 | ID | Enhancement | Status |
 | --- | --- | --- |
@@ -93,7 +93,7 @@ Totals: **44 shipped · 14 partial · 27 open** across 84 items (one row added a
 | U-05 | Controller glyph swapping from the detected pad | Open |
 | U-06 | First-run tutorial prompts that retire | Shipped — five one-shot hints, remembered in the save |
 | U-07 | Damage-number styling per type + crit variant | **Partial** — per-type colour; no crit |
-| U-08 | Loading screen with a painted scene | Open — bar and tip |
+| U-08 | Loading screen with a painted scene | Shipped — CSS vale: sky, ridges, river, trees, cottage |
 | U-09 | Photo mode: free camera, hide HUD, FOV slider | Shipped — no FOV slider |
 | U-10 | Localisation scaffold + RTL-safe layout | Shipped — English and Hindi; RTL untested |
 

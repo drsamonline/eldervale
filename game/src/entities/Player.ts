@@ -146,6 +146,8 @@ export class Player extends Entity {
   /** Distance walked since the last footstep, in metres. */
   private stepDistance = 0;
   private weaponDamage = 0;
+  /** Seconds left winded after stamina hits zero. */
+  private exhausted = 0;
   private photoMode = false;
   private gearMeshes: THREE.Mesh[] = [];
   private gearKey = '';
@@ -473,6 +475,17 @@ export class Player extends Entity {
   private spendStamina(amount: number): void {
     this.stamina = Math.max(0, this.stamina - amount);
     this.staminaCooldown = 1;
+    // Running dry winds you: no sprint, no swing, slower recovery.
+    if (this.stamina <= 0 && this.exhausted <= 0) {
+      this.exhausted = 2.5;
+      this.deps.bus.emit('player:exhausted', {});
+      this.deps.bus.emit('toast', { text: 'Exhausted — catch your breath', kind: 'bad' });
+    }
+  }
+
+  /** True while winded; the HUD tints the stamina bar with this. */
+  get isExhausted(): boolean {
+    return this.exhausted > 0;
   }
 
   /**
@@ -611,8 +624,9 @@ export class Player extends Entity {
     if (this.dodgeCooldown > 0) this.dodgeCooldown -= dt;
     if (this.rollTime === 0 && this.state === 'dodge') this.setState(this.locomotionState(), 0.12);
 
+    if (this.exhausted > 0) this.exhausted -= dt;
     if (this.staminaCooldown > 0) this.staminaCooldown -= dt;
-    else if (this.stamina < this.maxStamina) {
+    else if (this.exhausted <= 0 && this.stamina < this.maxStamina) {
       const regen = 22 * (1 + this.staminaBonus + this.skill.staminaRegen);
       this.stamina = Math.min(this.maxStamina, this.stamina + regen * dt);
     }
@@ -700,7 +714,8 @@ export class Player extends Entity {
       this.startRoll(wishX, wishZ, wishLen);
     }
 
-    const wantsSprint = !this.blocking && input.isDown('sprint') && wishLen > 0.1 && this.stamina > 4;
+    const wantsSprint =
+      !this.blocking && input.isDown('sprint') && wishLen > 0.1 && this.stamina > 4 && this.exhausted <= 0;
     const speedScale = attacking ? 0.25 : this.blocking ? 0.35 : 1;
     const skillSpeed = 1 + this.skill.moveSpeed;
     const targetSpeed = stunned ? 0 : wantsSprint ? RUN_SPEED * skillSpeed : WALK_SPEED * speedScale * skillSpeed;
@@ -867,7 +882,7 @@ export class Player extends Entity {
     if (this.state === 'attack1' || this.state === 'attack2') return;
     if (this.blocking) return;
 
-    if (input.wasPressed('attack') && this.stamina >= 8) this.beginAttack('attack1');
+    if (input.wasPressed('attack') && this.stamina >= 8 && this.exhausted <= 0) this.beginAttack('attack1');
     else if (input.wasPressed('heavy') && this.stamina >= 14) this.beginAttack('attack2');
   }
 

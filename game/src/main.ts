@@ -143,6 +143,8 @@ class Game {
   private lockTarget: Enemy | null = null;
   private timerTick = 0;
   private stashUI!: StashUI;
+  /** Seconds of cooldown left per hotbar slot. */
+  private readonly hotbarCooldown = [0, 0, 0, 0];
   private lockRing: THREE.Mesh | null = null;
   /** Snow ritual: three cultists at the north cairn, once per session. */
   private ritual: { started: boolean; done: boolean; ids: Set<string> } = {
@@ -1166,6 +1168,11 @@ class Game {
     if (this.photoMode && input.wasPressed('hidePlayer')) {
       this.player?.toggleHidden();
     }
+    if (!this.dialogueUI.isOpen && this.state === 'playing') {
+      for (let i = 0; i < 4; i++) {
+        if (input.wasPressed(`choice${i + 1}` as ActionName)) this.useHotbarSlot(i);
+      }
+    }
     if (this.photoMode && input.wasPressed('screenshot')) {
       this.captureScreenshot();
     }
@@ -1225,6 +1232,9 @@ class Game {
       this.updateMusic(player.position);
       this.updateRitual();
       this.quests.update(dt);
+      for (let i = 0; i < this.hotbarCooldown.length; i++) {
+        if (this.hotbarCooldown[i]! > 0) this.hotbarCooldown[i] = Math.max(0, this.hotbarCooldown[i]! - dt);
+      }
       if (this.quests.active.some((q) => q.def.timeLimit)) {
         this.timerTick += dt;
         if (this.timerTick >= 1) {
@@ -1758,6 +1768,22 @@ class Game {
         b.position.z += nz * push;
       }
     }
+  }
+
+  /**
+   * Digits 1-4 use the matching hotbar slot. Potions heal and start a cooldown;
+   * anything else is ignored, so a weapon slot cannot be "used".
+   */
+  private useHotbarSlot(slot: number): void {
+    if (this.hotbarCooldown[slot]! > 0) return;
+    const entry = this.inventory.slots[slot];
+    if (!entry) return;
+    const def = this.inventory.getDef(entry.id);
+    if (!def || def.type !== 'consumable') return;
+    if (!this.inventory.use(slot)) return;
+    this.hotbarCooldown[slot] = 3;
+    this.audio.play('pickup');
+    this.hud.setHotbar(this.inventory.toSave(), this.inventory.equipped);
   }
 
   /** Music follows the room: dungeon, combat, or open air. */

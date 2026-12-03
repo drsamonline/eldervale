@@ -45,6 +45,47 @@
       }
 
       /* ---------- Loading ---------- */
+      #loading .scene { position: absolute; inset: 0; overflow: hidden; }
+      #loading .sky {
+        position: absolute; inset: 0;
+        background: linear-gradient(180deg, #0d1b2a 0%, #23384a 42%, #6b5a4a 72%, #2a2a24 100%);
+      }
+      #loading .sun {
+        position: absolute; left: 62%; top: 34%; width: 90px; height: 90px; border-radius: 50%;
+        background: radial-gradient(circle, rgba(255, 200, 130, 0.55), rgba(255, 160, 90, 0) 70%);
+      }
+      #loading .ridge {
+        position: absolute; left: -5%; right: -5%; bottom: 26%; height: 34%;
+        background: #1b2733;
+        clip-path: polygon(0 62%, 12% 38%, 24% 55%, 38% 28%, 52% 52%, 66% 34%, 80% 58%, 92% 42%, 100% 60%, 100% 100%, 0 100%);
+      }
+      #loading .ridge.near { bottom: 16%; height: 30%; background: #141d26; opacity: 0.95; }
+      #loading .river {
+        position: absolute; left: 0; right: 0; bottom: 0; height: 18%;
+        background: linear-gradient(180deg, #2b3f52, #16222c);
+      }
+      #loading .tree {
+        position: absolute; bottom: 18%; width: 0; height: 0;
+        border-left: 9px solid transparent; border-right: 9px solid transparent;
+        border-bottom: 46px solid #0f1a14;
+      }
+      #loading .tree.t1 { left: 14%; transform: scale(1.2); }
+      #loading .tree.t2 { left: 22%; bottom: 20%; transform: scale(0.8); }
+      #loading .tree.t3 { right: 16%; bottom: 19%; transform: scale(1.05); }
+      #loading .cottage {
+        position: absolute; right: 24%; bottom: 17.5%; width: 42px; height: 26px;
+        background: #2a2118; border-radius: 2px;
+      }
+      #loading .cottage::after {
+        content: ''; position: absolute; left: -6px; top: -14px; width: 0; height: 0;
+        border-left: 27px solid transparent; border-right: 27px solid transparent;
+        border-bottom: 16px solid #1c1610;
+      }
+      #loading .loading-ui {
+        position: absolute; inset: 0; display: flex; flex-direction: column;
+        align-items: center; justify-content: center; gap: 10px; text-align: center;
+        background: radial-gradient(ellipse at center, rgba(6, 10, 13, 0.15), rgba(6, 10, 13, 0.75));
+      }
       #loading {
         background: radial-gradient(120% 90% at 50% 40%, #14232e 0%, #070b0f 70%);
         flex-direction: column; gap: 18px; z-index: 60;
@@ -105,6 +146,8 @@
       .vital-label { font-size: 10px; letter-spacing: 0.16em; color: var(--ink-dim); width: 26px; text-transform: uppercase; }
       .vital-track { flex: 1; height: 10px; background: rgba(0, 0, 0, 0.55); border-radius: 99px; overflow: hidden; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.09); }
       .vital-fill { height: 100%; width: 100%; border-radius: 99px; transition: width 0.16s linear; }
+      .vital-fill.exhausted { background: linear-gradient(90deg, #7a2b26, #e0574f); animation: exhausted-pulse 0.5s ease-in-out 5; }
+      @keyframes exhausted-pulse { 50% { opacity: 0.45; } }
       #hp-fill { background: linear-gradient(90deg, #8c2f2f, #e0574f); }
       #stam-fill { background: linear-gradient(90deg, #2f6b8c, #59c6d8); }
       #xp-fill { background: linear-gradient(90deg, #6b5a1f, var(--gold)); height: 6px; }
@@ -627,11 +670,26 @@
 
       <!-- ================= Loading ================= -->
       <div id="loading" class="screen">
-        <div class="brand">Eldervale</div>
-        <div class="sub">Loading the vale</div>
-        <div class="bar-track"><div class="bar-fill" id="loading-bar"></div></div>
-        <div id="loading-pct">0%</div>
-        <div id="loading-tip">Tip: sprinting drains stamina — it regenerates one second after you stop.</div>
+        <!-- A painted vale: sky, hills, the river, and the village. All CSS. -->
+        <div class="scene" aria-hidden="true">
+          <div class="sky"></div>
+          <div class="sun"></div>
+          <div class="ridge far"></div>
+          <div class="ridge near"></div>
+          <div class="river"></div>
+          <div class="tree t1"></div>
+          <div class="tree t2"></div>
+          <div class="tree t3"></div>
+          <div class="cottage"></div>
+        </div>
+        <div class="loading-ui">
+          <div class="brand">Eldervale</div>
+          <div class="sub">Loading the vale</div>
+          <div class="bar-track"><div class="bar-fill" id="loading-bar"></div></div>
+          <div id="loading-pct">0%</div>
+          <div id="loading-tip">Tip: sprinting drains stamina — it regenerates one second after you stop.</div>
+        </div>
+      </div>
       </div>
 
       <!-- ================= Touch controls ================= -->

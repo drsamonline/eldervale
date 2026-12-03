@@ -72,7 +72,8 @@ Six phases, built in order. A phase is only "done" when its exit criteria are ch
 | **v0.41.0** | Contact and company | Hit sparks and decals · pack behaviour · adaptive music |
 | **v0.42.0** | Paths and pressure | Dungeon navigation · positional audio · timed quests |
 | **v0.43.0** | Loot and rooms | Rarity rolls · reverb zones · controller glyphs |
-| **v0.44.0** (current) | Space and stance | Village stash · dungeon ceiling · poise meter |
+| **v0.44.0** | Space and stance | Village stash · dungeon ceiling · poise meter |
+| **v0.45.0** (current) | Breath and first impressions | Exhaustion · quick-slots · painted loading scene |
 | **v1.0.0** | Ship | Real-GPU profiling pass, audio mix, mobile pass, E2E smoke in CI |
 | **v1.1.0** | Combat depth | Block/parry, dodge roll, equipment slots, boss arena trigger |
 | **v1.2.0** | World | Second village, fast travel, weather, fishing/mining |

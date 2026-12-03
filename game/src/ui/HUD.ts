@@ -53,6 +53,10 @@ export class HUD {
       this.flashDamage();
     });
     bus.on('toast', (p) => this.toast(p.text, p.kind));
+    bus.on('player:exhausted', () => {
+      this.stamFill.classList.add('exhausted');
+      window.setTimeout(() => this.stamFill.classList.remove('exhausted'), 2500);
+    });
     bus.on('game:saved', () => {
       this.saveFlash.classList.remove('hidden');
       this.saveFlashTimer = 2.2;
