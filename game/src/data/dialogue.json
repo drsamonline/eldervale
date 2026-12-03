@@ -208,6 +208,10 @@
               "next": "accepted"
             },
             {
+              "text": "Your forge is cold.",
+              "next": "forge"
+            },
+            {
               "text": "Later.",
               "action": "close"
             }
@@ -238,6 +242,74 @@
             {
               "text": "Farewell.",
               "action": "close"
+            }
+          ]
+        },
+        "forge": {
+          "text": "Cold since the hounds took the burner. Three of them on the ridge. Clear it and I will fire the forge tonight.",
+          "choices": [
+            {
+              "text": "I'll clear it.",
+              "action": "accept",
+              "quest": "q_forge",
+              "next": "forge_yes"
+            },
+            {
+              "text": "Not today.",
+              "action": "close"
+            }
+          ]
+        },
+        "forge_yes": {
+          "text": "Then go while the light holds.",
+          "choices": [
+            {
+              "text": "Going.",
+              "action": "close"
+            }
+          ]
+        },
+        "turnin_forge": {
+          "text": "You cleared it. Listen \u2014 that is a forge you can hear.",
+          "choices": [
+            {
+              "text": "It is.",
+              "action": "turnin",
+              "quest": "q_forge"
+            }
+          ]
+        },
+        "charcoal": {
+          "text": "The burner's cache is still up there. Four bundles of moonpetal among the charcoal \u2014 bring them down.",
+          "choices": [
+            {
+              "text": "I'll fetch them.",
+              "action": "accept",
+              "quest": "q_charcoal",
+              "next": "charcoal_yes"
+            },
+            {
+              "text": "Later.",
+              "action": "close"
+            }
+          ]
+        },
+        "charcoal_yes": {
+          "text": "Mind the slope.",
+          "choices": [
+            {
+              "text": "Mm.",
+              "action": "close"
+            }
+          ]
+        },
+        "turnin_charcoal": {
+          "text": "Four bundles. Take this \u2014 I made it for a man who did not come back.",
+          "choices": [
+            {
+              "text": "I'll carry it well.",
+              "action": "turnin",
+              "quest": "q_charcoal"
             }
           ]
         }
@@ -454,6 +526,10 @@
               "next": "accepted"
             },
             {
+              "text": "You look tired, Tavin.",
+              "next": "vigil"
+            },
+            {
               "text": "Those archers on the old road\u2026",
               "next": "nest",
               "requires": {
@@ -544,6 +620,40 @@
               "text": "Thank you.",
               "action": "turnin",
               "quest": "q_nest_burn"
+            }
+          ]
+        },
+        "vigil": {
+          "text": "I mean to sit the cairn until dawn. If the ridge is quiet I will see it. Keep it quiet.",
+          "choices": [
+            {
+              "text": "I'll keep it clear.",
+              "action": "accept",
+              "quest": "q_vigil",
+              "next": "vigil_yes"
+            },
+            {
+              "text": "Not tonight.",
+              "action": "close"
+            }
+          ]
+        },
+        "vigil_yes": {
+          "text": "Then I will sit. Do not let them near.",
+          "choices": [
+            {
+              "text": "Understood.",
+              "action": "close"
+            }
+          ]
+        },
+        "turnin_vigil": {
+          "text": "Dawn came. I saw it. Sit with me a moment.",
+          "choices": [
+            {
+              "text": "A moment.",
+              "action": "turnin",
+              "quest": "q_vigil"
             }
           ]
         }

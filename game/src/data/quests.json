@@ -413,6 +413,88 @@
       },
       "journalNote": "You broke the circle with the water still low.",
       "faction": "bank"
+    },
+    {
+      "id": "q_forge",
+      "title": "Cold Iron",
+      "description": "Bram's forge has been cold since the hounds took the charcoal burner. Clear the ridge and he can fire it again.",
+      "giver": "villager_a",
+      "requires": [
+        "q_word"
+      ],
+      "faction": "village",
+      "objectives": [
+        {
+          "type": "kill",
+          "targetId": "hound",
+          "count": 3
+        }
+      ],
+      "rewards": {
+        "xp": 260,
+        "items": [
+          {
+            "id": "health_potion",
+            "count": 2
+          }
+        ]
+      },
+      "journalNote": "You cleared the ridge. Bram's forge is lit again."
+    },
+    {
+      "id": "q_charcoal",
+      "title": "The Burner's Debt",
+      "description": "With the ridge clear, Bram wants the charcoal burner's cache brought down before the weather turns.",
+      "giver": "villager_a",
+      "requires": [
+        "q_forge"
+      ],
+      "faction": "village",
+      "objectives": [
+        {
+          "type": "collect",
+          "targetId": "herb",
+          "count": 4
+        }
+      ],
+      "rewards": {
+        "xp": 220,
+        "items": [
+          {
+            "id": "iron_dagger",
+            "count": 1
+          }
+        ]
+      },
+      "journalNote": "The cache came down the hill, and Bram paid in steel."
+    },
+    {
+      "id": "q_vigil",
+      "title": "The Long Vigil",
+      "description": "Tavin means to sit the cairn through the night. Keep the ridge clear until dawn, or he will not see it.",
+      "giver": "villager_c",
+      "requires": [
+        "q_nest_burn"
+      ],
+      "faction": "village",
+      "timeLimit": 210,
+      "objectives": [
+        {
+          "type": "kill",
+          "targetId": "goblin",
+          "count": 2
+        }
+      ],
+      "rewards": {
+        "xp": 300,
+        "items": [
+          {
+            "id": "health_potion",
+            "count": 3
+          }
+        ]
+      },
+      "journalNote": "You kept the ridge until dawn and Tavin saw it."
     }
   ]
 }
