@@ -1,0 +1,1 @@
+const c="audio/sfx.json";async function o(s=""){const e=new Map;try{const n=await fetch(`${s}${c}`,{cache:"no-cache"});if(!n.ok)return{files:e,available:!1};const t=await n.json();for(const a of t.files??[])!a?.name||!a?.url||!a?.licence||!a?.source||e.set(a.name,a);return{files:e,available:e.size>0}}catch{return{files:e,available:!1}}}export{o as loadSfxManifest};

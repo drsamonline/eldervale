@@ -95,6 +95,31 @@ const FOLIAGE_MATERIAL = new THREE.MeshStandardMaterial({
 PROP_MATERIAL.userData.shared = true;
 FOLIAGE_MATERIAL.userData.shared = true;
 
+/**
+ * W-05: wind on the foliage. The offset is applied in the vertex shader and
+ * scaled by height above the instance origin, so trunks stay planted and only
+ * the canopy sways. One uniform drives every instanced tree at once.
+ */
+const windUniform = { value: 0 };
+FOLIAGE_MATERIAL.onBeforeCompile = (shader) => {
+  shader.uniforms.uWindTime = windUniform;
+  shader.vertexShader = shader.vertexShader
+    .replace(
+      '#include <common>',
+      `#include <common>
+       uniform float uWindTime;`,
+    )
+    .replace(
+      '#include <begin_vertex>',
+      `#include <begin_vertex>
+       // Height above the instance origin drives the sway amount.
+       float sway = max(0.0, position.y) * 0.06;
+       float phase = uWindTime * 1.6 + instanceMatrix[3].x * 0.35 + instanceMatrix[3].z * 0.27;
+       transformed.x += sin(phase) * sway;
+       transformed.z += cos(phase * 0.8) * sway * 0.6;`,
+    );
+};
+
 /** Deterministic PRNG so the forest is identical across reloads. */
 function mulberry32(seed: number): () => number {
   let a = seed >>> 0;
@@ -178,6 +203,11 @@ export class WorldBuilder {
       { x: 58, z: -60 },
     ],
   };
+  /** Wind phase driving the foliage sway, exposed for tests and debug. */
+  get windPhase(): number {
+    return windUniform.value;
+  }
+
   /** Coarse navigation for the dungeon; null until build() has run. */
   nav: NavGrid | null = null;
   readonly npcSpawns: NpcSpawn[] = [];
@@ -1490,6 +1520,7 @@ export class WorldBuilder {
 
   // ---------------------------------------------------------------- runtime
   update(dt: number, playerPos: THREE.Vector3): void {
+    windUniform.value += dt;
     void dt;
     this.rebucketTrees(playerPos);
   }

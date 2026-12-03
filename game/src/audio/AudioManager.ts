@@ -1,4 +1,5 @@
 import { Howl, Howler } from 'howler';
+import type { SfxFile } from './SfxLibrary';
 
 export type SfxName =
   | 'swing'
@@ -128,6 +129,20 @@ function renderTone(options: ToneOptions): Float32Array {
 
 export class AudioManager {
   private readonly sounds = new Map<SfxName, Howl>();
+  /**
+   * A-06: recorded files, when a manifest supplies them. Anything absent keeps
+   * its synthesised Howl, so the game works with or without the audio pack.
+   */
+  useRecorded(files: Map<string, SfxFile>, base = ''): number {
+    let swapped = 0;
+    for (const [name, file] of files) {
+      const howl = new Howl({ src: [`${base}${file.url}`], volume: 1, preload: true });
+      this.sounds.set(name as SfxName, howl);
+      swapped++;
+    }
+    return swapped;
+  }
+
   /** The same recipes the Howls are baked from, kept for positional playback. */
   private recipes: Record<string, ToneOptions> = {};
   private volume = 0.7;

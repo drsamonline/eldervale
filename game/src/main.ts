@@ -109,6 +109,23 @@ function nextFrame(): Promise<void> {
  * dispatch and save/load wiring. Systems stay unaware of each other; everything
  * meets here or on the event bus.
  */
+/**
+ * E-10 difficulty curve. Every level past the first adds 7 % health, 5 % damage
+ * and 4 % experience, tapering off past level 12 so the late game stays fair:
+ *
+ *   hp     = 1 + 0.07 * min(level - 1, 11)
+ *   damage = 1 + 0.05 * min(level - 1, 11)
+ *   xp     = 1 + 0.04 * (level - 1)
+ */
+export function difficultyAt(level: number): { hp: number; damage: number; xp: number } {
+  const steps = Math.max(0, Math.min(11, level - 1));
+  return {
+    hp: 1 + 0.07 * steps,
+    damage: 1 + 0.05 * steps,
+    xp: 1 + 0.04 * Math.max(0, level - 1),
+  };
+}
+
 class Game {
   private readonly bus = new EventBus();
   private readonly canvas: HTMLCanvasElement;
@@ -496,6 +513,7 @@ class Game {
     setLocale(settings.language);
     applyI18n();
     this.audio.setVolume(settings.volume);
+    void this.loadRecordedSfx();
     this.audio.startAmbience();
     this.audio.startMusic();
     this.audio.startReverb();
@@ -670,6 +688,8 @@ class Game {
   ): Enemy | null {
     const def = this.enemyDefs[type];
     if (!def) return null;
+    // E-10: the world keeps pace with the player.
+    const curve = difficultyAt(this.player?.level ?? 1);
     const characterId: CharacterId =
       type === 'hound'
         ? 'hound'
@@ -701,10 +721,10 @@ class Game {
         id,
         type,
         stats: {
-          hp: def.hp,
-          damage: def.damage,
+          hp: Math.round(def.hp * curve.hp),
+          damage: Math.round(def.damage * curve.damage),
           speed: def.speed,
-          xp: def.xp,
+          xp: Math.round(def.xp * curve.xp),
           attackRange: def.attackRange,
           attackCooldown: def.attackCooldown,
           windup: def.windup,
@@ -1105,6 +1125,22 @@ class Game {
    * the orbit camera so you can frame a shot without the game moving under you.
    */
   /** A small JPEG of the current view, stored with the save. */
+  /**
+   * A-06: swap in recorded sound effects when a manifest is present. Failure is
+   * silent by design — the synthesised set is the shipped default.
+   */
+  private async loadRecordedSfx(): Promise<void> {
+    try {
+      const { loadSfxManifest } = await import('./audio/SfxLibrary');
+      const { files, available } = await loadSfxManifest();
+      if (!available) return;
+      const swapped = this.audio.useRecorded(files);
+      this.hud.toast(`Loaded ${swapped} recorded sounds`, 'info');
+    } catch {
+      // No pack: keep the synthesis.
+    }
+  }
+
   private captureThumb(): string | null {
     try {
       this.engine.render();

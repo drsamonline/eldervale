@@ -1,0 +1,4 @@
+{
+  "_note": "Drop CC0 recordings in this folder, list them here, and the game swaps them in. Anything not listed keeps its synthesised sound. Every entry needs a source and a licence — the loader skips entries without them.",
+  "files": []
+}

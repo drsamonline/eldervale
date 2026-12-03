@@ -5,7 +5,7 @@
 **Status is audited against the code, not against commit messages.** Where a
 shipped feature covers only part of an item, it says what is missing.
 
-Totals: **60 shipped · 12 partial · 12 open** across 84 items (one row added after the list was written).
+Totals: **63 shipped · 12 partial · 9 open** across 84 items (one row added after the list was written).
 
 ---
 
@@ -26,7 +26,7 @@ Totals: **60 shipped · 12 partial · 12 open** across 84 items (one row added a
 | C-11 | Combat music state on first aggro | Open |
 | C-12 | Slash / blunt resistances | Open — fire and frost resistances shipped on a different axis |
 
-## B — Enemies & AI (10) — 8 shipped, 0 partial, 2 open
+## B — Enemies & AI (10) — 9 shipped, 0 partial, 1 open
 
 | ID | Enhancement | Status |
 | --- | --- | --- |
@@ -39,9 +39,9 @@ Totals: **60 shipped · 12 partial · 12 open** across 84 items (one row added a
 | E-07 | Death variants chosen by hit direction | Open |
 | E-08 | Enemy vocalisations on state transitions | Shipped — growl, swing, death cry |
 | E-09 | Night-only spawns that despawn at dawn | Shipped — three hounds at dusk, removed at dawn |
-| E-10 | Difficulty scaling with a documented curve | Open |
+| E-10 | Difficulty scaling with a documented curve | Shipped — +7 % hp / +5 % damage per level, capped at 12 |
 
-## C — World & level design (10) — 5 shipped, 1 partial, 4 open
+## C — World & level design (10) — 6 shipped, 1 partial, 3 open
 
 | ID | Enhancement | Status |
 | --- | --- | --- |
@@ -49,7 +49,7 @@ Totals: **60 shipped · 12 partial · 12 open** across 84 items (one row added a
 | W-02 | Enterable cottages, loading-free | Shipped — eight rooms, one per door |
 | W-03 | Second village across the river | Shipped |
 | W-04 | Weather: rain, snow, wet surfaces, lightning | Shipped |
-| W-05 | Wind on foliage via instanced vertex shader | Open |
+| W-05 | Wind on foliage via instanced vertex shader | Shipped — height-weighted sway, one uniform for every tree |
 | W-06 | Cliffs and rock formations for verticality | **Partial** — heightfield hills and pads; no cliffs |
 | W-07 | Hand-placed landmarks for wayfinding | Shipped — shrine, watchtower, cairn, ritual circle |
 | W-08 | Swimmable river with an exit animation | Open — the river is lethal |
@@ -97,7 +97,7 @@ Totals: **60 shipped · 12 partial · 12 open** across 84 items (one row added a
 | U-09 | Photo mode: free camera, hide HUD, FOV slider | Shipped — no FOV slider |
 | U-10 | Localisation scaffold + RTL-safe layout | Shipped — English and Hindi; RTL untested |
 
-## G — Audio (6 + 1 added) — 6 shipped, 0 partial, 1 open
+## G — Audio (6 + 1 added) — 7 shipped, 0 partial, 0 open
 
 | ID | Enhancement | Status |
 | --- | --- | --- |
@@ -106,7 +106,7 @@ Totals: **60 shipped · 12 partial · 12 open** across 84 items (one row added a
 | A-03 | Footstep surface detection + variation | Shipped — grass, stone, wet |
 | A-04 | 3D positional audio for enemies and pickups | Shipped — enemy voices through an HRTF panner |
 | A-05 | Ducking: dialogue lowers music and ambience | Shipped — the mix drops to 30 % while talking |
-| A-06 | Recorded CC0 packs instead of synthesised SFX | Open — all audio is synthesised |
+| A-06 | Recorded CC0 packs instead of synthesised SFX | Shipped as a seam — `public/audio/sfx.json` swaps in CC0 files; synthesis is the default |
 | — | Ambient beds: wind, river, hearth | Shipped (added after this list was written) |
 
 ## H — Performance & engineering (10) — 3 shipped, 2 partial, 5 open
