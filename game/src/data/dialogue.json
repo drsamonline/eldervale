@@ -1136,6 +1136,14 @@
             {
               "text": "You still cross at night?",
               "next": "banklight"
+            },
+            {
+              "text": "The punt is rotten.",
+              "next": "punt"
+            },
+            {
+              "text": "One last look at the road?",
+              "next": "odolast"
             }
           ]
         },
@@ -1402,6 +1410,108 @@
               "text": "Good.",
               "action": "turnin",
               "quest": "q_bank_light"
+            }
+          ]
+        },
+        "punt": {
+          "text": "The punt is rotten through. Timber is up the ridge road and my knees are not. Three bundles of the twine would do it.",
+          "choices": [
+            {
+              "text": "I'll carry them down.",
+              "action": "accept",
+              "quest": "q_punt",
+              "next": "punt_yes"
+            },
+            {
+              "text": "Later.",
+              "action": "close"
+            }
+          ]
+        },
+        "punt_yes": {
+          "text": "Downhill is the easy half.",
+          "choices": [
+            {
+              "text": "Mm.",
+              "action": "close"
+            }
+          ]
+        },
+        "turnin_punt": {
+          "text": "She floats. I poled her across twice to prove it, and she took it both times.",
+          "choices": [
+            {
+              "text": "Twice is enough.",
+              "action": "turnin",
+              "quest": "q_punt"
+            }
+          ]
+        },
+        "crossing": {
+          "text": "The hamlet has grain to send across. I will take it \u2014 if the far bank is quiet enough to land on.",
+          "choices": [
+            {
+              "text": "I'll make it quiet.",
+              "action": "accept",
+              "quest": "q_crossing",
+              "next": "crossing_yes"
+            },
+            {
+              "text": "Another day.",
+              "action": "close"
+            }
+          ]
+        },
+        "crossing_yes": {
+          "text": "Two of them singing. That is all.",
+          "choices": [
+            {
+              "text": "Mm.",
+              "action": "close"
+            }
+          ]
+        },
+        "turnin_crossing": {
+          "text": "Grain across, bank quiet. The hamlet will eat this winter because of you.",
+          "choices": [
+            {
+              "text": "They will.",
+              "action": "turnin",
+              "quest": "q_crossing"
+            }
+          ]
+        },
+        "odolast": {
+          "text": "One last thing. I want to look at the drowned lower road before I am too old to walk down to it. Keep the bank clear while I do.",
+          "choices": [
+            {
+              "text": "I'll keep it clear.",
+              "action": "accept",
+              "quest": "q_odo_last",
+              "next": "odolast_yes"
+            },
+            {
+              "text": "Not now.",
+              "action": "close"
+            }
+          ]
+        },
+        "odolast_yes": {
+          "text": "Three minutes. I will not need longer.",
+          "choices": [
+            {
+              "text": "Go.",
+              "action": "close"
+            }
+          ]
+        },
+        "turnin_odo_last": {
+          "text": "It is still there. Under the water. I did not expect it to be.",
+          "choices": [
+            {
+              "text": "It is.",
+              "action": "turnin",
+              "quest": "q_odo_last"
             }
           ]
         }

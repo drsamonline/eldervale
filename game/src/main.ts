@@ -428,6 +428,10 @@ class Game {
     this.bus.on('enemy:killed', (p) => {
       this.killedEnemyIds.add(p.id);
       if (p.type === 'warden') this.world.unlockArenaChest();
+      if (p.id === 'boss_barrow') {
+        this.world.openBarrow();
+        this.hud.toast('The seal above drops', 'good');
+      }
       this.checkRitualProgress(p.id);
       this.player?.addXp(p.xp);
       // Coin, so the trader has something to take.

@@ -473,12 +473,27 @@
         {
           "shape": "box",
           "size": [
-            12,
+            4.6,
             3.2,
             0.6
           ],
           "offset": [
-            0,
+            -3.7,
+            1.6,
+            -6
+          ],
+          "colour": 6114381,
+          "solid": true
+        },
+        {
+          "shape": "box",
+          "size": [
+            4.6,
+            3.2,
+            0.6
+          ],
+          "offset": [
+            3.7,
             1.6,
             -6
           ],
@@ -571,6 +586,133 @@
             0,
             0.9,
             -4.4
+          ],
+          "colour": 7368557,
+          "solid": true
+        }
+      ]
+    },
+    {
+      "id": "barrow_deep",
+      "x": 116,
+      "z": 20,
+      "parts": [
+        {
+          "shape": "box",
+          "size": [
+            10,
+            0.4,
+            10
+          ],
+          "offset": [
+            0,
+            0.2,
+            0
+          ],
+          "colour": 4474681,
+          "solid": true
+        },
+        {
+          "shape": "box",
+          "size": [
+            10,
+            3,
+            0.6
+          ],
+          "offset": [
+            0,
+            1.5,
+            -5
+          ],
+          "colour": 5327684,
+          "solid": true
+        },
+        {
+          "shape": "box",
+          "size": [
+            0.6,
+            3,
+            10
+          ],
+          "offset": [
+            -5,
+            1.5,
+            0
+          ],
+          "colour": 5327684,
+          "solid": true
+        },
+        {
+          "shape": "box",
+          "size": [
+            0.6,
+            3,
+            10
+          ],
+          "offset": [
+            5,
+            1.5,
+            0
+          ],
+          "colour": 5327684,
+          "solid": true
+        },
+        {
+          "shape": "box",
+          "size": [
+            3.6,
+            3,
+            0.6
+          ],
+          "offset": [
+            -3.2,
+            1.5,
+            5
+          ],
+          "colour": 5327684,
+          "solid": true
+        },
+        {
+          "shape": "box",
+          "size": [
+            3.6,
+            3,
+            0.6
+          ],
+          "offset": [
+            3.2,
+            1.5,
+            5
+          ],
+          "colour": 5327684,
+          "solid": true
+        },
+        {
+          "shape": "box",
+          "size": [
+            10.4,
+            0.5,
+            10.4
+          ],
+          "offset": [
+            0,
+            3.2,
+            0
+          ],
+          "colour": 4474681,
+          "solid": false
+        },
+        {
+          "shape": "box",
+          "size": [
+            2.4,
+            1,
+            1.6
+          ],
+          "offset": [
+            0,
+            0.7,
+            -3.4
           ],
           "colour": 7368557,
           "solid": true

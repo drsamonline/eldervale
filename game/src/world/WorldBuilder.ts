@@ -309,6 +309,10 @@ export class WorldBuilder {
   readonly interiorExit = new THREE.Vector3(-140, 3.6, 143.4);
   readonly worldRadius = 148;
   lever: Lever = { position: new THREE.Vector3(), handle: new THREE.Object3D(), opened: false };
+  /** The barrow's inner door: a slab that drops its collider when the keeper dies. */
+  private barrowDoor: THREE.Mesh | null = null;
+  private barrowCollider: Collider | null = null;
+  barrowOpened = false;
 
   private readonly lanterns: Lantern[] = [];
   private readonly trees: Array<{ x: number; y: number; z: number; scale: number; rot: number }> = [];
@@ -335,6 +339,7 @@ export class WorldBuilder {
     // so the navigation grid covers just its footprint.
     this.nav = new NavGrid({ minX: 48, maxX: 76, minZ: -86, maxZ: -44 }, this.colliders);
     this.buildDungeonUpper();
+    this.buildBarrowSeal();
     this.buildDungeonCeiling();
     this.buildBridge();
     this.buildNorthVillage(terrain);
@@ -933,6 +938,39 @@ export class WorldBuilder {
 
   /** Height of the dungeon ceiling slab. */
   ceilingY = 7.2;
+
+  /** A slab between the barrow hall and its deep room. */
+  private buildBarrowSeal(): void {
+    const geometry = box(3.4, 3, 0.5, 0, 1.5, 0, 0x6d6a63);
+    const mesh = new THREE.Mesh(geometry, PROP_MATERIAL);
+    mesh.name = 'barrow_seal';
+    mesh.position.set(116, 4.6, 26);
+    mesh.castShadow = true;
+    this.group.add(mesh);
+    this.barrowDoor = mesh;
+    const collider = {
+      minX: 116 - 1.7,
+      maxX: 116 + 1.7,
+      minZ: 26 - 0.25,
+      maxZ: 26 + 0.25,
+      minY: 4.6 - 1,
+      maxY: 4.6 + 3,
+    };
+    this.colliders.push(collider);
+    this.barrowCollider = collider;
+  }
+
+  /** Drops the barrow's seal; called when its keeper falls. */
+  openBarrow(): void {
+    if (this.barrowOpened) return;
+    this.barrowOpened = true;
+    if (this.barrowDoor) this.barrowDoor.position.y += 3.2;
+    if (this.barrowCollider) {
+      const index = this.colliders.indexOf(this.barrowCollider);
+      if (index >= 0) this.colliders.splice(index, 1);
+      this.barrowCollider = null;
+    }
+  }
 
   /** The hamlet's stall: same build, different spot. */
   private buildHamletStall(terrain: Terrain): void {

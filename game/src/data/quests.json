@@ -964,6 +964,88 @@
         ]
       },
       "journalNote": "The barrow is empty. Wren left bread at the door anyway."
+    },
+    {
+      "id": "q_punt",
+      "title": "A Punt and a Pole",
+      "description": "The old punt is rotten through. Odo wants the timber carried down from the ridge before the season floods the road.",
+      "giver": "villager_d",
+      "requires": [
+        "q_rope"
+      ],
+      "faction": "bank",
+      "objectives": [
+        {
+          "type": "collect",
+          "targetId": "herb",
+          "count": 3
+        }
+      ],
+      "rewards": {
+        "xp": 260,
+        "items": [
+          {
+            "id": "health_potion",
+            "count": 2
+          }
+        ]
+      },
+      "journalNote": "The punt floats. Odo poled it across twice to prove it."
+    },
+    {
+      "id": "q_crossing",
+      "title": "The Crossing He Owes",
+      "description": "Odo will take the hamlet's grain across if the far bank is quiet enough to land.",
+      "giver": "villager_d",
+      "requires": [
+        "q_punt"
+      ],
+      "faction": "bank",
+      "objectives": [
+        {
+          "type": "kill",
+          "targetId": "cultist",
+          "count": 2
+        }
+      ],
+      "rewards": {
+        "xp": 330,
+        "items": [
+          {
+            "id": "health_potion",
+            "count": 3
+          }
+        ]
+      },
+      "journalNote": "The grain crossed and the bank was quiet."
+    },
+    {
+      "id": "q_odo_last",
+      "title": "What the Water Kept",
+      "description": "Odo wants one last look at the drowned lower road. Keep the bank clear while he takes it.",
+      "giver": "villager_d",
+      "requires": [
+        "q_crossing"
+      ],
+      "faction": "bank",
+      "timeLimit": 200,
+      "objectives": [
+        {
+          "type": "kill",
+          "targetId": "hound",
+          "count": 2
+        }
+      ],
+      "rewards": {
+        "xp": 420,
+        "items": [
+          {
+            "id": "health_potion",
+            "count": 4
+          }
+        ]
+      },
+      "journalNote": "He looked, and came back, and said nothing about it."
     }
   ]
 }
