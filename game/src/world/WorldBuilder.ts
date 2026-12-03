@@ -228,6 +228,12 @@ export class WorldBuilder {
       { x: 4, z: -6 },
       { x: -4, z: -6 },
     ],
+    ridge_road: [
+      { x: 100, z: 60 },
+      { x: 114, z: 60 },
+      { x: 114, z: 72 },
+      { x: 100, z: 72 },
+    ],
     dungeon_hall: [
       { x: 58, z: -50 },
       { x: 66, z: -50 },
@@ -274,6 +280,8 @@ export class WorldBuilder {
   readonly stashChest = { x: 3.4, z: 15.2 };
   /** Trader stall, opposite the stash. */
   readonly shopSpot = { x: -4.2, z: 16.0 };
+  /** Second stall, up at the eastern hamlet. */
+  readonly hamletShopSpot = { x: 110, z: 52 };
   /** Dungeon meshes tagged by zone, for P-05 zone culling. */
   private readonly dungeonMeshes: Array<{ mesh: THREE.Mesh; zone: string }> = [];
   /** Dungeon ceiling; fades when the camera rises above it. */
@@ -320,6 +328,7 @@ export class WorldBuilder {
     this.buildShrine(terrain);
     this.buildStashChest(terrain);
     this.buildShopStall(terrain);
+    this.buildHamletStall(terrain);
     this.buildRitualRune(terrain);
     this.buildStructures(terrain);
     // The dungeon is the only place where walking straight at the player fails,
@@ -925,6 +934,14 @@ export class WorldBuilder {
   /** Height of the dungeon ceiling slab. */
   ceilingY = 7.2;
 
+  /** The hamlet's stall: same build, different spot. */
+  private buildHamletStall(terrain: Terrain): void {
+    const saved = { ...this.shopSpot };
+    (this as unknown as { shopSpot: { x: number; z: number } }).shopSpot = this.hamletShopSpot;
+    this.buildShopStall(terrain);
+    (this as unknown as { shopSpot: { x: number; z: number } }).shopSpot = saved;
+  }
+
   /** A plank stall with a canvas awning — the trader. */
   private buildShopStall(terrain: Terrain): void {
     const y = terrain.sampleHeight(this.shopSpot.x, this.shopSpot.z);
@@ -1483,6 +1500,7 @@ export class WorldBuilder {
       { id: 'villager_b', name: 'Sena the Herbalist', x: 10, z: 8, yaw: 2.2, questGiver: false },
       { id: 'villager_c', name: 'Old Tavin', x: -11, z: -9, yaw: 0.6, questGiver: false },
       { id: 'villager_d', name: 'Odo the Ferryman', x: 3, z: 104, yaw: Math.PI, questGiver: true },
+      { id: 'villager_e', name: 'Wren of the Ridge', x: 104, z: 50, yaw: 0, questGiver: true },
     ];
     for (const def of npcDefs) {
       const y = terrain.sampleHeight(def.x, def.z);
@@ -1500,7 +1518,7 @@ export class WorldBuilder {
       z: number;
       radius: number;
       count: number;
-      route?: 'village_east' | 'bridge_north' | 'dungeon_hall';
+      route?: 'village_east' | 'bridge_north' | 'dungeon_hall' | 'ridge_road';
       type:
         | 'goblin'
         | 'hound'
@@ -1520,6 +1538,7 @@ export class WorldBuilder {
       { x: 34, z: 84, radius: 8, count: 1, type: 'alpha' },
       { x: -22, z: 118, radius: 7, count: 2, type: 'cultist' },
       { x: 56, z: -50, radius: 6, count: 2, type: 'knight' },
+      { x: 108, z: 66, radius: 8, count: 2, type: 'hound', route: 'ridge_road' },
     ];
     let id = 0;
     for (const zone of zones) {

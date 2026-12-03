@@ -1406,6 +1406,114 @@
           ]
         }
       }
+    },
+    "villager_e": {
+      "name": "Wren of the Ridge",
+      "nodes": {
+        "root": {
+          "text": "You came up the ridge road. Nobody comes up the ridge road.",
+          "choices": [
+            {
+              "text": "The village sent me.",
+              "next": "work"
+            },
+            {
+              "text": "What is up here?",
+              "next": "lore"
+            },
+            {
+              "text": "Nothing. Just walking.",
+              "action": "close"
+            }
+          ]
+        },
+        "lore": {
+          "text": "Three houses and a well that still runs. The flood took the lower road and never gave it back, so we stayed up here.",
+          "choices": [
+            {
+              "text": "And you stayed.",
+              "action": "close"
+            }
+          ]
+        },
+        "work": {
+          "text": "Then you can work. Something has been coming down off the far ridge at night and taking from the store.",
+          "choices": [
+            {
+              "text": "I'll deal with it.",
+              "action": "accept",
+              "quest": "q_ridge",
+              "next": "ridge_yes"
+            },
+            {
+              "text": "Not tonight.",
+              "action": "close"
+            }
+          ]
+        },
+        "ridge_yes": {
+          "text": "It comes from the north side. Mind the drop.",
+          "choices": [
+            {
+              "text": "Mm.",
+              "action": "close"
+            }
+          ]
+        },
+        "turnin_ridge": {
+          "text": "Quiet, then. You can have what it was taking \u2014 we have more than we can eat up here.",
+          "choices": [
+            {
+              "text": "Thank you.",
+              "action": "turnin",
+              "quest": "q_ridge"
+            }
+          ]
+        },
+        "stones": {
+          "text": "The old folk set stones along the ridge road. They are fallen now. I would see them standing before I am not here to see it.",
+          "choices": [
+            {
+              "text": "I'll help.",
+              "action": "accept",
+              "quest": "q_stones",
+              "next": "stones_yes"
+            },
+            {
+              "text": "Later.",
+              "action": "close"
+            }
+          ]
+        },
+        "stones_yes": {
+          "text": "Four stones. Take the hammer.",
+          "choices": [
+            {
+              "text": "I will.",
+              "action": "close"
+            }
+          ]
+        },
+        "turnin_stones": {
+          "text": "Four standing. My grandmother would have had opinions about the spacing.",
+          "choices": [
+            {
+              "text": "They are straight enough.",
+              "action": "turnin",
+              "quest": "q_stones"
+            }
+          ]
+        },
+        "done": {
+          "text": "The ridge is yours to walk. Sit, if you have the time for it.",
+          "choices": [
+            {
+              "text": "Another day.",
+              "action": "close"
+            }
+          ]
+        }
+      }
     }
   }
 }

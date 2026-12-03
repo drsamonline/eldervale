@@ -119,6 +119,36 @@ describe('SaveSystem slots', () => {
     expect(SaveSystem.latestSlot()).toBe(1);
   });
 
+  it('round-trips the fields added after v3: gold, stash, hints, standing', () => {
+    const save = v3() as Record<string, unknown>;
+    (save.player as Record<string, unknown>).gold = 137;
+    (save as Record<string, unknown>).stash = [{ id: 'herb', count: 4 }];
+    (save as Record<string, unknown>).hints = ['attack', 'dodge'];
+    ((save.quests as Record<string, unknown>).reputation) = [['village', 3]];
+
+    SaveSystem.writeSlot(1, save as never);
+    const read = SaveSystem.readSlot(1)!;
+    expect(read.player.gold).toBe(137);
+    expect(read.stash?.[0]).toEqual({ id: 'herb', count: 4 });
+    expect(read.hints).toEqual(['attack', 'dodge']);
+    expect(read.quests.reputation).toEqual([['village', 3]]);
+  });
+
+  it('defaults the newer fields when an older save omits them', () => {
+    // A v3 save from before gold, stash, hints or standing existed.
+    const legacy = v3() as Record<string, unknown>;
+    delete (legacy.player as Record<string, unknown>).gold;
+    delete (legacy as Record<string, unknown>).stash;
+    delete (legacy as Record<string, unknown>).hints;
+    SaveSystem.writeSlot(2, legacy as never);
+
+    const read = SaveSystem.readSlot(2)!;
+    expect(read.player.gold).toBe(0);
+    expect(read.stash).toEqual([]);
+    expect(read.hints).toEqual([]);
+    expect(read.quests.reputation).toEqual([]);
+  });
+
   it('exports a slot as JSON that can be imported back', () => {
     SaveSystem.writeSlot(2, v3() as never);
     const json = SaveSystem.exportSlot(2);

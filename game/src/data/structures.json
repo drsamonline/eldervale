@@ -6,10 +6,68 @@
       "x": -44,
       "z": 104,
       "parts": [
-        { "shape": "cyl", "size": [2.2, 2.8, 7.5, 8], "offset": [0, 3.75, 0], "colour": 8669507, "solid": true },
-        { "shape": "cyl", "size": [3.4, 3.4, 0.6, 8], "offset": [0, 7.9, 0], "colour": 7368557, "solid": false },
-        { "shape": "cone", "size": [3.9, 2.2, 8], "offset": [0, 9.3, 0], "colour": 6636102, "solid": false },
-        { "shape": "box", "size": [1.1, 2, 0.4], "offset": [0, 1, 2.2], "colour": 4205859, "solid": false }
+        {
+          "shape": "cyl",
+          "size": [
+            2.2,
+            2.8,
+            7.5,
+            8
+          ],
+          "offset": [
+            0,
+            3.75,
+            0
+          ],
+          "colour": 8669507,
+          "solid": true
+        },
+        {
+          "shape": "cyl",
+          "size": [
+            3.4,
+            3.4,
+            0.6,
+            8
+          ],
+          "offset": [
+            0,
+            7.9,
+            0
+          ],
+          "colour": 7368557,
+          "solid": false
+        },
+        {
+          "shape": "cone",
+          "size": [
+            3.9,
+            2.2,
+            8
+          ],
+          "offset": [
+            0,
+            9.3,
+            0
+          ],
+          "colour": 6636102,
+          "solid": false
+        },
+        {
+          "shape": "box",
+          "size": [
+            1.1,
+            2,
+            0.4
+          ],
+          "offset": [
+            0,
+            1,
+            2.2
+          ],
+          "colour": 4205859,
+          "solid": false
+        }
       ]
     },
     {
@@ -17,9 +75,51 @@
       "x": 18,
       "z": 62,
       "parts": [
-        { "shape": "box", "size": [1.8, 0.5, 1.8], "offset": [0, 0.25, 0], "colour": 9079160, "solid": false },
-        { "shape": "box", "size": [0.5, 1.6, 0.5], "offset": [0, 1.3, 0], "colour": 9079160, "solid": true },
-        { "shape": "box", "size": [1.2, 0.3, 0.3], "offset": [0, 2.1, 0], "colour": 12092763, "solid": false }
+        {
+          "shape": "box",
+          "size": [
+            1.8,
+            0.5,
+            1.8
+          ],
+          "offset": [
+            0,
+            0.25,
+            0
+          ],
+          "colour": 9079160,
+          "solid": false
+        },
+        {
+          "shape": "box",
+          "size": [
+            0.5,
+            1.6,
+            0.5
+          ],
+          "offset": [
+            0,
+            1.3,
+            0
+          ],
+          "colour": 9079160,
+          "solid": true
+        },
+        {
+          "shape": "box",
+          "size": [
+            1.2,
+            0.3,
+            0.3
+          ],
+          "offset": [
+            0,
+            2.1,
+            0
+          ],
+          "colour": 12092763,
+          "solid": false
+        }
       ]
     },
     {
@@ -27,8 +127,260 @@
       "x": 12,
       "z": 128,
       "parts": [
-        { "shape": "cone", "size": [1.6, 2.4, 6], "offset": [0, 1.2, 0], "colour": 7368816, "solid": true },
-        { "shape": "cone", "size": [0.9, 1.2, 6], "offset": [0, 2.9, 0], "colour": 8027256, "solid": false }
+        {
+          "shape": "cone",
+          "size": [
+            1.6,
+            2.4,
+            6
+          ],
+          "offset": [
+            0,
+            1.2,
+            0
+          ],
+          "colour": 7368816,
+          "solid": true
+        },
+        {
+          "shape": "cone",
+          "size": [
+            0.9,
+            1.2,
+            6
+          ],
+          "offset": [
+            0,
+            2.9,
+            0
+          ],
+          "colour": 8027256,
+          "solid": false
+        }
+      ]
+    },
+    {
+      "id": "hamlet_cottage_a",
+      "x": 96,
+      "z": 38,
+      "parts": [
+        {
+          "shape": "box",
+          "size": [
+            5,
+            3,
+            4.4
+          ],
+          "offset": [
+            0,
+            1.5,
+            0
+          ],
+          "colour": 8998736,
+          "solid": true
+        },
+        {
+          "shape": "cone",
+          "size": [
+            4.2,
+            2.4,
+            4
+          ],
+          "offset": [
+            0,
+            4.2,
+            0
+          ],
+          "colour": 5123379,
+          "solid": false
+        },
+        {
+          "shape": "box",
+          "size": [
+            1.1,
+            1.9,
+            0.2
+          ],
+          "offset": [
+            0,
+            0.95,
+            2.3
+          ],
+          "colour": 3157034,
+          "solid": false
+        }
+      ]
+    },
+    {
+      "id": "hamlet_cottage_b",
+      "x": 112,
+      "z": 40,
+      "parts": [
+        {
+          "shape": "box",
+          "size": [
+            4.4,
+            2.8,
+            4
+          ],
+          "offset": [
+            0,
+            1.4,
+            0
+          ],
+          "colour": 8485736,
+          "solid": true
+        },
+        {
+          "shape": "cone",
+          "size": [
+            3.8,
+            2.2,
+            4
+          ],
+          "offset": [
+            0,
+            3.9,
+            0
+          ],
+          "colour": 5123379,
+          "solid": false
+        },
+        {
+          "shape": "box",
+          "size": [
+            1.1,
+            1.9,
+            0.2
+          ],
+          "offset": [
+            0,
+            0.95,
+            2.1
+          ],
+          "colour": 3157034,
+          "solid": false
+        }
+      ]
+    },
+    {
+      "id": "hamlet_cottage_c",
+      "x": 104,
+      "z": 56,
+      "parts": [
+        {
+          "shape": "box",
+          "size": [
+            4.8,
+            3.1,
+            4.2
+          ],
+          "offset": [
+            0,
+            1.55,
+            0
+          ],
+          "colour": 8998736,
+          "solid": true
+        },
+        {
+          "shape": "cone",
+          "size": [
+            4.0,
+            2.6,
+            4
+          ],
+          "offset": [
+            0,
+            4.4,
+            0
+          ],
+          "colour": 5123379,
+          "solid": false
+        },
+        {
+          "shape": "box",
+          "size": [
+            1.1,
+            1.9,
+            0.2
+          ],
+          "offset": [
+            0,
+            0.95,
+            2.2
+          ],
+          "colour": 3157034,
+          "solid": false
+        }
+      ]
+    },
+    {
+      "id": "hamlet_well",
+      "x": 104,
+      "z": 46,
+      "parts": [
+        {
+          "shape": "cyl",
+          "size": [
+            1.5,
+            1.5,
+            0.9,
+            10
+          ],
+          "offset": [
+            0,
+            0.45,
+            0
+          ],
+          "colour": 7368557,
+          "solid": true
+        },
+        {
+          "shape": "box",
+          "size": [
+            0.18,
+            2.2,
+            0.18
+          ],
+          "offset": [
+            -1.1,
+            1.4,
+            0
+          ],
+          "colour": 5123379,
+          "solid": false
+        },
+        {
+          "shape": "box",
+          "size": [
+            0.18,
+            2.2,
+            0.18
+          ],
+          "offset": [
+            1.1,
+            1.4,
+            0
+          ],
+          "colour": 5123379,
+          "solid": false
+        },
+        {
+          "shape": "box",
+          "size": [
+            2.6,
+            0.16,
+            1.6
+          ],
+          "offset": [
+            0,
+            2.5,
+            0
+          ],
+          "colour": 5123379,
+          "solid": false
+        }
       ]
     }
   ]

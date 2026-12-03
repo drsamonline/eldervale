@@ -15,6 +15,7 @@ const PADS = [
   { x: 0, z: 0, r: 46, h: 0.9 }, // village plateau
   { x: 62, z: -56, r: 26, h: 2.4 }, // dungeon shelf
   { x: 0, z: 108, r: 30, h: 1.6 }, // far bank village, across the river
+  { x: 104, z: 46, r: 26, h: 4.2 }, // eastern hamlet, up on the ridge
   // Eight cottage interiors, off the map edge.
   { x: -148, z: 112, r: 12, h: 3.6 },
   { x: -128, z: 112, r: 12, h: 3.6 },

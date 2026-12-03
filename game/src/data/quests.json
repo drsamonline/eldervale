@@ -886,6 +886,57 @@
         ]
       },
       "journalNote": "The cairn is clear. Tavin left something there and did not say what."
+    },
+    {
+      "id": "q_ridge",
+      "title": "What Comes Down the Ridge",
+      "description": "Something has been taking from the hamlet store at night. Wren wants it stopped before the season turns.",
+      "giver": "villager_e",
+      "faction": "village",
+      "objectives": [
+        {
+          "type": "kill",
+          "targetId": "hound",
+          "count": 2
+        }
+      ],
+      "rewards": {
+        "xp": 240,
+        "items": [
+          {
+            "id": "health_potion",
+            "count": 2
+          }
+        ]
+      },
+      "journalNote": "The ridge is quiet and the store is full."
+    },
+    {
+      "id": "q_stones",
+      "title": "Stones Along the Ridge",
+      "description": "Wren wants the old waymarkers standing again before she is too old to see it done.",
+      "giver": "villager_e",
+      "requires": [
+        "q_ridge"
+      ],
+      "faction": "village",
+      "objectives": [
+        {
+          "type": "collect",
+          "targetId": "herb",
+          "count": 4
+        }
+      ],
+      "rewards": {
+        "xp": 300,
+        "items": [
+          {
+            "id": "hunter_charm",
+            "count": 1
+          }
+        ]
+      },
+      "journalNote": "Four stones stand on the ridge road again."
     }
   ]
 }
