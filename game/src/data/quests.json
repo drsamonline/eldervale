@@ -663,6 +663,148 @@
         ]
       },
       "journalNote": "You let the water cool. Sena said nothing, and meant it kindly."
+    },
+    {
+      "id": "q_census",
+      "title": "Count the Living",
+      "description": "Maro needs to know who is left. Walk to every villager and be counted.",
+      "giver": "elder",
+      "requires": [
+        "q_goblins"
+      ],
+      "faction": "village",
+      "objectives": [
+        {
+          "type": "talk",
+          "targetId": "villager_a",
+          "count": 1
+        },
+        {
+          "type": "talk",
+          "targetId": "villager_c",
+          "count": 1
+        }
+      ],
+      "rewards": {
+        "xp": 180,
+        "items": [
+          {
+            "id": "health_potion",
+            "count": 1
+          }
+        ]
+      },
+      "journalNote": "Four names on Maro's list, and yours at the bottom."
+    },
+    {
+      "id": "q_well",
+      "title": "The Well Again",
+      "description": "The village well has silted since the flood. Clear the bank of what is living in it.",
+      "giver": "elder",
+      "requires": [
+        "q_census"
+      ],
+      "faction": "village",
+      "objectives": [
+        {
+          "type": "kill",
+          "targetId": "hound",
+          "count": 2
+        }
+      ],
+      "rewards": {
+        "xp": 240,
+        "items": [
+          {
+            "id": "health_potion",
+            "count": 2
+          }
+        ]
+      },
+      "journalNote": "The well runs clean for the first time since the water came."
+    },
+    {
+      "id": "q_names",
+      "title": "Names for the Cairn",
+      "description": "Maro is carving the dead into the cairn and needs moonpetal for the ink.",
+      "giver": "elder",
+      "requires": [
+        "q_well"
+      ],
+      "faction": "village",
+      "objectives": [
+        {
+          "type": "collect",
+          "targetId": "herb",
+          "count": 3
+        }
+      ],
+      "rewards": {
+        "xp": 210,
+        "items": [
+          {
+            "id": "tooth_charm",
+            "count": 1
+          }
+        ]
+      },
+      "journalNote": "The names are cut. Maro did not say whose."
+    },
+    {
+      "id": "q_oath",
+      "title": "An Oath, Not a Job",
+      "description": "Maro will not order this one. Clear three of the things on the north road, or do not.",
+      "giver": "elder",
+      "requires": [
+        "q_names"
+      ],
+      "faction": "village",
+      "objectives": [
+        {
+          "type": "kill",
+          "targetId": "goblin",
+          "count": 3
+        }
+      ],
+      "rewards": {
+        "xp": 360,
+        "items": [
+          {
+            "id": "ember_blade",
+            "count": 1
+          }
+        ]
+      },
+      "journalNote": "You swore it to him and did it. He gave you the blade he was saving."
+    },
+    {
+      "id": "q_last",
+      "title": "What the Vale Is For",
+      "description": "Maro is old and the vale is not. He wants the shrine walked once more before he stops walking.",
+      "giver": "elder",
+      "requires": [
+        "q_oath",
+        "q_vale"
+      ],
+      "faction": "village",
+      "timeLimit": 240,
+      "objectives": [
+        {
+          "type": "kill",
+          "targetId": "cultist",
+          "count": 2
+        }
+      ],
+      "rewards": {
+        "xp": 520,
+        "items": [
+          {
+            "id": "health_potion",
+            "count": 4
+          }
+        ]
+      },
+      "journalNote": "He walked to the shrine and back. That was the last thing he asked for."
     }
   ]
 }

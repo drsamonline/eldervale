@@ -20,6 +20,10 @@
               }
             },
             {
+              "text": "What needs doing?",
+              "next": "census"
+            },
+            {
               "text": "The singing on the north ridge.",
               "next": "choir"
             },
@@ -192,6 +196,186 @@
               "action": "close"
             }
           ]
+        },
+        "census": {
+          "text": "I need to know who is left. Walk to Bram and to Tavin and be counted. That is all.",
+          "choices": [
+            {
+              "text": "I'll walk it.",
+              "action": "accept",
+              "quest": "q_census",
+              "next": "census_yes"
+            },
+            {
+              "text": "Later.",
+              "action": "close"
+            }
+          ]
+        },
+        "census_yes": {
+          "text": "Four names. Five with yours.",
+          "choices": [
+            {
+              "text": "Mm.",
+              "action": "close"
+            }
+          ]
+        },
+        "turnin_census": {
+          "text": "Five. I had feared three.",
+          "choices": [
+            {
+              "text": "Five.",
+              "action": "turnin",
+              "quest": "q_census"
+            }
+          ]
+        },
+        "well": {
+          "text": "The well has silted and something is living in it. Two of them, by the sound.",
+          "choices": [
+            {
+              "text": "I'll clear it.",
+              "action": "accept",
+              "quest": "q_well",
+              "next": "well_yes"
+            },
+            {
+              "text": "Not now.",
+              "action": "close"
+            }
+          ]
+        },
+        "well_yes": {
+          "text": "Mind the edge.",
+          "choices": [
+            {
+              "text": "Mm.",
+              "action": "close"
+            }
+          ]
+        },
+        "turnin_well": {
+          "text": "It runs clean. Drink, if you like.",
+          "choices": [
+            {
+              "text": "I will.",
+              "action": "turnin",
+              "quest": "q_well"
+            }
+          ]
+        },
+        "names": {
+          "text": "I am cutting the dead into the cairn. The ink wants moonpetal, three of them.",
+          "choices": [
+            {
+              "text": "I'll bring them.",
+              "action": "accept",
+              "quest": "q_names",
+              "next": "names_yes"
+            },
+            {
+              "text": "Later.",
+              "action": "close"
+            }
+          ]
+        },
+        "names_yes": {
+          "text": "Take your time. They are not going anywhere.",
+          "choices": [
+            {
+              "text": "Mm.",
+              "action": "close"
+            }
+          ]
+        },
+        "turnin_names": {
+          "text": "The names are cut. I will not tell you whose \u2014 you will read them yourself, one day.",
+          "choices": [
+            {
+              "text": "I understand.",
+              "action": "turnin",
+              "quest": "q_names"
+            }
+          ]
+        },
+        "oath": {
+          "text": "This one is not a job. Three of them on the north road. Swear it, or do not, and I will think no less of you.",
+          "choices": [
+            {
+              "text": "I swear it.",
+              "action": "accept",
+              "quest": "q_oath",
+              "next": "oath_yes"
+            },
+            {
+              "text": "I will not swear.",
+              "action": "close"
+            }
+          ]
+        },
+        "oath_yes": {
+          "text": "Then it is yours.",
+          "choices": [
+            {
+              "text": "It is.",
+              "action": "close"
+            }
+          ]
+        },
+        "turnin_oath": {
+          "text": "You swore it and you did it. Take the blade \u2014 I have no more use for saving it.",
+          "choices": [
+            {
+              "text": "Thank you.",
+              "action": "turnin",
+              "quest": "q_oath"
+            }
+          ]
+        },
+        "last": {
+          "text": "I am old and the vale is not. Walk the shrine once more with me, and keep the bank quiet while I do.",
+          "choices": [
+            {
+              "text": "I'll keep it quiet.",
+              "action": "accept",
+              "quest": "q_last",
+              "next": "last_yes"
+            },
+            {
+              "text": "Another day.",
+              "action": "close"
+            }
+          ]
+        },
+        "last_yes": {
+          "text": "Four minutes. Then I will have seen it.",
+          "choices": [
+            {
+              "text": "Go.",
+              "action": "close"
+            }
+          ]
+        },
+        "turnin_last": {
+          "text": "I walked there and back. That was the last thing I meant to ask of anyone.",
+          "choices": [
+            {
+              "text": "It was an honour.",
+              "action": "turnin",
+              "quest": "q_last"
+            }
+          ]
+        },
+        "turnin_goblins": {
+          "text": "The road out of the village is yours again. Take this and do not spend it all on drink.",
+          "choices": [
+            {
+              "text": "I won't.",
+              "action": "turnin",
+              "quest": "q_goblins"
+            }
+          ]
         }
       }
     },
@@ -310,6 +494,16 @@
               "text": "I'll carry it well.",
               "action": "turnin",
               "quest": "q_charcoal"
+            }
+          ]
+        },
+        "turnin_word": {
+          "text": "You carried it. The elder will have read it twice by now, the way he does.",
+          "choices": [
+            {
+              "text": "He did.",
+              "action": "turnin",
+              "quest": "q_word"
             }
           ]
         }
@@ -649,6 +843,16 @@
               "quest": "q_lantern_off"
             }
           ]
+        },
+        "turnin_herbs": {
+          "text": "Five, and the stems unbroken. You have a steady hand for a person who carries a sword.",
+          "choices": [
+            {
+              "text": "It comes and goes.",
+              "action": "turnin",
+              "quest": "q_herbs"
+            }
+          ]
         }
       }
     },
@@ -793,6 +997,16 @@
               "text": "A moment.",
               "action": "turnin",
               "quest": "q_vigil"
+            }
+          ]
+        },
+        "turnin_warden": {
+          "text": "It is quiet down there now. I do not know whether that is better.",
+          "choices": [
+            {
+              "text": "It is quieter.",
+              "action": "turnin",
+              "quest": "q_warden"
             }
           ]
         }

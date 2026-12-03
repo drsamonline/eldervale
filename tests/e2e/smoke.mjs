@@ -228,6 +228,39 @@ try {
   if (badResponses.length > 0) fail('no failed requests', badResponses.slice(0, 4).join(' | '));
   else pass('no failed requests');
 
+  // Every giver must open a dialogue when a quest is ready to turn in. A quest
+  // id of q_toll versus a node named turnin_toll broke this silently once: the
+  // suite passed while four of Odo's quests could not be handed in at all.
+  const turnIns = await page2.evaluate(() => {
+    const game = window.__eldervale.game;
+    const results = [];
+    for (const npc of game.npcs) {
+      const quest = game.questDefs.find((q) => q.giver === npc.dialogueId);
+      if (!quest) continue;
+      game.quests.fromSave({ active: [], completed: [quest.id] });
+      game.startDialogue(npc);
+      results.push({
+        npc: npc.dialogueId,
+        quest: quest.id,
+        open: game.dialogueUI.isOpen,
+        node: game.dialogueUI.currentNodeId,
+        words: (game.dialogueUI['fullText'] ?? '').trim().length,
+      });
+      game.dialogueUI.close();
+    }
+    return results;
+  });
+  // The node has to *be* the turn-in, not a silent fall back to root: the first
+  // version of this check accepted any open dialogue and passed with the bug.
+  const closedTurnIns = turnIns.filter(
+    (entry) => !entry.open || entry.words === 0 || !entry.node.startsWith('turnin'),
+  );
+  if (closedTurnIns.length > 0) {
+    fail('every giver opens a turn-in', JSON.stringify(closedTurnIns));
+  } else {
+    pass('every giver opens a turn-in', `${turnIns.length} givers`);
+  }
+
   if (errors.length > 0) fail('console clean', errors.slice(0, 3).join(' | '));
   else pass('console clean');
 } catch (error) {

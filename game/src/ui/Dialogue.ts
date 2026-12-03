@@ -67,6 +67,9 @@ export class Dialogue {
     return Boolean(this.data.npcs[npcId]?.nodes[nodeId]);
   }
 
+  /** Id of the node currently displayed; empty when closed. */
+  currentNodeId = '';
+
   get isOpen(): boolean {
     return !this.root.classList.contains('hidden');
   }
@@ -79,6 +82,9 @@ export class Dialogue {
     }
     const node = npc.nodes[nodeId] ?? npc.nodes.root;
     if (!node) return false;
+    // Recorded so callers (and tests) can tell a requested node from the
+    // silent fallback to root.
+    this.currentNodeId = npc.nodes[nodeId] ? nodeId : 'root';
 
     this.npcId = npcId;
     this.node = node;
