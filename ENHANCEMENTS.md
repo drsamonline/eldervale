@@ -5,11 +5,11 @@
 **Status is audited against the code, not against commit messages.** Where a
 shipped feature covers only part of an item, it says what is missing.
 
-Totals: **63 shipped · 12 partial · 9 open** across 84 items (one row added after the list was written).
+Totals: **66 shipped · 12 partial · 6 open** across 84 items (one row added after the list was written).
 
 ---
 
-## A — Combat & feel (12) — 9 shipped, 2 partial, 1 open
+## A — Combat & feel (12) — 10 shipped, 1 partial, 1 open
 
 | ID | Enhancement | Status |
 | --- | --- | --- |
@@ -23,10 +23,10 @@ Totals: **63 shipped · 12 partial · 9 open** across 84 items (one row added af
 | C-08 | Impact decals and hit sparks | Shipped — 5 sparks per hit and a scuff that fades over 7 s |
 | C-09 | Enemy stagger meter (poise) | Shipped — 40 poise, 9 per light hit, 26 per heavy, 0.9 s break |
 | C-10 | Aim-assist cone for the melee query | Shipped — the arc bends up to ~31° onto a nearby target |
-| C-11 | Combat music state on first aggro | Open |
+| C-11 | Combat music state on first aggro | Shipped — a low stinger once per engagement, plus the combat layer crossfade |
 | C-12 | Slash / blunt resistances | Open — fire and frost resistances shipped on a different axis |
 
-## B — Enemies & AI (10) — 9 shipped, 0 partial, 1 open
+## B — Enemies & AI (10) — 10 shipped, 0 partial, 0 open
 
 | ID | Enhancement | Status |
 | --- | --- | --- |
@@ -109,7 +109,7 @@ Totals: **63 shipped · 12 partial · 9 open** across 84 items (one row added af
 | A-06 | Recorded CC0 packs instead of synthesised SFX | Shipped as a seam — `public/audio/sfx.json` swaps in CC0 files; synthesis is the default |
 | — | Ambient beds: wind, river, hearth | Shipped (added after this list was written) |
 
-## H — Performance & engineering (10) — 3 shipped, 2 partial, 5 open
+## H — Performance & engineering (10) — 4 shipped, 2 partial, 4 open
 
 | ID | Enhancement | Status |
 | --- | --- | --- |

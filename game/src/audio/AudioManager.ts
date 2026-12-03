@@ -22,7 +22,8 @@ export type SfxName =
   | 'thunder'
   | 'growl'
   | 'death_cry'
-  | 'step_wet';
+  | 'step_wet'
+  | 'stinger';
 
 /**
  * Howler-driven audio.
@@ -182,6 +183,8 @@ export class AudioManager {
       growl: { duration: 0.42, from: 130, to: 78, wave: 'saw', decay: 5, gain: 0.16 },
       death_cry: { duration: 0.6, from: 320, to: 70, wave: 'square', decay: 4, gain: 0.2 },
       step_wet: { duration: 0.12, from: 700, to: 220, wave: 'noise', decay: 18, gain: 0.14 },
+      // Low stab when a fight starts.
+      stinger: { duration: 0.7, from: 150, to: 60, wave: 'saw', decay: 3, gain: 0.5, transient: 0.6 },
     };
 
     for (const [name, recipe] of Object.entries(recipes) as Array<[SfxName, ToneOptions]>) {

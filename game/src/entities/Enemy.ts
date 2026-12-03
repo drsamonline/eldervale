@@ -329,7 +329,7 @@ export class Enemy extends Entity {
     this.redrawHealthBar();
 
     if (this.hp <= 0) {
-      this.die();
+      this.die(fromX, fromZ);
       return true;
     }
 
@@ -362,7 +362,27 @@ export class Enemy extends Entity {
     }
   }
 
-  private die(): void {
+  /**
+   * E-07: which way the body falls. A blow from the front drops it backward, a
+   * blow from behind drops it forward — read off the hit direction against the
+   * enemy's facing, then tweened so it is not a snap.
+   */
+  private deathFall = 0;
+  private deathFallTarget = 0;
+
+  private die(fromX?: number, fromZ?: number): void {
+    if (fromX !== undefined && fromZ !== undefined) {
+      const dx = fromX - this.position.x;
+      const dz = fromZ - this.position.z;
+      const length = Math.hypot(dx, dz) || 1;
+      const facingX = Math.sin(this.root.rotation.y);
+      const facingZ = Math.cos(this.root.rotation.y);
+      const dot = (dx / length) * facingX + (dz / length) * facingZ;
+      // Struck from the front (dot > 0) falls away from the blow.
+      this.deathFallTarget = dot > 0 ? -1.35 : 1.05;
+    } else {
+      this.deathFallTarget = -1.2;
+    }
     // A death cry ignores the voice cooldown — it is the last thing this enemy says.
     this.voiceCooldown = 0;
     this.say('death_cry', 0);
@@ -380,6 +400,11 @@ export class Enemy extends Entity {
     if (this.state === 'dead') {
       this.deathTimer += dt;
       this.mixer.update(dt);
+      // E-07: ease into the fall direction the killing blow set.
+      if (Math.abs(this.deathFall - this.deathFallTarget) > 0.001) {
+        this.deathFall += (this.deathFallTarget - this.deathFall) * Math.min(1, 6 * dt);
+        this.root.rotation.x = this.deathFall;
+      }
       // Sink into the ground after the death clip, then despawn.
       if (this.deathTimer > 2.2) this.root.position.y -= dt * 0.6;
       return;

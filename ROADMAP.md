@@ -78,7 +78,8 @@ Six phases, built in order. A phase is only "done" when its exit criteria are ch
 | **v0.47.0** | Trade and aim | Trader with standing prices · aim assist · comparison tooltips |
 | **v0.48.0** | Routes and feel | Authored patrols · pad rebinding · weapon classes |
 | **v0.49.0** | Riposte and reach | Riposte · attack-cancel · ducking · screen-reader labels |
-| **v0.50.0** (current) | Weather, curve, audio seam | Foliage wind · difficulty curve · recorded-SFX pipeline |
+| **v0.50.0** | Weather, curve, audio seam | Foliage wind · difficulty curve · recorded-SFX pipeline |
+| **v0.51.0** (current) | Falls, stings and chunks | Directional deaths · aggro stinger · chunked props |
 | **v1.0.0** | Ship | Real-GPU profiling pass, audio mix, mobile pass, E2E smoke in CI |
 | **v1.1.0** | Combat depth | Block/parry, dodge roll, equipment slots, boss arena trigger |
 | **v1.2.0** | World | Second village, fast travel, weather, fishing/mining |

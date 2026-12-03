@@ -167,6 +167,8 @@ class Game {
   private readonly hotbarCooldown = [0, 0, 0, 0];
   /** E-09: three hounds walk the village after dark and leave at dawn. */
   private nightSpawned = false;
+  /** C-11: tracks the fight state so the stinger fires once per engagement. */
+  private inCombat = false;
   private lockRing: THREE.Mesh | null = null;
   /** Snow ritual: three cultists at the north cairn, once per session. */
   private ritual: { started: boolean; done: boolean; ids: Set<string> } = {
@@ -1912,6 +1914,11 @@ class Game {
     const fighting = this.enemies.some(
       (enemy) => !enemy.isDead && enemy.awake && enemy.position.distanceTo(position) < 20,
     );
+    // C-11: the first aggro of an engagement gets a stinger, not every frame.
+    if (fighting !== this.inCombat) {
+      this.inCombat = fighting;
+      if (fighting) this.audio.play('stinger');
+    }
     this.audio.setReverb(inDungeon || inArena ? 1 : 0);
     this.audio.setMusic({
       explore: fighting || inDungeon ? 0 : 1,

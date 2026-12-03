@@ -120,6 +120,38 @@ FOLIAGE_MATERIAL.onBeforeCompile = (shader) => {
     );
 };
 
+/**
+ * P-01: merges geometry into spatial chunks instead of one mesh, so the camera
+ * frustum can drop the parts that are behind you. A cell of 32 m keeps the draw
+ * count in the low tens while letting most of a village cull away.
+ */
+function mergeChunked(
+  parts: THREE.BufferGeometry[],
+  cell = 32,
+): Array<{ geometry: THREE.BufferGeometry; centre: THREE.Vector3 }> {
+  const buckets = new Map<string, { geometries: THREE.BufferGeometry[]; cx: number; cz: number }>();
+  for (const part of parts) {
+    part.computeBoundingBox();
+    const box = part.boundingBox;
+    if (!box) continue;
+    const cx = (box.min.x + box.max.x) / 2;
+    const cz = (box.min.z + box.max.z) / 2;
+    const key = `${Math.floor(cx / cell)}:${Math.floor(cz / cell)}`;
+    const bucket = buckets.get(key) ?? { geometries: [], cx: 0, cz: 0 };
+    bucket.geometries.push(part);
+    bucket.cx = cx;
+    bucket.cz = cz;
+    buckets.set(key, bucket);
+  }
+
+  const out: Array<{ geometry: THREE.BufferGeometry; centre: THREE.Vector3 }> = [];
+  for (const bucket of buckets.values()) {
+    const merged = mergeGeometries(bucket.geometries, false);
+    if (merged) out.push({ geometry: merged, centre: new THREE.Vector3(bucket.cx, 0, bucket.cz) });
+  }
+  return out;
+}
+
 /** Deterministic PRNG so the forest is identical across reloads. */
 function mulberry32(seed: number): () => number {
   let a = seed >>> 0;
@@ -425,11 +457,11 @@ export class WorldBuilder {
       }
     }
 
-    const villageGeo = mergeGeometries(parts, false);
+    const villageChunks = mergeChunked(parts, 32);
     parts.forEach((g) => g.dispose());
-    if (villageGeo) {
-      const mesh = new THREE.Mesh(villageGeo, PROP_MATERIAL);
-      mesh.name = 'village';
+    for (const [index, chunk] of villageChunks.entries()) {
+      const mesh = new THREE.Mesh(chunk.geometry, PROP_MATERIAL);
+      mesh.name = `village_chunk_${index}`;
       mesh.castShadow = true;
       mesh.receiveShadow = true;
       this.group.add(mesh);
