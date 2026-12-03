@@ -24,7 +24,8 @@
             "count": 2
           }
         ]
-      }
+      },
+      "faction": "village"
     },
     {
       "id": "q_herbs",
@@ -46,7 +47,8 @@
             "count": 3
           }
         ]
-      }
+      },
+      "faction": "village"
     },
     {
       "id": "q_word",
@@ -129,7 +131,8 @@
             "count": 3
           }
         ]
-      }
+      },
+      "faction": "village"
     },
     {
       "id": "q_far",
@@ -151,7 +154,8 @@
             "count": 2
           }
         ]
-      }
+      },
+      "faction": "bank"
     },
     {
       "id": "q_bog",
@@ -180,7 +184,8 @@
             "count": 1
           }
         ]
-      }
+      },
+      "faction": "bank"
     },
     {
       "id": "q_nest_burn",
@@ -209,7 +214,8 @@
           }
         ]
       },
-      "journalNote": "You burned the nest out. The road north is quiet, and Tavin owes you."
+      "journalNote": "You burned the nest out. The road north is quiet, and Tavin owes you.",
+      "faction": "village"
     },
     {
       "id": "q_nest_spare",
@@ -238,7 +244,8 @@
           }
         ]
       },
-      "journalNote": "You left the nest standing and walked the bank instead."
+      "journalNote": "You left the nest standing and walked the bank instead.",
+      "faction": "bank"
     },
     {
       "id": "q_vale",
@@ -264,7 +271,8 @@
           }
         ]
       },
-      "journalNote": "The shrine is lit and the vale has a heart again."
+      "journalNote": "The shrine is lit and the vale has a heart again.",
+      "faction": "village"
     },
     {
       "id": "q_choir",
@@ -294,7 +302,8 @@
           }
         ]
       },
-      "journalNote": "The singing stopped. The glass was clear the next morning."
+      "journalNote": "The singing stopped. The glass was clear the next morning.",
+      "faction": "village"
     },
     {
       "id": "q_ferry",
@@ -320,7 +329,8 @@
           }
         ]
       },
-      "journalNote": "Odo and Sena spoke again, across the water and over the bridge."
+      "journalNote": "Odo and Sena spoke again, across the water and over the bridge.",
+      "faction": "bank"
     },
     {
       "id": "q_nets",
@@ -346,7 +356,8 @@
           }
         ]
       },
-      "journalNote": "The nets went back in the water the same evening."
+      "journalNote": "The nets went back in the water the same evening.",
+      "faction": "bank"
     },
     {
       "id": "q_watch",
@@ -372,7 +383,8 @@
           }
         ]
       },
-      "journalNote": "Two cultists down and the nets came up full for the first time since the flood."
+      "journalNote": "Two cultists down and the nets came up full for the first time since the flood.",
+      "faction": "bank"
     },
     {
       "id": "q_tide",
@@ -399,7 +411,8 @@
           }
         ]
       },
-      "journalNote": "You broke the circle with the water still low."
+      "journalNote": "You broke the circle with the water still low.",
+      "faction": "bank"
     }
   ]
 }

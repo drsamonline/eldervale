@@ -13,6 +13,13 @@
               "next": "accepted"
             },
             {
+              "text": "The vale speaks well of you.",
+              "next": "standing",
+              "requires": {
+                "repAtLeast": "village:3"
+              }
+            },
+            {
               "text": "The singing on the north ridge.",
               "next": "choir"
             },
@@ -173,6 +180,15 @@
               "text": "It's done.",
               "action": "turnin",
               "quest": "q_choir"
+            }
+          ]
+        },
+        "standing": {
+          "text": "Three times now the vale has had reason to say your name kindly. That is worth more than coin here.",
+          "choices": [
+            {
+              "text": "It was nothing.",
+              "action": "close"
             }
           ]
         }

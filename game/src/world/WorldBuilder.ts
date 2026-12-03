@@ -786,6 +786,29 @@ export class WorldBuilder {
     this.ceilingY = 7.2;
   }
 
+  /**
+   * Broad phase for the ground query: true when a solid collider could be under
+   * the player. The raycast only runs when this says yes, which is rarely true
+   * in the open field.
+   */
+  hasPropNear(x: number, z: number, radius: number): boolean {
+    for (const collider of this.colliders) {
+      if ('r' in collider) {
+        if (Math.hypot(x - collider.x, z - collider.z) < collider.r + radius) return true;
+        continue;
+      }
+      if (
+        x > collider.minX - radius &&
+        x < collider.maxX + radius &&
+        z > collider.minZ - radius &&
+        z < collider.maxZ + radius
+      ) {
+        return true;
+      }
+    }
+    return false;
+  }
+
   /** Fades the ceiling when the camera is above it, so the view stays clear. */
   setCeilingFade(cameraY: number): void {
     const mesh = this.ceilingMesh;

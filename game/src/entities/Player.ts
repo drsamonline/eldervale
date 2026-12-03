@@ -134,6 +134,8 @@ export class Player extends Entity {
   private stateTimer = 0;
   private staminaCooldown = 0;
   private readonly ray = new THREE.Raycaster();
+  /** Counts ground raycasts, so the broad phase can be shown to work. */
+  groundRaycasts = 0;
   private readonly look = { x: 0, y: 0 };
   private readonly weaponAnchor = new THREE.Object3D();
   private weaponMesh: THREE.Mesh | null = null;
@@ -832,15 +834,22 @@ export class Player extends Entity {
     this.deps.audio.playFootstep(this.deps.world.surfaceAt(this.position.x, this.position.z));
   }
 
-  /** Raycasts 2 m down against the collision proxies; also handles ledges. */
+  /**
+   * Ground query. The terrain is analytic; the raycast exists only for props, so
+   * a broad phase over the collider list skips it whenever nothing solid is
+   * within reach — which is most of the map.
+   */
   private snapToGround(): void {
-    this.groundRayOrigin.set(this.position.x, this.position.y + 1.0, this.position.z);
-    this.ray.set(this.groundRayOrigin, this.groundRayDir);
-    this.ray.far = 2.2;
-    const hits = this.ray.intersectObjects(this.deps.groundMeshes, false);
     let groundY = this.deps.terrain.sampleHeight(this.position.x, this.position.z);
 
-    if (hits.length > 0 && hits[0]) groundY = Math.max(groundY, hits[0].point.y);
+    if (this.deps.world.hasPropNear(this.position.x, this.position.z, 2.4)) {
+      this.groundRayOrigin.set(this.position.x, this.position.y + 1.0, this.position.z);
+      this.ray.set(this.groundRayOrigin, this.groundRayDir);
+      this.ray.far = 2.2;
+      this.groundRaycasts++;
+      const hits = this.ray.intersectObjects(this.deps.groundMeshes, false);
+      if (hits.length > 0 && hits[0]) groundY = Math.max(groundY, hits[0].point.y);
+    }
 
     // Crates, ledges and door frames are solid on top, not just at the sides.
     const support = this.deps.world.supportHeight(

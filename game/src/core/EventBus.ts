@@ -26,6 +26,7 @@ export interface GameEventMap {
   'player:attacked': { heavy: boolean };
   'enemy:alerted': { id: string; type: string; x: number; z: number };
   'quest:failed': { id: string; title: string };
+  'reputation:changed': { faction: string; value: number };
   'player:blocked': { parried: boolean };
   'player:dodged': Record<string, never>;
   'player:exhausted': Record<string, never>;

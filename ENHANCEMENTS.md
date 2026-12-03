@@ -5,7 +5,7 @@
 **Status is audited against the code, not against commit messages.** Where a
 shipped feature covers only part of an item, it says what is missing.
 
-Totals: **47 shipped · 14 partial · 24 open** across 84 items (one row added after the list was written).
+Totals: **50 shipped · 14 partial · 21 open** across 84 items (one row added after the list was written).
 
 ---
 
@@ -26,7 +26,7 @@ Totals: **47 shipped · 14 partial · 24 open** across 84 items (one row added a
 | C-11 | Combat music state on first aggro | Open |
 | C-12 | Slash / blunt resistances | Open — fire and frost resistances shipped on a different axis |
 
-## B — Enemies & AI (10) — 6 shipped, 0 partial, 4 open
+## B — Enemies & AI (10) — 7 shipped, 0 partial, 3 open
 
 | ID | Enhancement | Status |
 | --- | --- | --- |
@@ -38,7 +38,7 @@ Totals: **47 shipped · 14 partial · 24 open** across 84 items (one row added a
 | E-06 | Patrol routes authored in data | Open — patrols pick random points |
 | E-07 | Death variants chosen by hit direction | Open |
 | E-08 | Enemy vocalisations on state transitions | Shipped — growl, swing, death cry |
-| E-09 | Night-only spawns that despawn at dawn | Open |
+| E-09 | Night-only spawns that despawn at dawn | Shipped — three hounds at dusk, removed at dawn |
 | E-10 | Difficulty scaling with a documented curve | Open |
 
 ## C — World & level design (10) — 5 shipped, 1 partial, 4 open
@@ -56,7 +56,7 @@ Totals: **47 shipped · 14 partial · 24 open** across 84 items (one row added a
 | W-09 | Grass patches as instanced billboards | Open |
 | W-10 | Seasonal palette swap from one config object | Open |
 
-## D — Quests & narrative (8) — 4 shipped, 1 partial, 3 open
+## D — Quests & narrative (8) — 5 shipped, 1 partial, 2 open
 
 | ID | Enhancement | Status |
 | --- | --- | --- |
@@ -65,7 +65,7 @@ Totals: **47 shipped · 14 partial · 24 open** across 84 items (one row added a
 | Q-03 | Objective markers in world and on the minimap | Shipped — minimap pin + floating chevron |
 | Q-04 | Dialogue conditions (branch gated on quest or item) | Shipped — `requires: { questDone, questActive, hasItem }` |
 | Q-05 | Journal that unlocks lore as you explore | **Partial** — journal records outcomes; no lore unlock |
-| Q-06 | Faction reputation gating prices | Open |
+| Q-06 | Faction reputation gating prices | **Partial** — standing tracked, saved and gating dialogue; no vendor to price |
 | Q-07 | Cutscene camera on rails | Open |
 | Q-08 | Voice-over hooks per dialogue line | Open |
 
@@ -109,13 +109,13 @@ Totals: **47 shipped · 14 partial · 24 open** across 84 items (one row added a
 | A-06 | Recorded CC0 packs instead of synthesised SFX | Open — all audio is synthesised |
 | — | Ambient beds: wind, river, hearth | Shipped (added after this list was written) |
 
-## H — Performance & engineering (10) — 2 shipped, 2 partial, 6 open
+## H — Performance & engineering (10) — 3 shipped, 2 partial, 5 open
 
 | ID | Enhancement | Status |
 | --- | --- | --- |
 | P-01 | Frustum-cull static props by spatial chunks | Open |
 | P-02 | Fixed-step simulation in a worker | Open |
-| P-03 | BVH for ground and camera raycasts | Open |
+| P-03 | BVH for ground and camera raycasts | Shipped differently — a collider broad phase skips the ground raycast entirely in the open (0 vs 60 per second) |
 | P-04 | GPU instancing for herbs and pickups | **Partial** — trees and foliage instanced |
 | P-05 | Occlusion culling for the dungeon corridor | Open |
 | P-06 | Texture atlas for UI sprites | Open |

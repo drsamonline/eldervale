@@ -64,6 +64,7 @@ export interface SaveDataV3 {
     completed: string[];
     tracked?: string | null;
     journal?: Array<{ id: string; at: number }>;
+    reputation?: Array<[string, number]>;
   };
   skills?: { points: number; unlocked: string[] };
   recipes?: string[];
@@ -504,6 +505,11 @@ export class SaveSystem {
         active: asQuestArray(quests.active),
         completed: asStringArray(quests.completed),
         tracked: typeof quests.tracked === 'string' ? quests.tracked : null,
+        reputation: Array.isArray(quests.reputation)
+          ? (quests.reputation as Array<[string, number]>).filter(
+              (entry) => typeof entry?.[0] === 'string' && isFiniteNumber(entry?.[1]),
+            )
+          : [],
         journal: Array.isArray(quests.journal)
           ? (quests.journal as Array<Record<string, unknown>>)
               .filter((entry) => typeof entry?.id === 'string' && isFiniteNumber(entry?.at))

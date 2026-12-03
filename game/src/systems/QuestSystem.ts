@@ -26,6 +26,8 @@ export interface QuestDef {
   excludes?: string[];
   /** One line written into the journal when the quest is completed. */
   journalNote?: string;
+  /** Faction that gains standing when this quest completes. */
+  faction?: string;
   /** Seconds allowed from accepting; the quest fails when it runs out. */
   timeLimit?: number;
   objectives: QuestObjective[];
@@ -59,6 +61,8 @@ export class QuestSystem {
   readonly journal: Array<{ id: string; at: number; note?: string; skipped?: string[] }> = [];
   /** Quests that ran out of time; they cannot be turned in. */
   readonly failed = new Set<string>();
+  /** Standing per faction; completing a faction quest adds one. */
+  readonly reputation = new Map<string, number>();
   /** Remaining seconds per timed quest, keyed by quest id. */
   private readonly deadlines = new Map<string, number>();
   /** The one quest the HUD pins and the minimap points at. */
@@ -188,6 +192,11 @@ export class QuestSystem {
 
     this.runtime.delete(quest.def.id);
     this.completed.add(quest.def.id);
+    if (quest.def.faction) {
+      const next = (this.reputation.get(quest.def.faction) ?? 0) + 1;
+      this.reputation.set(quest.def.faction, next);
+      this.bus.emit('reputation:changed', { faction: quest.def.faction, value: next });
+    }
     this.journal.push({
       id: quest.def.id,
       at: Date.now(),
@@ -231,6 +240,11 @@ export class QuestSystem {
     this.bus.emit('toast', { text: `Failed: ${quest.def.title}`, kind: 'bad' });
   }
 
+  /** Standing with a faction, 0 when untouched. */
+  standing(faction: string): number {
+    return this.reputation.get(faction) ?? 0;
+  }
+
   progressText(quest: QuestRuntime): string {
     return quest.def.objectives
       .map((objective, index) => {
@@ -256,6 +270,7 @@ export class QuestSystem {
     completed: string[];
     tracked?: string | null;
     journal?: Array<{ id: string; at: number }>;
+    reputation?: Array<[string, number]>;
   } {
     const active: SaveQuest[] = [];
     for (const quest of this.runtime.values()) {
@@ -266,6 +281,7 @@ export class QuestSystem {
       completed: [...this.completed],
       tracked: this.tracked,
       journal: this.journal.map((entry) => ({ id: entry.id, at: entry.at })),
+      reputation: [...this.reputation.entries()],
     };
   }
 
@@ -300,6 +316,10 @@ export class QuestSystem {
       const def = this.defs.get(entry.id);
       if (!def) continue;
       this.journal.push({ id: entry.id, at: entry.at, note: def.journalNote });
+    }
+    this.reputation.clear();
+    for (const [faction, value] of (data as { reputation?: Array<[string, number]> }).reputation ?? []) {
+      if (typeof faction === 'string' && Number.isFinite(value)) this.reputation.set(faction, value);
     }
     if (data.tracked && this.runtime.has(data.tracked)) this.tracked = data.tracked;
     else this.tracked = this.runtime.keys().next().value ?? null;

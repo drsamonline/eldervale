@@ -145,6 +145,8 @@ class Game {
   private stashUI!: StashUI;
   /** Seconds of cooldown left per hotbar slot. */
   private readonly hotbarCooldown = [0, 0, 0, 0];
+  /** E-09: three hounds walk the village after dark and leave at dawn. */
+  private nightSpawned = false;
   private lockRing: THREE.Mesh | null = null;
   /** Snow ritual: three cultists at the north cairn, once per session. */
   private ritual: { started: boolean; done: boolean; ids: Set<string> } = {
@@ -326,6 +328,10 @@ class Game {
       if (need.questDone && !this.quests.isCompleted(need.questDone)) return false;
       if (need.questActive && !this.quests.active.some((q) => q.def.id === need.questActive)) return false;
       if (need.hasItem && this.inventory.countOf(need.hasItem) <= 0) return false;
+      if (need.repAtLeast) {
+        const [faction, value] = need.repAtLeast.split(':');
+        if (!faction || this.quests.standing(faction) < Number(value ?? 0)) return false;
+      }
       return true;
     });
     this.stashUI = new StashUI(this.inventory, this.bus, () => {
@@ -1232,6 +1238,7 @@ class Game {
       this.updateMusic(player.position);
       this.updateRitual();
       this.quests.update(dt);
+      this.updateNightSpawns();
       for (let i = 0; i < this.hotbarCooldown.length; i++) {
         if (this.hotbarCooldown[i]! > 0) this.hotbarCooldown[i] = Math.max(0, this.hotbarCooldown[i]! - dt);
       }
@@ -1784,6 +1791,45 @@ class Game {
     this.hotbarCooldown[slot] = 3;
     this.audio.play('pickup');
     this.hud.setHotbar(this.inventory.toSave(), this.inventory.equipped);
+  }
+
+  /**
+   * Night spawns: when the sun is down three hounds appear at the village edge;
+   * they are removed at dawn rather than killed, so the world keeps a rhythm.
+   */
+  private updateNightSpawns(): void {
+    const night = this.dayNight.isNight;
+    if (night === this.nightSpawned) return;
+
+    if (night) {
+      const spots = [
+        { x: 26, z: 30 },
+        { x: -24, z: 34 },
+        { x: 6, z: -18 },
+      ];
+      spots.forEach((spot, index) => {
+        this.addEnemy(
+          `night_hound_${index}`,
+          'hound',
+          spot.x,
+          this.terrain.sampleHeight(spot.x, spot.z),
+          spot.z,
+          { patrolRadius: 8 },
+        );
+      });
+      this.nightSpawned = true;
+      this.hud.toast('Something moves in the dark', 'bad');
+      return;
+    }
+
+    for (const enemy of this.enemies.filter((e) => e.id.startsWith('night_hound_'))) {
+      enemy.dispose();
+      this.engine.scene.remove(enemy.root);
+    }
+    this.enemies = this.enemies.filter((e) => !e.id.startsWith('night_hound_'));
+    this.combat.setEnemies(this.enemies);
+    this.nightSpawned = false;
+    this.hud.toast('The night things are gone', 'info');
   }
 
   /** Music follows the room: dungeon, combat, or open air. */

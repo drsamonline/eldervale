@@ -9,6 +9,8 @@ export interface DialogueChoice {
     questActive?: string;
     questDone?: string;
     hasItem?: string;
+    /** "faction:standing", e.g. "village:3". */
+    repAtLeast?: string;
   };
   next?: string;
   action?: 'accept' | 'turnin' | 'close';
