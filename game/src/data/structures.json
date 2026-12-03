@@ -382,6 +382,200 @@
           "solid": false
         }
       ]
+    },
+    {
+      "id": "barrow_mouth",
+      "x": 116,
+      "z": 42,
+      "parts": [
+        {
+          "shape": "box",
+          "size": [
+            0.8,
+            3.4,
+            0.8
+          ],
+          "offset": [
+            -2.4,
+            1.7,
+            0
+          ],
+          "colour": 6114381,
+          "solid": true
+        },
+        {
+          "shape": "box",
+          "size": [
+            0.8,
+            3.4,
+            0.8
+          ],
+          "offset": [
+            2.4,
+            1.7,
+            0
+          ],
+          "colour": 6114381,
+          "solid": true
+        },
+        {
+          "shape": "box",
+          "size": [
+            5.6,
+            0.9,
+            1.2
+          ],
+          "offset": [
+            0,
+            3.6,
+            0
+          ],
+          "colour": 5327684,
+          "solid": false
+        },
+        {
+          "shape": "box",
+          "size": [
+            2.6,
+            0.25,
+            3.2
+          ],
+          "offset": [
+            0,
+            0.12,
+            1.6
+          ],
+          "colour": 4735817,
+          "solid": false
+        }
+      ]
+    },
+    {
+      "id": "barrow_hall",
+      "x": 116,
+      "z": 34,
+      "parts": [
+        {
+          "shape": "box",
+          "size": [
+            12,
+            0.4,
+            12
+          ],
+          "offset": [
+            0,
+            0.2,
+            0
+          ],
+          "colour": 4735817,
+          "solid": true
+        },
+        {
+          "shape": "box",
+          "size": [
+            12,
+            3.2,
+            0.6
+          ],
+          "offset": [
+            0,
+            1.6,
+            -6
+          ],
+          "colour": 6114381,
+          "solid": true
+        },
+        {
+          "shape": "box",
+          "size": [
+            0.6,
+            3.2,
+            12
+          ],
+          "offset": [
+            -6,
+            1.6,
+            0
+          ],
+          "colour": 6114381,
+          "solid": true
+        },
+        {
+          "shape": "box",
+          "size": [
+            0.6,
+            3.2,
+            12
+          ],
+          "offset": [
+            6,
+            1.6,
+            0
+          ],
+          "colour": 6114381,
+          "solid": true
+        },
+        {
+          "shape": "box",
+          "size": [
+            4.4,
+            3.2,
+            0.6
+          ],
+          "offset": [
+            -3.8,
+            1.6,
+            6
+          ],
+          "colour": 6114381,
+          "solid": true
+        },
+        {
+          "shape": "box",
+          "size": [
+            4.4,
+            3.2,
+            0.6
+          ],
+          "offset": [
+            3.8,
+            1.6,
+            6
+          ],
+          "colour": 6114381,
+          "solid": true
+        },
+        {
+          "shape": "box",
+          "size": [
+            12.4,
+            0.5,
+            12.4
+          ],
+          "offset": [
+            0,
+            3.4,
+            0
+          ],
+          "colour": 5327684,
+          "solid": false
+        },
+        {
+          "shape": "box",
+          "size": [
+            2,
+            0.9,
+            1.2
+          ],
+          "offset": [
+            0,
+            0.9,
+            -4.4
+          ],
+          "colour": 7368557,
+          "solid": true
+        }
+      ]
     }
   ]
 }

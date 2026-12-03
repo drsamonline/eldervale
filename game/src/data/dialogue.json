@@ -1418,6 +1418,10 @@
               "next": "work"
             },
             {
+              "text": "What is that up the hill?",
+              "next": "barrow"
+            },
+            {
               "text": "What is up here?",
               "next": "lore"
             },
@@ -1510,6 +1514,40 @@
             {
               "text": "Another day.",
               "action": "close"
+            }
+          ]
+        },
+        "barrow": {
+          "text": "There is a barrow above the hamlet. Something has stood in it since before the flood, and it has started standing at the door.",
+          "choices": [
+            {
+              "text": "I'll empty it.",
+              "action": "accept",
+              "quest": "q_barrow",
+              "next": "barrow_yes"
+            },
+            {
+              "text": "Not today.",
+              "action": "close"
+            }
+          ]
+        },
+        "barrow_yes": {
+          "text": "It does not sleep. It waits. That is worse.",
+          "choices": [
+            {
+              "text": "Mm.",
+              "action": "close"
+            }
+          ]
+        },
+        "turnin_barrow": {
+          "text": "Empty. I left bread at the door anyway. My grandmother would have.",
+          "choices": [
+            {
+              "text": "She would.",
+              "action": "turnin",
+              "quest": "q_barrow"
             }
           ]
         }

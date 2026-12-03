@@ -87,7 +87,8 @@ Six phases, built in order. A phase is only "done" when its exit criteria are ch
 | **v0.56.0** | Sena and Odo | Six more quests and a branch · 24 total · turn-in node fix |
 | **v0.57.0** | Maro, and a test with teeth | Five elder quests · 29 total · E2E proves every giver can be turned in to |
 | **v0.58.0** | Rules with a home | Dialogue routing extracted and unit-tested · cross-giver chains · 32 quests |
-| **v0.59.0** (current) | The ridge | Fourth settlement, trader and giver · save tests for the new fields |
+| **v0.59.0** | The ridge | Fourth settlement, trader and giver · save tests for the new fields |
+| **v0.60.0** (current) | The barrow | A data-authored dungeon above the hamlet · its keeper · a quest |
 | **v1.0.0** | Ship | Real-GPU profiling pass, audio mix, mobile pass, E2E smoke in CI |
 | **v1.1.0** | Combat depth | Block/parry, dodge roll, equipment slots, boss arena trigger |
 | **v1.2.0** | World | Second village, fast travel, weather, fishing/mining |

@@ -229,10 +229,10 @@ export class WorldBuilder {
       { x: -4, z: -6 },
     ],
     ridge_road: [
-      { x: 100, z: 60 },
-      { x: 114, z: 60 },
-      { x: 114, z: 72 },
-      { x: 100, z: 72 },
+      { x: 100, z: 26 },
+      { x: 112, z: 26 },
+      { x: 112, z: 38 },
+      { x: 100, z: 38 },
     ],
     dungeon_hall: [
       { x: 58, z: -50 },
@@ -1538,7 +1538,7 @@ export class WorldBuilder {
       { x: 34, z: 84, radius: 8, count: 1, type: 'alpha' },
       { x: -22, z: 118, radius: 7, count: 2, type: 'cultist' },
       { x: 56, z: -50, radius: 6, count: 2, type: 'knight' },
-      { x: 108, z: 66, radius: 8, count: 2, type: 'hound', route: 'ridge_road' },
+      { x: 106, z: 30, radius: 8, count: 2, type: 'hound', route: 'ridge_road' },
     ];
     let id = 0;
     for (const zone of zones) {
@@ -1556,6 +1556,16 @@ export class WorldBuilder {
         });
       }
     }
+
+    // The barrow above the hamlet: a knight-type keeper, asleep in the hall.
+    this.enemySpawns.push({
+      id: 'boss_barrow',
+      type: 'knight',
+      position: new THREE.Vector3(116, 4.9, 34),
+      patrolRadius: 5,
+      boss: true,
+      arena: { x: 116, z: 34, r: 7 },
+    });
 
     // Fourth boss: the Ferryman holds the bridge, and holds it at range.
     this.enemySpawns.push({

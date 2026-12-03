@@ -937,6 +937,33 @@
         ]
       },
       "journalNote": "Four stones stand on the ridge road again."
+    },
+    {
+      "id": "q_barrow",
+      "title": "The Barrow Above",
+      "description": "There is a barrow above the hamlet and something has been standing in it since before the flood. Wren wants it empty.",
+      "giver": "villager_e",
+      "requires": [
+        "q_stones"
+      ],
+      "faction": "village",
+      "objectives": [
+        {
+          "type": "kill",
+          "targetId": "knight",
+          "count": 1
+        }
+      ],
+      "rewards": {
+        "xp": 520,
+        "items": [
+          {
+            "id": "river_mail",
+            "count": 1
+          }
+        ]
+      },
+      "journalNote": "The barrow is empty. Wren left bread at the door anyway."
     }
   ]
 }
