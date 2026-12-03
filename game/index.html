@@ -481,11 +481,11 @@
   </head>
   <body>
     <div id="app">
-      <canvas id="canvas"></canvas>
+      <canvas id="canvas" aria-label="Game view" role="img"></canvas>
 
       <!-- ================= HUD ================= -->
       <div id="hud" class="hidden">
-        <div class="vitals">
+        <div class="vitals" role="group" aria-label="Vitals">
           <div id="level-badge">LV 1</div>
           <div class="vital-row">
             <span class="vital-label">HP</span>
@@ -502,16 +502,16 @@
           <div id="skill-pip" class="hidden">SKILL POINT · [K]</div>
         </div>
 
-        <canvas id="minimap" width="176" height="176"></canvas>
-        <div id="compass-wrap"><canvas id="compass" width="360" height="30"></canvas></div>
+        <canvas id="minimap" width="176" height="176" role="img" aria-label="Minimap"></canvas>
+        <div id="compass-wrap"><canvas id="compass" width="360" height="30" role="img" aria-label="Compass"></canvas></div>
 
         <div id="quest-tracker" class="hidden">
           <h4>Quest Tracker</h4>
           <ul id="quest-tracker-list"></ul>
         </div>
 
-        <div id="prompt" class="hidden"></div>
-        <div id="toasts"></div>
+        <div id="prompt" class="hidden" role="status" aria-live="polite"></div>
+        <div id="toasts" role="status" aria-live="polite"></div>
         <div id="hotbar"></div>
         <div id="crosshair"></div>
         <div id="stats" class="hidden"></div>
@@ -534,15 +534,15 @@
         <div class="box">
           <div id="dlg-name"></div>
           <div id="dlg-text"></div>
-          <div id="dlg-choices"></div>
+          <div id="dlg-choices" role="group" aria-label="Dialogue choices"></div>
           <div id="dlg-hint">[E] continue</div>
         </div>
       </div>
 
       <!-- ================= Inventory ================= -->
-      <div id="inventory" class="modal hidden">
+      <div id="inventory" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="inv-title">
         <div class="panel">
-          <h3 data-i18n="inv.title">Inventory</h3>
+          <h3 id="inv-title" data-i18n="inv.title">Inventory</h3>
           <div id="inv-equipment"></div>
           <div class="inv-wrap">
             <div id="inv-grid"></div>
@@ -557,9 +557,9 @@
       </div>
 
       <!-- ================= Skills ================= -->
-      <div id="skills" class="modal hidden">
+      <div id="skills" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="skills-title">
         <div class="panel" style="width: min(760px, 94vw)">
-          <h3>Skills <span id="skill-points" style="color: var(--ink-dim); font-size: 11px; letter-spacing: 0.08em; text-transform: none;"></span></h3>
+          <h3 id="skills-title">Skills <span id="skill-points" style="color: var(--ink-dim); font-size: 11px; letter-spacing: 0.08em; text-transform: none;"></span></h3>
           <div id="skill-branches"></div>
           <div class="close-row">
             <button id="skills-respec" class="small" data-i18n="skills.respec">Respec</button>
@@ -569,27 +569,27 @@
       </div>
 
       <!-- ================= Crafting ================= -->
-      <div id="crafting" class="modal hidden">
+      <div id="crafting" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="craft-title">
         <div class="panel" style="width: min(560px, 92vw)">
-          <h3 data-i18n="craft.title">Crafting</h3>
+          <h3 id="craft-title" data-i18n="craft.title">Crafting</h3>
           <div id="crafting-list"></div>
           <div class="close-row"><button id="crafting-close" class="small" data-i18n="ui.close">Close</button></div>
         </div>
       </div>
 
       <!-- ================= Quest log ================= -->
-      <div id="questlog" class="modal hidden">
+      <div id="questlog" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="quest-title">
         <div class="panel">
-          <h3 data-i18n="quest.title">Quest Log</h3>
+          <h3 id="quest-title" data-i18n="quest.title">Quest Log</h3>
           <div id="quest-list"></div>
           <div class="close-row"><button id="quest-close" class="small" data-i18n="ui.closeKey" data-i18n-key="Tab">Close [Tab]</button></div>
         </div>
       </div>
 
       <!-- ================= Shop ================= -->
-      <div id="shop" class="modal hidden">
+      <div id="shop" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="shop-title">
         <div class="panel" style="width: min(480px, 92vw)">
-          <h3 data-i18n="shop.title">Trader</h3>
+          <h3 id="shop-title" data-i18n="shop.title">Trader</h3>
           <div id="shop-gold" class="shop-gold"></div>
           <div id="shop-list"></div>
           <div class="close-row"><button id="shop-close" class="small" data-i18n="ui.close">Close</button></div>
@@ -597,9 +597,9 @@
       </div>
 
       <!-- ================= Stash ================= -->
-      <div id="stash" class="modal hidden">
+      <div id="stash" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="stash-title">
         <div class="panel" style="width: min(680px, 94vw)">
-          <h3 data-i18n="stash.title">Stash</h3>
+          <h3 id="stash-title" data-i18n="stash.title">Stash</h3>
           <div class="stash-wrap">
             <div>
               <h4 data-i18n="stash.bag">Bag</h4>
@@ -637,9 +637,9 @@
       </div>
 
       <!-- ================= Settings ================= -->
-      <div id="settings" class="modal hidden">
+      <div id="settings" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="settings-title">
         <div class="panel" style="width: min(520px, 92vw)">
-          <h3 data-i18n="settings.title">Settings</h3>
+          <h3 id="settings-title" data-i18n="settings.title">Settings</h3>
           <div class="set-row"><label for="set-volume" data-i18n="settings.volume">Master volume</label><input id="set-volume" type="range" min="0" max="100" value="70" /></div>
           <div class="set-row"><label for="set-sens" data-i18n="settings.sensitivity">Mouse sensitivity</label><input id="set-sens" type="range" min="10" max="300" value="100" /></div>
           <div class="set-row"><label for="set-invert" data-i18n="settings.invert">Invert Y axis</label><input id="set-invert" type="checkbox" /></div>
@@ -723,10 +723,10 @@
       <!-- ================= Touch controls ================= -->
       <div id="touch" class="hidden">
         <div id="stick-zone"><div id="stick-base"><div id="stick-knob"></div></div></div>
-        <div class="touch-btn" id="btn-attack">Attack</div>
-        <div class="touch-btn" id="btn-heavy">Heavy</div>
-        <div class="touch-btn" id="btn-jump">Jump</div>
-        <div class="touch-btn" id="btn-interact">E</div>
+        <div class="touch-btn" id="btn-attack" role="button" aria-label="Attack">Attack</div>
+        <div class="touch-btn" id="btn-heavy" role="button" aria-label="Heavy attack">Heavy</div>
+        <div class="touch-btn" id="btn-jump" role="button" aria-label="Jump">Jump</div>
+        <div class="touch-btn" id="btn-interact" role="button" aria-label="Interact">E</div>
       </div>
     </div>
 

@@ -315,6 +315,7 @@ class Game {
       this.player?.setSkillModifiers(this.skills.modifiers());
     });
 
+    this.bus.on('dialogue:closed', () => this.audio.setDucking(1));
     this.setupAlertPropagation();
     this.setupHints();
     this.setupTouchControls();
@@ -1502,6 +1503,7 @@ class Game {
   }
 
   private startDialogue(npc: NPC): void {
+    this.audio.setDucking(0.3);
     const giverQuests = this.questDefs.filter((q) => q.giver === npc.dialogueId);
     const turnIn = this.quests.turnInForGiver(npc.dialogueId);
     const available = this.quests.questForGiver(npc.dialogueId);

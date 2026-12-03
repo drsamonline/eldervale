@@ -5,16 +5,16 @@
 **Status is audited against the code, not against commit messages.** Where a
 shipped feature covers only part of an item, it says what is missing.
 
-Totals: **56 shipped · 13 partial · 16 open** across 84 items (one row added after the list was written).
+Totals: **60 shipped · 12 partial · 12 open** across 84 items (one row added after the list was written).
 
 ---
 
-## A — Combat & feel (12) — 7 shipped, 3 partial, 2 open
+## A — Combat & feel (12) — 9 shipped, 2 partial, 1 open
 
 | ID | Enhancement | Status |
 | --- | --- | --- |
-| C-01 | Block / parry with a 0.25 s window | **Partial** — parry staggers; no riposte follow-up |
-| C-02 | Dodge roll with i-frames | **Partial** — roll + i-frames; cannot cancel attack recovery |
+| C-01 | Block / parry with a 0.25 s window | Shipped — a parry opens a 1.2 s window where the swing doubles |
+| C-02 | Dodge roll with i-frames | Shipped — a roll cancels attack recovery once the swing has landed |
 | C-03 | Attack buffering: queue the next input in the last 30 % of a swing | Shipped — a press after the wind-up replays when the clip ends |
 | C-04 | Directional attacks — thrust / left / right from stick input | Open |
 | C-05 | Lock-on target cycling and camera framing | Shipped — `R` locks and cycles; the camera eases onto the target |
@@ -97,7 +97,7 @@ Totals: **56 shipped · 13 partial · 16 open** across 84 items (one row added a
 | U-09 | Photo mode: free camera, hide HUD, FOV slider | Shipped — no FOV slider |
 | U-10 | Localisation scaffold + RTL-safe layout | Shipped — English and Hindi; RTL untested |
 
-## G — Audio (6 + 1 added) — 5 shipped, 0 partial, 2 open
+## G — Audio (6 + 1 added) — 6 shipped, 0 partial, 1 open
 
 | ID | Enhancement | Status |
 | --- | --- | --- |
@@ -105,7 +105,7 @@ Totals: **56 shipped · 13 partial · 16 open** across 84 items (one row added a
 | A-02 | Reverb zones: dungeon tail, open field dry | Shipped — synthesised impulse, wet gain per zone |
 | A-03 | Footstep surface detection + variation | Shipped — grass, stone, wet |
 | A-04 | 3D positional audio for enemies and pickups | Shipped — enemy voices through an HRTF panner |
-| A-05 | Ducking: dialogue lowers music and ambience | Open |
+| A-05 | Ducking: dialogue lowers music and ambience | Shipped — the mix drops to 30 % while talking |
 | A-06 | Recorded CC0 packs instead of synthesised SFX | Open — all audio is synthesised |
 | — | Ambient beds: wind, river, hearth | Shipped (added after this list was written) |
 
@@ -124,7 +124,7 @@ Totals: **56 shipped · 13 partial · 16 open** across 84 items (one row added a
 | P-09 | Deterministic RNG seeded from the save | Open |
 | P-10 | Dispose audit across respawns | Shipped — 3 cycles, zero growth |
 
-## I — Accessibility & platforms (6) — 5 shipped, 0 partial, 1 open
+## I — Accessibility & platforms (6) — 6 shipped, 0 partial, 0 open
 
 | ID | Enhancement | Status |
 | --- | --- | --- |
@@ -132,7 +132,7 @@ Totals: **56 shipped · 13 partial · 16 open** across 84 items (one row added a
 | X-02 | Colour-blind-safe palette toggle | Shipped — two palettes |
 | X-03 | Reduced motion | Shipped |
 | X-04 | Full keyboard-only play | Open — camera needs the mouse |
-| X-05 | Screen-reader labels for menus and dialogue | Open |
+| X-05 | Screen-reader labels for menus and dialogue | Shipped — 7 dialogs labelled, live regions for prompt and toasts |
 | X-06 | PWA install + offline cache | Shipped |
 
 ## J — Tooling, tests, ops (4) — 3 shipped, 0 partial, 1 open

@@ -50,9 +50,9 @@ A vertical slice of an action RPG: one village, one dungeon, a forest, a river, 
 | **Touch** | 78 px thumb targets, 132 px stick lifted clear of the hotbar, safe-area insets |
 | **Localisation** | UI strings in `data/strings.json` behind `t()` · **English and Hindi complete** for menus, settings, panels, prompts and toasts · switchable in Settings |
 | **Loading** | A painted vale in CSS — sky, ridges, river, trees, cottage · **Onboarding**: five one-shot hints that fire on first attack, block, dodge, pickup and quest · remembered in the save |
-| **Accessibility** | Three HUD palettes (default / deuteranopia / protanopia) · reduced-motion mode that stops the decorative loops |
+| **Accessibility** | Screen-reader labels, live prompt and toast regions · three HUD palettes (default / deuteranopia / protanopia) · reduced-motion mode that stops the decorative loops |
 | **Install** | PWA manifest + service worker — installs to the home screen and runs offline after the first load |
-| **Audio** | Reverb zones (dungeon tail, open field dry) · HRTF-positioned enemy voices · three adaptive music drones (explore / combat / dungeon) · Howler with synthesised SFX · footsteps by surface · enemy growls, swings and death cries · **ambient beds**: wind, river (rises near the water) and hearth crackle indoors |
+| **Audio** | Dialogue ducks the mix to 30 % · reverb zones (dungeon tail, open field dry) · HRTF-positioned enemy voices · three adaptive music drones (explore / combat / dungeon) · Howler with synthesised SFX · footsteps by surface · enemy growls, swings and death cries · **ambient beds**: wind, river (rises near the water) and hearth crackle indoors |
 
 ---
 

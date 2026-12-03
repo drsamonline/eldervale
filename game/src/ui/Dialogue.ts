@@ -224,6 +224,8 @@ export class Dialogue {
   }
 
   close(): void {
+    // Lets the game restore the mix that was ducked while talking.
+    if (this.node) this.bus.emit('dialogue:closed', {});
     this.root.classList.add('hidden');
     this.node = null;
     this.npcId = null;

@@ -149,6 +149,8 @@ export class Player extends Entity {
   private stepDistance = 0;
   private weaponDamage = 0;
   private weaponProfile = { windup: 0.12, total: 0.5, range: 2.3, damageScale: 1 };
+  /** Seconds left to riposte after a parry; a hit in this window doubles. */
+  private riposteWindow = 0;
   /** Seconds left winded after stamina hits zero. */
   private exhausted = 0;
   private photoMode = false;
@@ -491,6 +493,11 @@ export class Player extends Entity {
     }
   }
 
+  /** Seconds left on the riposte window, 0 when closed. */
+  get riposteTime(): number {
+    return Math.max(0, this.riposteWindow);
+  }
+
   /** True while winded; the HUD tints the stamina bar with this. */
   get isExhausted(): boolean {
     return this.exhausted > 0;
@@ -523,6 +530,8 @@ export class Player extends Entity {
         this.deps.audio.play('parry');
         this.deps.bus.emit('toast', { text: 'Parried', kind: 'good' });
         this.deps.bus.emit('player:blocked', { parried: true });
+        // C-01: a parry opens a riposte window.
+        this.riposteWindow = 1.2;
         return 'parried';
       }
 
@@ -633,6 +642,7 @@ export class Player extends Entity {
     if (this.rollTime === 0 && this.state === 'dodge') this.setState(this.locomotionState(), 0.12);
 
     if (this.exhausted > 0) this.exhausted -= dt;
+    if (this.riposteWindow > 0) this.riposteWindow -= dt;
     if (this.staminaCooldown > 0) this.staminaCooldown -= dt;
     else if (this.exhausted <= 0 && this.stamina < this.maxStamina) {
       const regen = 22 * (1 + this.staminaBonus + this.skill.staminaRegen);
@@ -672,8 +682,12 @@ export class Player extends Entity {
       forward,
       range: heavy ? this.weaponProfile.range + 0.3 : this.weaponProfile.range,
       halfAngle: heavy ? 1.15 : 0.95,
+      // A riposte doubles the swing and spends the window.
       damage: Math.round(
-        this.attackDamage * this.weaponProfile.damageScale * (heavy ? 1.5 * (1 + this.skill.heavyDamage) : 1),
+        this.attackDamage *
+          this.weaponProfile.damageScale *
+          (heavy ? 1.5 * (1 + this.skill.heavyDamage) : 1) *
+          (this.riposteWindow > 0 ? 2 : 1),
       ),
       damageType: this.weaponType,
       heavy,
@@ -713,14 +727,22 @@ export class Player extends Entity {
     if (this.blocking && !wasBlocking) this.blockStartedAt = performance.now() / 1000;
 
     // Dodge: a short burst with i-frames, in the wish direction (or facing).
+    // C-02: a dodge can cancel attack recovery once the swing has landed, so a
+    // whiffed heavy is not a death sentence.
+    const canCancelAttack =
+      attacking && this.attackDidHit && this.attackTime > this.weaponProfile.windup + 0.05;
     if (
       input.wasPressed('dodge') &&
       this.grounded &&
-      !attacking &&
+      (!attacking || canCancelAttack) &&
       !stunned &&
       this.dodgeCooldown <= 0 &&
       this.stamina >= ROLL_STAMINA
     ) {
+      if (canCancelAttack) {
+        this.attackQueued = false;
+        this.attackBuffered = false;
+      }
       this.startRoll(wishX, wishZ, wishLen);
     }
 

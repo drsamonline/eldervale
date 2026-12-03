@@ -76,7 +76,8 @@ Six phases, built in order. A phase is only "done" when its exit criteria are ch
 | **v0.45.0** | Breath and first impressions | Exhaustion · quick-slots · painted loading scene |
 | **v0.46.0** | Night and standing | Night spawns · faction reputation · ground broad phase |
 | **v0.47.0** | Trade and aim | Trader with standing prices · aim assist · comparison tooltips |
-| **v0.48.0** (current) | Routes and feel | Authored patrols · pad rebinding · weapon classes |
+| **v0.48.0** | Routes and feel | Authored patrols · pad rebinding · weapon classes |
+| **v0.49.0** (current) | Riposte and reach | Riposte · attack-cancel · ducking · screen-reader labels |
 | **v1.0.0** | Ship | Real-GPU profiling pass, audio mix, mobile pass, E2E smoke in CI |
 | **v1.1.0** | Combat depth | Block/parry, dodge roll, equipment slots, boss arena trigger |
 | **v1.2.0** | World | Second village, fast travel, weather, fishing/mining |

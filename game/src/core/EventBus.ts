@@ -30,6 +30,7 @@ export interface GameEventMap {
   'player:blocked': { parried: boolean };
   'player:dodged': Record<string, never>;
   'player:exhausted': Record<string, never>;
+  'dialogue:closed': Record<string, never>;
   'player:healed': { amount: number };
   'player:died': { reason: string };
   'player:stats': {

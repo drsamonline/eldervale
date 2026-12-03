@@ -336,6 +336,16 @@ export class AudioManager {
     this.reverb = { convolver, wet };
   }
 
+  /**
+   * A-05: pulls music and ambience down while someone is speaking, so dialogue
+   * is not fighting the room. 1 = full, 0.3 = ducked.
+   */
+  setDucking(amount: number): void {
+    if (!this.ambienceMaster || !this.ambienceCtx) return;
+    const target = this.muted ? 0 : Math.max(0, Math.min(1, amount)) * this.volume;
+    this.ambienceMaster.gain.setTargetAtTime(target, this.ambienceCtx.currentTime, 0.25);
+  }
+
   /** 0 = open field, 1 = stone corridor. */
   setReverb(amount: number): void {
     if (!this.reverb || !this.ambienceCtx) return;
