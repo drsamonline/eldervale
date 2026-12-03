@@ -1124,6 +1124,141 @@
         ]
       },
       "journalNote": "Three answers. The forge is yours to use."
+    },
+    {
+      "id": "q_drill_dodge",
+      "title": "Slip the Blow",
+      "description": "A guard stops what is in front of you. A roll stops what you did not see. Dodge four blows on the dummy.",
+      "giver": "villager_a",
+      "requires": [
+        "q_drill_block"
+      ],
+      "faction": "village",
+      "objectives": [
+        {
+          "type": "dodge",
+          "targetId": "any",
+          "count": 4
+        }
+      ],
+      "rewards": {
+        "xp": 160,
+        "items": [
+          {
+            "id": "health_potion",
+            "count": 2
+          }
+        ]
+      },
+      "journalNote": "Four rolls. Bram said he had never seen anyone roll on purpose."
+    },
+    {
+      "id": "q_drill_lockon",
+      "title": "Eyes On",
+      "description": "Fighting more than one thing means holding one in your sight. Lock on three times.",
+      "giver": "villager_a",
+      "requires": [
+        "q_drill_block"
+      ],
+      "faction": "village",
+      "objectives": [
+        {
+          "type": "lockon",
+          "targetId": "any",
+          "count": 3
+        }
+      ],
+      "rewards": {
+        "xp": 140,
+        "items": [
+          {
+            "id": "health_potion",
+            "count": 1
+          }
+        ]
+      },
+      "journalNote": "Three locks. Keep one in sight and the rest behind you."
+    },
+    {
+      "id": "q_seed",
+      "title": "Seed for the Terrace",
+      "description": "Sena's terrace went under with the flood. She wants moonpetal gathered from the high ground to start again.",
+      "giver": "villager_b",
+      "requires": [
+        "q_herbs"
+      ],
+      "faction": "village",
+      "objectives": [
+        {
+          "type": "collect",
+          "targetId": "herb",
+          "count": 3
+        }
+      ],
+      "rewards": {
+        "xp": 170,
+        "items": [
+          {
+            "id": "health_potion",
+            "count": 1
+          }
+        ]
+      },
+      "journalNote": "The terrace is planted again, three rows of it."
+    },
+    {
+      "id": "q_poultice",
+      "title": "A Poultice for Tavin",
+      "description": "Tavin's hands are worse than he says. Sena wants a poultice taken to him before the cold sets in.",
+      "giver": "villager_b",
+      "requires": [
+        "q_seed"
+      ],
+      "faction": "village",
+      "objectives": [
+        {
+          "type": "talk",
+          "targetId": "villager_c",
+          "count": 1
+        }
+      ],
+      "rewards": {
+        "xp": 220,
+        "items": [
+          {
+            "id": "health_potion",
+            "count": 2
+          }
+        ]
+      },
+      "journalNote": "Tavin took the poultice and complained about the smell."
+    },
+    {
+      "id": "q_greenhouse",
+      "title": "Four Walls and Glass",
+      "description": "Sena wants the old greenhouse clear of what moved into it over the flood.",
+      "giver": "villager_b",
+      "requires": [
+        "q_poultice"
+      ],
+      "faction": "village",
+      "objectives": [
+        {
+          "type": "kill",
+          "targetId": "hound",
+          "count": 2
+        }
+      ],
+      "rewards": {
+        "xp": 280,
+        "items": [
+          {
+            "id": "health_potion",
+            "count": 3
+          }
+        ]
+      },
+      "journalNote": "The greenhouse is empty and the glass is mostly intact."
     }
   ]
 }

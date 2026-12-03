@@ -2,7 +2,15 @@ import type { EventBus } from '../core/EventBus';
 import { t } from '../core/i18n';
 import type { SaveQuest } from '../core/SaveSystem';
 
-export type ObjectiveType = 'kill' | 'collect' | 'talk' | 'block' | 'parry' | 'riposte';
+export type ObjectiveType =
+  | 'kill'
+  | 'collect'
+  | 'talk'
+  | 'block'
+  | 'parry'
+  | 'riposte'
+  | 'dodge'
+  | 'lockon';
 
 export interface QuestObjective {
   type: ObjectiveType;
@@ -87,6 +95,8 @@ export class QuestSystem {
       this.advance(payload.parried ? 'parry' : 'block', 'any', 1),
     );
     this.bus.on('player:riposte', () => this.advance('riposte', 'any', 1));
+    this.bus.on('player:dodged', () => this.advance('dodge', 'any', 1));
+    this.bus.on('player:locked', () => this.advance('lockon', 'any', 1));
   }
 
   getDef(id: string): QuestDef | undefined {

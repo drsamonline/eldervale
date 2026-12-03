@@ -29,6 +29,7 @@ export interface GameEventMap {
   'reputation:changed': { faction: string; value: number };
   'player:blocked': { parried: boolean };
   'player:riposte': Record<string, never>;
+  'player:locked': Record<string, never>;
   'player:dodged': Record<string, never>;
   'player:exhausted': Record<string, never>;
   'dialogue:closed': Record<string, never>;

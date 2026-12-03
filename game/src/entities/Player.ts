@@ -954,6 +954,8 @@ export class Player extends Entity {
   // ------------------------------------------------------------- camera
   /** Lock-on: hold a point in front of the camera. Pass null to release. */
   setLockTarget(target: { x: number; z: number } | null): void {
+    // Only a fresh lock counts, not the per-frame refresh of an existing one.
+    if (target && !this.lockTarget) this.deps.bus.emit('player:locked', {});
     this.lockTarget = target;
   }
 

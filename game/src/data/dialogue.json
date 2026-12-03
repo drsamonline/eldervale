@@ -402,6 +402,10 @@
             {
               "text": "Later.",
               "action": "close"
+            },
+            {
+              "text": "Anything else to learn?",
+              "next": "dodge"
             }
           ]
         },
@@ -612,6 +616,74 @@
               "quest": "q_drill_riposte"
             }
           ]
+        },
+        "dodge": {
+          "text": "A guard stops what is in front of you. A roll stops what you did not see. Four dodges on the dummy.",
+          "choices": [
+            {
+              "text": "Four.",
+              "action": "accept",
+              "quest": "q_drill_dodge",
+              "next": "dodge_yes"
+            },
+            {
+              "text": "Later.",
+              "action": "close"
+            }
+          ]
+        },
+        "dodge_yes": {
+          "text": "Roll with the direction, not against it.",
+          "choices": [
+            {
+              "text": "Mm.",
+              "action": "close"
+            }
+          ]
+        },
+        "turnin_drill_dodge": {
+          "text": "Four rolls. I have never seen anyone roll on purpose before.",
+          "choices": [
+            {
+              "text": "It helps.",
+              "action": "turnin",
+              "quest": "q_drill_dodge"
+            }
+          ]
+        },
+        "lockon": {
+          "text": "Fighting one thing is easy. Fighting three is not. Hold one in your sight \u2014 press R \u2014 and the rest stay behind you.",
+          "choices": [
+            {
+              "text": "Show me.",
+              "action": "accept",
+              "quest": "q_drill_lockon",
+              "next": "lockon_yes"
+            },
+            {
+              "text": "Later.",
+              "action": "close"
+            }
+          ]
+        },
+        "lockon_yes": {
+          "text": "Three times, on anything.",
+          "choices": [
+            {
+              "text": "Mm.",
+              "action": "close"
+            }
+          ]
+        },
+        "turnin_drill_lockon": {
+          "text": "Three locks. Now you can fight a room instead of a man.",
+          "choices": [
+            {
+              "text": "Good.",
+              "action": "turnin",
+              "quest": "q_drill_lockon"
+            }
+          ]
         }
       }
     },
@@ -669,6 +741,14 @@
             {
               "text": "Bram's forge is lit.",
               "next": "blessing"
+            },
+            {
+              "text": "The terrace is empty.",
+              "next": "seed"
+            },
+            {
+              "text": "And the greenhouse?",
+              "next": "greenhouse"
             }
           ]
         },
@@ -995,6 +1075,108 @@
               "text": "He did.",
               "action": "turnin",
               "quest": "q_blessing"
+            }
+          ]
+        },
+        "seed": {
+          "text": "The terrace went under with the flood. Three moonpetal from the high ground and I can start it again.",
+          "choices": [
+            {
+              "text": "I'll gather them.",
+              "action": "accept",
+              "quest": "q_seed",
+              "next": "seed_yes"
+            },
+            {
+              "text": "Later.",
+              "action": "close"
+            }
+          ]
+        },
+        "seed_yes": {
+          "text": "High ground, mind. Not the wet.",
+          "choices": [
+            {
+              "text": "Mm.",
+              "action": "close"
+            }
+          ]
+        },
+        "turnin_seed": {
+          "text": "Three rows planted. It will be green by spring, or it will not, and either way I tried.",
+          "choices": [
+            {
+              "text": "It will be.",
+              "action": "turnin",
+              "quest": "q_seed"
+            }
+          ]
+        },
+        "poultice": {
+          "text": "Tavin's hands are worse than he admits. Take this to him before the cold sets in \u2014 he will not come to me for it.",
+          "choices": [
+            {
+              "text": "I'll take it.",
+              "action": "accept",
+              "quest": "q_poultice",
+              "next": "poultice_yes"
+            },
+            {
+              "text": "Later.",
+              "action": "close"
+            }
+          ]
+        },
+        "poultice_yes": {
+          "text": "Tell him it smells, he will like that.",
+          "choices": [
+            {
+              "text": "Mm.",
+              "action": "close"
+            }
+          ]
+        },
+        "turnin_poultice": {
+          "text": "He took it? Then he is worse than I thought, and better than he lets on.",
+          "choices": [
+            {
+              "text": "Both.",
+              "action": "turnin",
+              "quest": "q_poultice"
+            }
+          ]
+        },
+        "greenhouse": {
+          "text": "The old greenhouse has something living in it since the flood. Two of them, I think. I want my glass back.",
+          "choices": [
+            {
+              "text": "I'll clear it.",
+              "action": "accept",
+              "quest": "q_greenhouse",
+              "next": "greenhouse_yes"
+            },
+            {
+              "text": "Later.",
+              "action": "close"
+            }
+          ]
+        },
+        "greenhouse_yes": {
+          "text": "Do not break the panes. They are the only ones left.",
+          "choices": [
+            {
+              "text": "Mm.",
+              "action": "close"
+            }
+          ]
+        },
+        "turnin_greenhouse": {
+          "text": "Empty, and the glass is mostly whole. Sit \u2014 I will make you something for the cold.",
+          "choices": [
+            {
+              "text": "Thank you.",
+              "action": "turnin",
+              "quest": "q_greenhouse"
             }
           ]
         }

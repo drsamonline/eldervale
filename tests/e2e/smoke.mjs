@@ -185,6 +185,9 @@ try {
   // A fresh page is the same test as a reload and much less likely to take the
   // renderer down under software GL. localStorage is per-origin, so the save
   // written above is still there.
+  // Two live WebGL contexts under SwiftShader kill the first page, which used to
+  // surface as "Target closed" mid-run. The save is on disk by now, so let it go.
+  await page.close();
   const page2 = await browser.newPage();
   page2.setDefaultTimeout(120_000);
   await page2.setViewport({ width: 480, height: 270 });
@@ -228,7 +231,7 @@ try {
   if (badResponses.length > 0) fail('no failed requests', badResponses.slice(0, 4).join(' | '));
   else pass('no failed requests');
 
-  const spawnClear = await page.evaluate(() => {
+  const spawnClear = await page2.evaluate(() => {
     const game = window.__eldervale.game;
     const player = game.player;
     const near = game.enemies
