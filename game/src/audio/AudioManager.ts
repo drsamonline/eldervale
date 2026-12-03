@@ -138,6 +138,8 @@ export class AudioManager {
   private ambience: { wind: GainNode; river: GainNode; fire: GainNode } | null = null;
   /** A-04: the listener transform, updated from the camera each frame. */
   private listener: { x: number; y: number; z: number; yaw: number } = { x: 0, y: 0, z: 0, yaw: 0 };
+  /** A-02: a convolver fed from the master, with a per-zone wet gain. */
+  private reverb: { convolver: ConvolverNode; wet: GainNode } | null = null;
   /** A-01: three synthesised music layers, crossfaded by state. */
   private music: { explore: GainNode; combat: GainNode; dungeon: GainNode } | null = null;
 
@@ -304,6 +306,44 @@ export class AudioManager {
       panner.disconnect();
       gain.disconnect();
     };
+  }
+
+  /**
+   * Builds a reverb from a synthesised impulse — decaying noise — and routes the
+   * master through it. `setReverb` then decides how much of it you hear.
+   */
+  startReverb(): void {
+    if (this.reverb) return;
+    const ctx = this.ambienceCtx ?? this.ensureContext();
+    if (!ctx || !this.ambienceMaster) return;
+
+    const seconds = 2.2;
+    const length = Math.floor(ctx.sampleRate * seconds);
+    const impulse = ctx.createBuffer(2, length, ctx.sampleRate);
+    for (let channel = 0; channel < 2; channel++) {
+      const data = impulse.getChannelData(channel);
+      for (let i = 0; i < length; i++) {
+        // Exponential tail; the room gets longer as it decays.
+        data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / length, 2.6);
+      }
+    }
+
+    const convolver = ctx.createConvolver();
+    convolver.buffer = impulse;
+    const wet = ctx.createGain();
+    wet.gain.value = 0;
+    this.ambienceMaster.connect(convolver).connect(wet).connect(ctx.destination);
+    this.reverb = { convolver, wet };
+  }
+
+  /** 0 = open field, 1 = stone corridor. */
+  setReverb(amount: number): void {
+    if (!this.reverb || !this.ambienceCtx) return;
+    this.reverb.wet.gain.setTargetAtTime(
+      Math.max(0, Math.min(0.6, amount * 0.6)),
+      this.ambienceCtx.currentTime,
+      0.6,
+    );
   }
 
   /**

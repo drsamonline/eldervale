@@ -32,6 +32,8 @@ export interface SlotSummary {
 export interface SaveSlotItem {
   id: string;
   count: number;
+  /** Per-drop stat multiplier; absent means 1. */
+  roll?: number;
 }
 
 export interface SaveQuest {

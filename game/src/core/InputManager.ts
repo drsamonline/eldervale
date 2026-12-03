@@ -148,6 +148,23 @@ export class InputManager {
   }
 
   // ---------------------------------------------------------------- bindings
+  /**
+   * Which glyph set the UI should show. Pads report their id, so an Xbox pad and
+   * a DualSense can be told apart; keyboard wins when no pad is connected.
+   */
+  glyphSet(): 'keyboard' | 'xbox' | 'playstation' {
+    const pads = typeof navigator.getGamepads === 'function' ? navigator.getGamepads() : [];
+    for (const pad of pads) {
+      if (!pad || !pad.connected) continue;
+      const id = pad.id.toLowerCase();
+      if (id.includes('dualsense') || id.includes('dualshock') || id.includes('playstation') || id.includes('054c')) {
+        return 'playstation';
+      }
+      return 'xbox';
+    }
+    return 'keyboard';
+  }
+
   /** Drops every custom binding and returns to the shipped defaults. */
   resetBindings(): void {
     this.bindings = { ...DEFAULT_BINDINGS };

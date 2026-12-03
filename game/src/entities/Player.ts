@@ -145,6 +145,7 @@ export class Player extends Entity {
   private smoothedCamDistance = 6;
   /** Distance walked since the last footstep, in metres. */
   private stepDistance = 0;
+  private weaponDamage = 0;
   private photoMode = false;
   private gearMeshes: THREE.Mesh[] = [];
   private gearKey = '';
@@ -229,8 +230,14 @@ export class Player extends Entity {
     this.weaponMesh = mesh;
   }
 
+  /** Weapon damage from the item data, so a crafted blade is not a downgrade. */
+  setWeaponDamage(damage: number): void {
+    this.weaponDamage = damage;
+  }
+
   get attackDamage(): number {
-    const base = (WEAPON_DAMAGE[this.equipped ?? 'fists'] ?? WEAPON_DAMAGE.fists!) + this.bonusDamage;
+    const fromData = this.weaponDamage > 0 ? this.weaponDamage : 0;
+    const base = (fromData || (WEAPON_DAMAGE[this.equipped ?? 'fists'] ?? WEAPON_DAMAGE.fists!)) + this.bonusDamage;
     return Math.round(base * (1 + this.skill.damage));
   }
 

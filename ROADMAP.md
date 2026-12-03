@@ -70,7 +70,8 @@ Six phases, built in order. A phase is only "done" when its exit criteria are ch
 | **v0.39.0** | Feel and onboarding | Attack buffering · conditional dialogue · first-run hints |
 | **v0.40.0** | Targeting and display | Lock-on · alert propagation · FOV / brightness / HUD scale |
 | **v0.41.0** | Contact and company | Hit sparks and decals · pack behaviour · adaptive music |
-| **v0.42.0** (current) | Paths and pressure | Dungeon navigation · positional audio · timed quests |
+| **v0.42.0** | Paths and pressure | Dungeon navigation · positional audio · timed quests |
+| **v0.43.0** (current) | Loot and rooms | Rarity rolls · reverb zones · controller glyphs |
 | **v1.0.0** | Ship | Real-GPU profiling pass, audio mix, mobile pass, E2E smoke in CI |
 | **v1.1.0** | Combat depth | Block/parry, dodge roll, equipment slots, boss arena trigger |
 | **v1.2.0** | World | Second village, fast travel, weather, fishing/mining |

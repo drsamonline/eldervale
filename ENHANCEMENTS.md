@@ -5,7 +5,7 @@
 **Status is audited against the code, not against commit messages.** Where a
 shipped feature covers only part of an item, it says what is missing.
 
-Totals: **38 shipped · 14 partial · 33 open** across 84 items (one row added after the list was written).
+Totals: **41 shipped · 14 partial · 30 open** across 84 items (one row added after the list was written).
 
 ---
 
@@ -69,14 +69,14 @@ Totals: **38 shipped · 14 partial · 33 open** across 84 items (one row added a
 | Q-07 | Cutscene camera on rails | Open |
 | Q-08 | Voice-over hooks per dialogue line | Open |
 
-## E — Inventory & progression (8) — 3 shipped, 2 partial, 3 open
+## E — Inventory & progression (8) — 4 shipped, 2 partial, 2 open
 
 | ID | Enhancement | Status |
 | --- | --- | --- |
 | I-01 | Equipment slots + set bonuses | Shipped — three sets |
 | I-02 | Crafting, loot drops, recipe discovery | Shipped — 14 recipes |
 | I-03 | Skill tree with branches and respec | Shipped — 9 nodes, respec |
-| I-04 | Item rarity tiers with roll variance | Open |
+| I-04 | Item rarity tiers with roll variance | Shipped — three tiers, per-drop rolls, tinted slots |
 | I-05 | Drag-and-drop slot rearrangement | Open |
 | I-06 | Weight or slot pressure plus a stash | Open |
 | I-07 | Consumable quick-slots with cooldowns | **Partial** — hotbar shows items 1–4; no cooldowns |
@@ -97,12 +97,12 @@ Totals: **38 shipped · 14 partial · 33 open** across 84 items (one row added a
 | U-09 | Photo mode: free camera, hide HUD, FOV slider | Shipped — no FOV slider |
 | U-10 | Localisation scaffold + RTL-safe layout | Shipped — English and Hindi; RTL untested |
 
-## G — Audio (6 + 1 added) — 4 shipped, 0 partial, 3 open
+## G — Audio (6 + 1 added) — 5 shipped, 0 partial, 2 open
 
 | ID | Enhancement | Status |
 | --- | --- | --- |
 | A-01 | Adaptive music layers (explore / combat / dungeon) | Shipped — three drones crossfaded by state |
-| A-02 | Reverb zones: dungeon tail, open field dry | Open |
+| A-02 | Reverb zones: dungeon tail, open field dry | Shipped — synthesised impulse, wet gain per zone |
 | A-03 | Footstep surface detection + variation | Shipped — grass, stone, wet |
 | A-04 | 3D positional audio for enemies and pickups | Shipped — enemy voices through an HRTF panner |
 | A-05 | Ducking: dialogue lowers music and ambience | Open |
@@ -124,11 +124,11 @@ Totals: **38 shipped · 14 partial · 33 open** across 84 items (one row added a
 | P-09 | Deterministic RNG seeded from the save | Open |
 | P-10 | Dispose audit across respawns | Shipped — 3 cycles, zero growth |
 
-## I — Accessibility & platforms (6) — 3 shipped, 1 partial, 2 open
+## I — Accessibility & platforms (6) — 4 shipped, 1 partial, 1 open
 
 | ID | Enhancement | Status |
 | --- | --- | --- |
-| X-01 | Remappable gamepad buttons and deadzone | **Partial** — keyboard remap; gamepad fixed |
+| X-01 | Remappable gamepad buttons and deadzone | **Partial** — keyboard remap and glyph detection; buttons not remappable |
 | X-02 | Colour-blind-safe palette toggle | Shipped — two palettes |
 | X-03 | Reduced motion | Shipped |
 | X-04 | Full keyboard-only play | Open — camera needs the mouse |

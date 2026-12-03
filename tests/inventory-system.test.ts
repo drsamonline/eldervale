@@ -104,8 +104,9 @@ describe('InventorySystem', () => {
 
   it('adds the set bonus only once every piece is worn', () => {
     const { inventory } = make();
-    inventory.add('leather_vest', 1);
-    inventory.add('tooth_charm', 1);
+    // Rolls are random at drop time; pin them so the assertion is about the set.
+    inventory.add('leather_vest', 1, 1);
+    inventory.add('tooth_charm', 1, 1);
     const vestIndex = inventory.slots.findIndex((s) => s?.id === 'leather_vest');
     const charmIndex = inventory.slots.findIndex((s) => s?.id === 'tooth_charm');
 
@@ -118,6 +119,15 @@ describe('InventorySystem', () => {
     // Charm's own +3 plus the Trophy Kit's +4 damage.
     expect(complete.damage).toBe(7);
     expect(complete.maxHp).toBe(15);
+  });
+
+  it('rolls a stat multiplier from the rarity tier on a real drop', () => {
+    const { inventory } = make();
+    inventory.add('tooth_charm', 1); // uncommon: 0.95 - 1.15
+    const slot = inventory.slots.find((s) => s?.id === 'tooth_charm');
+    expect(slot?.roll).toBeDefined();
+    expect(slot!.roll!).toBeGreaterThanOrEqual(0.94);
+    expect(slot!.roll!).toBeLessThanOrEqual(1.16);
   });
 
   it('reports zero for an unknown item instead of adding it', () => {

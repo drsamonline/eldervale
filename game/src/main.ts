@@ -372,6 +372,7 @@ class Game {
     this.bus.on('inventory:changed', () => {
       this.player?.setBonuses(this.inventory.bonuses());
       this.player?.setWeaponType(this.weaponDamageType());
+      this.player?.setWeaponDamage(this.inventory.weaponDamage());
       this.player?.setGearVisual(this.inventory.equippedArmourId(), this.inventory.equippedTrinketId());
       this.refreshKnownRecipes();
     });
@@ -469,6 +470,7 @@ class Game {
     this.audio.setVolume(settings.volume);
     this.audio.startAmbience();
     this.audio.startMusic();
+    this.audio.startReverb();
     this.input.setSensitivity(settings.sensitivity);
     this.input.setInvertY(settings.invertY);
     this.engine.setQuality(settings.quality);
@@ -795,6 +797,7 @@ class Game {
     this.player.xpNext = Math.round(100 * Math.pow(1.35, this.player.level - 1));
     this.player.setEquipped(this.inventory.equipped);
     this.player.setBonuses(this.inventory.bonuses());
+    this.player.setWeaponDamage(this.inventory.weaponDamage());
     this.player.setGearVisual(this.inventory.equippedArmourId(), this.inventory.equippedTrinketId());
     this.player.setSkillModifiers(this.skills.modifiers());
     this.player.setWeaponType(this.weaponDamageType());
@@ -1328,7 +1331,10 @@ class Game {
       return;
     }
 
-    const kbd = '<kbd>E</kbd> ';
+    // A connected pad shows its own face button instead of the E key.
+    const glyphs = this.input.glyphSet();
+    const kbd =
+      glyphs === 'xbox' ? '<kbd>A</kbd> ' : glyphs === 'playstation' ? '<kbd>✕</kbd> ' : '<kbd>E</kbd> ';
     if (best.kind === 'npc') this.hud.setPrompt(kbd + t('prompt.talk', { name: best.npc.displayName }));
     else if (best.kind === 'herb') this.hud.setPrompt(kbd + t('prompt.gather'));
     else if (best.kind === 'door') this.hud.setPrompt(kbd + t('prompt.door', { name: best.door.name }));
@@ -1735,6 +1741,7 @@ class Game {
     const fighting = this.enemies.some(
       (enemy) => !enemy.isDead && enemy.awake && enemy.position.distanceTo(position) < 20,
     );
+    this.audio.setReverb(inDungeon || inArena ? 1 : 0);
     this.audio.setMusic({
       explore: fighting || inDungeon ? 0 : 1,
       combat: fighting ? 1 : 0,

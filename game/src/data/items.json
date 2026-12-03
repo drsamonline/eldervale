@@ -8,7 +8,11 @@
       "stack": 1,
       "icon": "SW",
       "desc": "A chipped village blade. Damage 12.",
-      "damageType": "physical"
+      "damageType": "physical",
+      "rarity": "common",
+      "stats": {
+        "damage": 12
+      }
     },
     {
       "id": "iron_sword",
@@ -18,7 +22,11 @@
       "stack": 1,
       "icon": "IS",
       "desc": "Well-balanced and freshly oiled. Damage 20.",
-      "damageType": "physical"
+      "damageType": "physical",
+      "rarity": "common",
+      "stats": {
+        "damage": 20
+      }
     },
     {
       "id": "health_potion",
@@ -27,7 +35,8 @@
       "heal": 40,
       "stack": 10,
       "icon": "HP",
-      "desc": "Restores 40 health. Use it from the inventory screen."
+      "desc": "Restores 40 health. Use it from the inventory screen.",
+      "rarity": "common"
     },
     {
       "id": "herb",
@@ -35,7 +44,8 @@
       "type": "material",
       "stack": 20,
       "icon": "MP",
-      "desc": "A pale herb that glows at dusk. Sena pays well for these."
+      "desc": "A pale herb that glows at dusk. Sena pays well for these.",
+      "rarity": "common"
     },
     {
       "id": "goblin_ear",
@@ -43,7 +53,8 @@
       "type": "material",
       "stack": 20,
       "icon": "GE",
-      "desc": "Proof of a goblin slain. Grim, but the bounty is real."
+      "desc": "Proof of a goblin slain. Grim, but the bounty is real.",
+      "rarity": "common"
     },
     {
       "id": "leather_vest",
@@ -56,7 +67,8 @@
         "hp": 15,
         "reduction": 0.12
       },
-      "set": "trophy"
+      "set": "trophy",
+      "rarity": "common"
     },
     {
       "id": "warden_plate",
@@ -69,7 +81,8 @@
         "hp": 40,
         "reduction": 0.28
       },
-      "set": "drowned"
+      "set": "drowned",
+      "rarity": "rare"
     },
     {
       "id": "tooth_charm",
@@ -81,7 +94,8 @@
       "stats": {
         "damage": 3
       },
-      "set": "trophy"
+      "set": "trophy",
+      "rarity": "uncommon"
     },
     {
       "id": "moon_charm",
@@ -92,7 +106,8 @@
       "desc": "Pressed petals in wax. Stamina returns 25% faster.",
       "stats": {
         "stamina": 0.25
-      }
+      },
+      "rarity": "common"
     },
     {
       "id": "ember_blade",
@@ -102,7 +117,11 @@
       "damageType": "fire",
       "stack": 1,
       "icon": "EB",
-      "desc": "Edge quenched in goblin fire. 16 damage, and it burns for 3 s."
+      "desc": "Edge quenched in goblin fire. 16 damage, and it burns for 3 s.",
+      "rarity": "uncommon",
+      "stats": {
+        "damage": 16
+      }
     },
     {
       "id": "frost_edge",
@@ -112,7 +131,11 @@
       "damageType": "frost",
       "stack": 1,
       "icon": "FE",
-      "desc": "Cold enough to bite. 14 damage, and it slows what it cuts."
+      "desc": "Cold enough to bite. 14 damage, and it slows what it cuts.",
+      "rarity": "uncommon",
+      "stats": {
+        "damage": 14
+      }
     },
     {
       "id": "bog_heart",
@@ -125,7 +148,8 @@
         "damage": 8,
         "stamina": 0.2
       },
-      "set": "drowned"
+      "set": "drowned",
+      "rarity": "rare"
     },
     {
       "id": "choir_bell",
@@ -137,7 +161,8 @@
       "stats": {
         "damage": 6,
         "stamina": 0.15
-      }
+      },
+      "rarity": "rare"
     },
     {
       "id": "iron_dagger",
@@ -150,7 +175,8 @@
         "damage": 8,
         "stamina": 0.1
       },
-      "damageType": "physical"
+      "damageType": "physical",
+      "rarity": "common"
     },
     {
       "id": "hunter_charm",
@@ -162,7 +188,8 @@
       "stats": {
         "damage": 2,
         "stamina": 0.1
-      }
+      },
+      "rarity": "uncommon"
     },
     {
       "id": "ferryman_hook",
@@ -175,7 +202,8 @@
         "damage": 18,
         "stamina": 0.15
       },
-      "damageType": "physical"
+      "damageType": "physical",
+      "rarity": "uncommon"
     },
     {
       "id": "debt_scale",
@@ -188,7 +216,8 @@
         "hp": 30,
         "stamina": 0.2
       },
-      "set": "river"
+      "set": "river",
+      "rarity": "rare"
     },
     {
       "id": "river_mail",
@@ -201,7 +230,8 @@
         "hp": 20,
         "reduction": 0.14
       },
-      "set": "river"
+      "set": "river",
+      "rarity": "rare"
     }
   ]
 }

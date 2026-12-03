@@ -102,6 +102,11 @@ export class InventoryUI {
 
       if (slot) {
         const def = this.inventory.getDef(slot.id);
+        // Rarity tints the slot; the roll is in the tooltip.
+        node.dataset.rarity = def?.rarity ?? 'common';
+        if (slot.roll && Math.abs(slot.roll - 1) > 0.02) {
+          node.title = `${slot.roll > 1 ? '+' : ''}${Math.round((slot.roll - 1) * 100)}% roll`;
+        }
         const name = document.createElement('span');
         name.className = 'nm';
         name.textContent = def?.name ?? slot.id;

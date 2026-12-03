@@ -15,6 +15,8 @@ export interface ItemDef {
   type: 'weapon' | 'consumable' | 'material' | 'armor' | 'trinket';
   /** Riders on a weapon: fire burns, frost slows, physical hits hardest. */
   damageType?: 'physical' | 'fire' | 'frost';
+  /** Drop tier; decides the roll range and the bag's tint. */
+  rarity?: Rarity;
   /** Which gear set this piece belongs to. */
   set?: string;
   stats?: ItemStats;
@@ -28,7 +30,18 @@ export interface ItemDef {
 export interface InventorySlot {
   id: string;
   count: number;
+  /** Per-drop stat multiplier between 0.9 and 1.15; absent means 1. */
+  roll?: number;
 }
+
+export type Rarity = 'common' | 'uncommon' | 'rare';
+
+/** How far a drop's stats can roll, and how the bag tints it. */
+export const RARITY_TIERS: Record<Rarity, { min: number; max: number; label: string }> = {
+  common: { min: 0.95, max: 1.05, label: 'Common' },
+  uncommon: { min: 0.95, max: 1.15, label: 'Uncommon' },
+  rare: { min: 1.0, max: 1.2, label: 'Rare' },
+};
 
 interface ItemsFile {
   items: ItemDef[];
@@ -112,7 +125,17 @@ export class InventorySystem {
   }
 
   /** Adds items, filling partial stacks first. Returns the count actually stored. */
-  add(id: string, count = 1): number {
+  /** Rolls a drop's stat multiplier from its rarity tier. */
+  private rollFor(id: string): number | undefined {
+    const def = this.getDef(id);
+    if (!def?.stats) return undefined;
+    const tier = RARITY_TIERS[def.rarity ?? 'common'];
+    const roll = tier.min + Math.random() * (tier.max - tier.min);
+    return Math.round(roll * 100) / 100;
+  }
+
+  /** `roll` is only passed by tests, to take the randomness out of a stat check. */
+  add(id: string, count = 1, roll?: number): number {
     const def = this.defs.get(id);
     if (!def) {
       console.warn(`[Inventory] unknown item id "${id}"`);
@@ -137,7 +160,8 @@ export class InventorySystem {
       const index = this.slots.findIndex((s) => s === null);
       if (index < 0) break; // inventory full
       const moved = Math.min(maxStack, remaining);
-      this.slots[index] = { id, count: moved };
+      const stamped = roll ?? this.rollFor(id);
+      this.slots[index] = stamped === undefined ? { id, count: moved } : { id, count: moved, roll: stamped };
       remaining -= moved;
     }
 
@@ -197,6 +221,17 @@ export class InventorySystem {
     this.changed();
   }
 
+  /**
+   * Damage of the equipped weapon, roll included. Zero when the weapon has no
+   * stats, so the player can fall back to its built-in table.
+   */
+  weaponDamage(): number {
+    if (!this.equipped) return 0;
+    const stats = this.defs.get(this.equipped)?.stats;
+    if (!stats?.damage) return 0;
+    return Math.round(stats.damage * this.rollOf(this.equipped));
+  }
+
   /** What is worn in the armour and trinket slots, for the player's visuals. */
   equippedArmourId(): string | null {
     return this.armor;
@@ -216,16 +251,25 @@ export class InventorySystem {
   }
 
   /** Totals from every equipped piece, for the player to apply. */
+  /** Stat multiplier of an equipped slot, defaulting to 1. */
+  private rollOf(id: string | null): number {
+    if (!id) return 1;
+    const slot = this.slots.find((s) => s?.id === id);
+    return slot?.roll ?? 1;
+  }
+
   bonuses(): Bonuses {
     const out: Bonuses = { maxHp: 0, damage: 0, reduction: 0, stamina: 0 };
     for (const id of [this.equipped, this.armor, this.trinket]) {
       if (!id) continue;
       const stats = this.defs.get(id)?.stats;
       if (!stats) continue;
-      out.maxHp += stats.hp ?? 0;
-      out.damage += stats.damage ?? 0;
-      out.reduction += stats.reduction ?? 0;
-      out.stamina += stats.stamina ?? 0;
+      // Each piece rolls its own multiplier, so two iron swords differ.
+      const roll = this.rollOf(id);
+      out.maxHp += (stats.hp ?? 0) * roll;
+      out.damage += (stats.damage ?? 0) * roll;
+      out.reduction += (stats.reduction ?? 0) * roll;
+      out.stamina += (stats.stamina ?? 0) * roll;
     }
     // Complete sets add their bonus on top.
     for (const { set, complete } of this.setProgress()) {
