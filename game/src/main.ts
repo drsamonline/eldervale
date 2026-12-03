@@ -5,7 +5,7 @@ import { InputManager, type ActionName } from './core/InputManager';
 import { AssetManager, type CharacterId } from './core/AssetManager';
 import { SaveSystem, DEFAULT_SETTINGS, type SaveDataV3 } from './core/SaveSystem';
 import { Terrain } from './world/Terrain';
-import { t } from './core/i18n';
+import { applyI18n, setLocale, t } from './core/i18n';
 import { WorldBuilder, type EnemySpawnType, type HerbSpawn } from './world/WorldBuilder';
 import { DayNight } from './world/DayNight';
 import { Weather } from './world/Weather';
@@ -192,6 +192,7 @@ class Game {
     quality: readQualityOverride() ?? DEFAULT_SETTINGS.quality,
     palette: DEFAULT_SETTINGS.palette,
     reducedMotion: DEFAULT_SETTINGS.reducedMotion,
+    language: DEFAULT_SETTINGS.language,
   };
 
   private readonly questDefs: QuestsFile['quests'];
@@ -442,6 +443,8 @@ class Game {
     this.settings.sensitivity = settings.sensitivity;
     this.settings.invertY = settings.invertY;
     this.settings.quality = settings.quality;
+    setLocale(settings.language);
+    applyI18n();
     this.audio.setVolume(settings.volume);
     this.audio.startAmbience();
     this.input.setSensitivity(settings.sensitivity);
@@ -735,6 +738,7 @@ class Game {
           ? save.settings.palette
           : 'default',
       reducedMotion: save.settings.reducedMotion === true,
+      language: save.settings.language === 'hi' ? 'hi' : 'en',
     });
     if (save.settings.bindings) this.input.applyBindings(save.settings.bindings as never);
 

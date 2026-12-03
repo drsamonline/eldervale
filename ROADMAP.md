@@ -65,7 +65,8 @@ Six phases, built in order. A phase is only "done" when its exit criteria are ch
 | **v0.34.0** | Resistance | Shield knight · settings reset · save thumbnails |
 | **v0.35.0** | Depth | Far-bank quest chain · editor undo · documentation site |
 | **v0.36.0** | Range and options | Hybrid boss · six more recipes · hardware handoff |
-| **v0.37.0** (current) | Payoff and reach | Gated fifth boss · River set · localisation scaffold |
+| **v0.37.0** | Payoff and reach | Gated fifth boss · River set · localisation scaffold |
+| **v0.38.0** (current) | Two languages | Menus and settings localised · full Hindi bundle |
 | **v1.0.0** | Ship | Real-GPU profiling pass, audio mix, mobile pass, E2E smoke in CI |
 | **v1.1.0** | Combat depth | Block/parry, dodge roll, equipment slots, boss arena trigger |
 | **v1.2.0** | World | Second village, fast travel, weather, fishing/mining |

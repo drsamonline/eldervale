@@ -35,6 +35,36 @@ describe('i18n', () => {
   });
 
   it('lists the shipped locales without the note key', () => {
-    expect(availableLocales()).toEqual(['en']);
+    expect(availableLocales()).toEqual(['en', 'hi']);
+  });
+
+  it('switches to Hindi and back', () => {
+    setLocale('hi');
+    expect(t('prompt.gather')).toBe('चाँदफूल इकट्ठा करें');
+    expect(t('prompt.door', { name: 'Cottage 3' })).toBe('Cottage 3 में प्रवेश करें');
+    setLocale('en');
+    expect(t('prompt.gather')).toBe('Gather Moonpetal');
+  });
+
+  it('translates every key the English bundle has', () => {
+    setLocale('hi');
+    resetWarnings();
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const keys = [
+      'menu.new', 'menu.continue', 'menu.settings', 'menu.tag', 'menu.slot',
+      'settings.title', 'settings.volume', 'settings.sensitivity', 'settings.invert',
+      'settings.quality', 'settings.palette', 'settings.motion', 'settings.language',
+      'settings.reset', 'settings.resetShort', 'prompt.talk', 'prompt.gather',
+      'prompt.lever', 'prompt.door', 'prompt.exit', 'prompt.hearth', 'prompt.chest',
+      'prompt.chestLocked', 'toast.recipeLearned', 'toast.saved', 'toast.inventoryFull',
+      'toast.branchClosed', 'toast.questComplete', 'hud.level', 'hud.skillPoint',
+      'inv.title', 'inv.craft', 'inv.use', 'craft.title', 'quest.title', 'pause.title',
+      'skills.respec', 'ui.close', 'ui.closeKey',
+    ];
+    for (const key of keys) {
+      expect(t(key), key).not.toBe(key);
+    }
+    expect(warn).not.toHaveBeenCalled();
+    warn.mockRestore();
   });
 });

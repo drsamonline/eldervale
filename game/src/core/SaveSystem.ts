@@ -78,6 +78,7 @@ export interface SaveDataV3 {
     bindings: Record<string, string[]>;
     palette?: string;
     reducedMotion?: boolean;
+    language?: string;
   };
 }
 
@@ -114,6 +115,7 @@ export type Palette = 'default' | 'deuteranopia' | 'protanopia';
 export interface SettingsSnapshot {
   palette: Palette;
   reducedMotion: boolean;
+  language: string;
   volume: number;
   sensitivity: number;
   invertY: boolean;
@@ -124,6 +126,7 @@ export interface SettingsSnapshot {
 export const DEFAULT_SETTINGS: SettingsSnapshot = {
   palette: 'default',
   reducedMotion: false,
+  language: 'en',
   volume: 0.7,
   sensitivity: 1,
   invertY: false,

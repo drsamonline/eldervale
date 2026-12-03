@@ -470,16 +470,16 @@
       <!-- ================= Inventory ================= -->
       <div id="inventory" class="modal hidden">
         <div class="panel">
-          <h3>Inventory</h3>
+          <h3 data-i18n="inv.title">Inventory</h3>
           <div id="inv-equipment"></div>
           <div class="inv-wrap">
             <div id="inv-grid"></div>
             <div id="inv-detail"><h4>Nothing selected</h4><p>Click an item to inspect it. Weapons can be equipped, potions used.</p></div>
           </div>
           <div class="close-row">
-            <button id="inv-craft" class="small">Craft…</button>
-            <button id="inv-use" class="small" disabled>Use / Equip</button>
-            <button id="inv-close" class="small">Close [I]</button>
+            <button id="inv-craft" class="small" data-i18n="inv.craft">Craft…</button>
+            <button id="inv-use" class="small" disabled data-i18n="inv.use">Use / Equip</button>
+            <button id="inv-close" class="small" data-i18n="ui.closeKey" data-i18n-key="I">Close [I]</button>
           </div>
         </div>
       </div>
@@ -490,8 +490,8 @@
           <h3>Skills <span id="skill-points" style="color: var(--ink-dim); font-size: 11px; letter-spacing: 0.08em; text-transform: none;"></span></h3>
           <div id="skill-branches"></div>
           <div class="close-row">
-            <button id="skills-respec" class="small">Respec</button>
-            <button id="skills-close" class="small">Close [K]</button>
+            <button id="skills-respec" class="small" data-i18n="skills.respec">Respec</button>
+            <button id="skills-close" class="small" data-i18n="ui.closeKey" data-i18n-key="K">Close [K]</button>
           </div>
         </div>
       </div>
@@ -499,18 +499,18 @@
       <!-- ================= Crafting ================= -->
       <div id="crafting" class="modal hidden">
         <div class="panel" style="width: min(560px, 92vw)">
-          <h3>Crafting</h3>
+          <h3 data-i18n="craft.title">Crafting</h3>
           <div id="crafting-list"></div>
-          <div class="close-row"><button id="crafting-close" class="small">Close</button></div>
+          <div class="close-row"><button id="crafting-close" class="small" data-i18n="ui.close">Close</button></div>
         </div>
       </div>
 
       <!-- ================= Quest log ================= -->
       <div id="questlog" class="modal hidden">
         <div class="panel">
-          <h3>Quest Log</h3>
+          <h3 data-i18n="quest.title">Quest Log</h3>
           <div id="quest-list"></div>
-          <div class="close-row"><button id="quest-close" class="small">Close [Tab]</button></div>
+          <div class="close-row"><button id="quest-close" class="small" data-i18n="ui.closeKey" data-i18n-key="Tab">Close [Tab]</button></div>
         </div>
       </div>
 
@@ -526,7 +526,7 @@
       <!-- ================= Pause ================= -->
       <div id="pause" class="modal hidden">
         <div class="panel" style="width: min(360px, 90vw)">
-          <h3>Paused</h3>
+          <h3 data-i18n="pause.title">Paused</h3>
           <div class="menu-buttons">
             <button id="pause-resume" class="primary">Resume</button>
             <button id="pause-save">Save Game</button>
@@ -539,22 +539,29 @@
       <!-- ================= Settings ================= -->
       <div id="settings" class="modal hidden">
         <div class="panel" style="width: min(520px, 92vw)">
-          <h3>Settings</h3>
-          <div class="set-row"><label for="set-volume">Master volume</label><input id="set-volume" type="range" min="0" max="100" value="70" /></div>
-          <div class="set-row"><label for="set-sens">Mouse sensitivity</label><input id="set-sens" type="range" min="10" max="300" value="100" /></div>
-          <div class="set-row"><label for="set-invert">Invert Y axis</label><input id="set-invert" type="checkbox" /></div>
+          <h3 data-i18n="settings.title">Settings</h3>
+          <div class="set-row"><label for="set-volume" data-i18n="settings.volume">Master volume</label><input id="set-volume" type="range" min="0" max="100" value="70" /></div>
+          <div class="set-row"><label for="set-sens" data-i18n="settings.sensitivity">Mouse sensitivity</label><input id="set-sens" type="range" min="10" max="300" value="100" /></div>
+          <div class="set-row"><label for="set-invert" data-i18n="settings.invert">Invert Y axis</label><input id="set-invert" type="checkbox" /></div>
           <div class="set-row">
-            <label for="set-palette">Colour palette</label>
+            <label for="set-palette" data-i18n="settings.palette">Colour palette</label>
             <select id="set-palette">
               <option value="default" selected>Default</option>
               <option value="deuteranopia">Deuteranopia (red-green)</option>
               <option value="protanopia">Protanopia (red-blind)</option>
             </select>
           </div>
-          <div class="set-row"><label for="set-motion">Reduce motion</label><input id="set-motion" type="checkbox" /></div>
-          <div class="set-row"><label>Reset</label><button id="set-reset" class="small">Restore defaults</button></div>
+          <div class="set-row"><label for="set-motion" data-i18n="settings.motion">Reduce motion</label><input id="set-motion" type="checkbox" /></div>
           <div class="set-row">
-            <label for="set-quality">Quality preset</label>
+            <label for="set-language" data-i18n="settings.language">Language</label>
+            <select id="set-language">
+              <option value="en">English</option>
+              <option value="hi">हिन्दी</option>
+            </select>
+          </div>
+          <div class="set-row"><label data-i18n="settings.resetShort">Reset</label><button id="set-reset" class="small" data-i18n="settings.reset">Restore defaults</button></div>
+          <div class="set-row">
+            <label for="set-quality" data-i18n="settings.quality">Quality preset</label>
             <select id="set-quality">
               <option value="low">Low</option>
               <option value="medium" selected>Medium</option>
@@ -571,11 +578,11 @@
       <div id="menu" class="screen hidden">
         <div class="menu-card">
           <h1 class="menu-title">Ashes of Eldervale</h1>
-          <div class="menu-tag">A low-poly action RPG</div>
+          <div class="menu-tag" data-i18n="menu.tag">A low-poly action RPG</div>
           <div class="menu-buttons">
-            <button id="btn-new" class="primary">New Game</button>
-            <button id="btn-continue" disabled>Continue</button>
-            <button id="btn-settings-menu">Settings</button>
+            <button id="btn-new" class="primary" data-i18n="menu.new">New Game</button>
+            <button id="btn-continue" disabled data-i18n="menu.continue">Continue</button>
+            <button id="btn-settings-menu" data-i18n="menu.settings">Settings</button>
           </div>
           <div class="menu-foot">
             Click to capture the mouse &middot; Esc releases it<br />

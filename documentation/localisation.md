@@ -29,9 +29,21 @@ translation can ship without breaking the game.
 - **Content is separate.** Quest titles, item names and dialogue are content, not
   chrome; they are translated by localising those data files, not this table.
 
+## Markup
+
+Elements carry `data-i18n="key"`; `applyI18n()` fills them at boot and whenever
+the language changes. A key with a variable uses `data-i18n-key` for the value:
+
+```html
+<button id="inv-close" data-i18n="ui.closeKey" data-i18n-key="I">Close [I]</button>
+```
+
 ## Current coverage
 
-The first slice covers the interaction prompts, the quest-complete and
-recipe-learned toasts and the branch-closed message. The menus and settings panel
-still carry their English strings in `game/index.html`; the next slice is to move
-them into this table and render from it.
+English and Hindi ship complete for the chrome: menus, settings labels, panel
+titles, buttons, interaction prompts and toasts — 39 keys in each bundle, checked
+by a test that fails if a key exists in one bundle and not the other.
+
+The language lives in the save's settings and is switchable in Settings →
+Language. Quest titles, item names and dialogue remain content and are localised
+by translating those data files.

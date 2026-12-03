@@ -1,5 +1,6 @@
 import { el } from './HUD';
 import { DEFAULT_SETTINGS, SaveSystem, SAVE_SLOTS } from '../core/SaveSystem';
+import { applyI18n, setLocale } from '../core/i18n';
 import type { ActionName, InputManager } from '../core/InputManager';
 import type { AudioManager } from '../audio/AudioManager';
 import type { Quality } from '../core/Engine';
@@ -11,6 +12,7 @@ export interface GameSettings {
   quality: Quality;
   palette: 'default' | 'deuteranopia' | 'protanopia';
   reducedMotion: boolean;
+  language: string;
 }
 
 export interface MainMenuOptions {
@@ -67,6 +69,7 @@ export class MainMenu {
   private readonly paletteSelect = el<HTMLSelectElement>('set-palette');
   private readonly motionCheck = el<HTMLInputElement>('set-motion');
   private readonly resetButton = el<HTMLButtonElement>('set-reset');
+  private readonly languageSelect = el<HTMLSelectElement>('set-language');
   private readonly bindsRoot = el('binds');
   private readonly settingsClose = el<HTMLButtonElement>('settings-close');
 
@@ -122,6 +125,13 @@ export class MainMenu {
       this.opts.onSettingsChanged(this.settings);
     });
 
+    this.languageSelect.addEventListener('change', () => {
+      this.settings.language = this.languageSelect.value === 'hi' ? 'hi' : 'en';
+      setLocale(this.settings.language);
+      applyI18n();
+      this.opts.onSettingsChanged(this.settings);
+    });
+
     this.resetButton.addEventListener('click', () => {
       this.settings.volume = DEFAULT_SETTINGS.volume;
       this.settings.sensitivity = DEFAULT_SETTINGS.sensitivity;
@@ -129,6 +139,9 @@ export class MainMenu {
       this.settings.quality = DEFAULT_SETTINGS.quality;
       this.settings.palette = DEFAULT_SETTINGS.palette;
       this.settings.reducedMotion = DEFAULT_SETTINGS.reducedMotion;
+      this.settings.language = DEFAULT_SETTINGS.language;
+      setLocale(this.settings.language);
+      applyI18n();
       this.opts.input.resetBindings();
       this.syncInputs();
       this.opts.onSettingsChanged(this.settings);
