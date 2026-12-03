@@ -177,6 +177,8 @@ class Game {
   /** Q-07: seconds left of the current cutscene, 0 when none. */
   private cutsceneTime = 0;
   private wardenSeen = false;
+  /** Boss id we have already warned about, so the toast fires once. */
+  private warnedBoss = '';
   private lockRing: THREE.Mesh | null = null;
   /** Snow ritual: three cultists at the north cairn, once per session. */
   private ritual: { started: boolean; done: boolean; ids: Set<string> } = {
@@ -2067,6 +2069,13 @@ class Game {
       }
     }
 
+    if (target && target.id !== this.warnedBoss) {
+      this.warnedBoss = target.id;
+      if ((this.player?.level ?? 1) < 4) {
+        this.hud.toast('Under-levelled — guard with the right mouse button', 'bad');
+      }
+    }
+
     if (!target) {
       this.bossBar.classList.add('hidden');
       // No awake boss: lift the gate so the arena can be left.
@@ -2118,6 +2127,13 @@ class Game {
     this.bus.on('player:dodged', () => this.hint('dodge', 'Dodging costs stamina and grants a moment of invulnerability'));
     this.bus.on('item:collected', () => this.hint('gather', 'Press I for the bag, K for skills, Tab for quests'));
     this.bus.on('quest:accepted', () => this.hint('quest', 'The tracked quest is pinned in the HUD and marked on the minimap'));
+    // A boss is where blocking stops being optional, so it is taught there too.
+    this.bus.on('enemy:alerted', () => {
+      this.hint(
+        'boss',
+        'Guard with the right mouse button: a block cuts damage to a fifth, a parry negates it',
+      );
+    });
   }
 
   /** A recipe is discovered once every ingredient has been in the bag together. */

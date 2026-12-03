@@ -91,7 +91,8 @@ Six phases, built in order. A phase is only "done" when its exit criteria are ch
 | **v0.60.0** | The barrow | A data-authored dungeon above the hamlet · its keeper · a quest |
 | **v0.61.0** | Behind the seal | Deep barrow room · keeper-gated door · three more for Odo |
 | **v0.62.0** | Playtest fixes | No spawns in town · ranged enemies are closable · exhaustion no longer blocks attacks |
-| **v0.63.0** (current) | Nothing starves | Herbs regrow · enemies return · two impossible quests fixed · feasibility tests |
+| **v0.63.0** | Nothing starves | Herbs regrow · enemies return · two impossible quests fixed · feasibility tests |
+| **v0.64.0** (current) | Teach the guard | Boss hint on first aggro · under-levelled warning · progression audited |
 | **v1.0.0** | Ship | Real-GPU profiling pass, audio mix, mobile pass, E2E smoke in CI |
 | **v1.1.0** | Combat depth | Block/parry, dodge roll, equipment slots, boss arena trigger |
 | **v1.2.0** | World | Second village, fast travel, weather, fishing/mining |
