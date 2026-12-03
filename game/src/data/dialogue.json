@@ -339,6 +339,10 @@
               "next": "tide"
             },
             {
+              "text": "Your shelves look thin.",
+              "next": "salve"
+            },
+            {
               "text": "Odo sent me.",
               "next": "nets"
             },
@@ -353,6 +357,14 @@
             {
               "text": "Not now.",
               "action": "close"
+            },
+            {
+              "text": "Anything left on the bank?",
+              "next": "lamps"
+            },
+            {
+              "text": "You and Odo.",
+              "next": "lantern"
             }
           ]
         },
@@ -508,6 +520,133 @@
               "text": "Barely.",
               "action": "turnin",
               "quest": "q_tide"
+            }
+          ]
+        },
+        "salve": {
+          "text": "Salve for the forge burns. Six moonpetal and I can make it again \u2014 bring them and I will teach you the recipe.",
+          "choices": [
+            {
+              "text": "Six. I'll find them.",
+              "action": "accept",
+              "quest": "q_salve",
+              "next": "salve_yes"
+            },
+            {
+              "text": "Later.",
+              "action": "close"
+            }
+          ]
+        },
+        "salve_yes": {
+          "text": "They grow thick by the water.",
+          "choices": [
+            {
+              "text": "Mm.",
+              "action": "close"
+            }
+          ]
+        },
+        "turnin_salve": {
+          "text": "Six, and none bruised. Sit \u2014 this is how it is made.",
+          "choices": [
+            {
+              "text": "Show me.",
+              "action": "turnin",
+              "quest": "q_salve"
+            }
+          ]
+        },
+        "lamps": {
+          "text": "Three of them singing on the bank. I will not walk there while they do.",
+          "choices": [
+            {
+              "text": "I'll clear the bank.",
+              "action": "accept",
+              "quest": "q_lamps",
+              "next": "lamps_yes"
+            },
+            {
+              "text": "Another time.",
+              "action": "close"
+            }
+          ]
+        },
+        "lamps_yes": {
+          "text": "Take the cold with you.",
+          "choices": [
+            {
+              "text": "I will.",
+              "action": "close"
+            }
+          ]
+        },
+        "turnin_lamps": {
+          "text": "Quiet. I had forgotten what the bank sounds like quiet.",
+          "choices": [
+            {
+              "text": "It is yours again.",
+              "action": "turnin",
+              "quest": "q_lamps"
+            }
+          ]
+        },
+        "lantern": {
+          "text": "He will not speak to me. I will not speak first. Carry a lantern between us \u2014 or do not, and let it lie.",
+          "choices": [
+            {
+              "text": "I'll carry it.",
+              "action": "accept",
+              "quest": "q_lantern",
+              "next": "lantern_yes"
+            },
+            {
+              "text": "Let it lie.",
+              "action": "accept",
+              "quest": "q_lantern_off",
+              "next": "lantern_no"
+            },
+            {
+              "text": "Not my quarrel.",
+              "action": "close"
+            }
+          ]
+        },
+        "lantern_yes": {
+          "text": "Then go to him with it lit.",
+          "choices": [
+            {
+              "text": "Going.",
+              "action": "close"
+            }
+          ]
+        },
+        "lantern_no": {
+          "text": "Then let it lie. That is an answer too.",
+          "choices": [
+            {
+              "text": "It is.",
+              "action": "close"
+            }
+          ]
+        },
+        "turnin_lantern": {
+          "text": "He spoke. I did not expect that.",
+          "choices": [
+            {
+              "text": "He was waiting to.",
+              "action": "turnin",
+              "quest": "q_lantern"
+            }
+          ]
+        },
+        "turnin_lantern_off": {
+          "text": "You let it lie. Good. Some things want time, not a lantern.",
+          "choices": [
+            {
+              "text": "I thought so.",
+              "action": "turnin",
+              "quest": "q_lantern_off"
             }
           ]
         }
@@ -673,6 +812,10 @@
             {
               "text": "Something in the water?",
               "next": "bog"
+            },
+            {
+              "text": "You owe the village.",
+              "next": "toll"
             },
             {
               "text": "The archers on the old road.",
@@ -863,6 +1006,74 @@
               "text": "Fair trade.",
               "action": "turnin",
               "quest": "q_watch"
+            }
+          ]
+        },
+        "toll": {
+          "text": "I know it. I will walk the road myself if it is safe enough to walk. Three of them on it say it is not.",
+          "choices": [
+            {
+              "text": "I'll make it safe.",
+              "action": "accept",
+              "quest": "q_toll",
+              "next": "toll_yes"
+            },
+            {
+              "text": "Later.",
+              "action": "close"
+            }
+          ]
+        },
+        "toll_yes": {
+          "text": "Then I will pay what I owe.",
+          "choices": [
+            {
+              "text": "Good.",
+              "action": "close"
+            }
+          ]
+        },
+        "turnin_toll": {
+          "text": "I walked it. Paid the smith, paid the herbalist. Do not tell them it was your doing.",
+          "choices": [
+            {
+              "text": "I won't.",
+              "action": "turnin",
+              "quest": "q_toll"
+            }
+          ]
+        },
+        "rope": {
+          "text": "A ferry needs rope, and Sena makes the only twine worth rigging with. Five bundles and I can cross twice over.",
+          "choices": [
+            {
+              "text": "I'll bring them.",
+              "action": "accept",
+              "quest": "q_rope",
+              "next": "rope_yes"
+            },
+            {
+              "text": "Later.",
+              "action": "close"
+            }
+          ]
+        },
+        "rope_yes": {
+          "text": "Mind the wet.",
+          "choices": [
+            {
+              "text": "Mm.",
+              "action": "close"
+            }
+          ]
+        },
+        "turnin_rope": {
+          "text": "Twice over. Take the hook \u2014 I will not need it where I am going.",
+          "choices": [
+            {
+              "text": "Where is that?",
+              "action": "turnin",
+              "quest": "q_rope"
             }
           ]
         }

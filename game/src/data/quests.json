@@ -495,6 +495,174 @@
         ]
       },
       "journalNote": "You kept the ridge until dawn and Tavin saw it."
+    },
+    {
+      "id": "q_salve",
+      "title": "A Salve for the Burn",
+      "description": "Sena has run out of the salve she uses on forge burns. Six moonpetal, and she will teach you the recipe.",
+      "giver": "villager_b",
+      "requires": [
+        "q_herbs"
+      ],
+      "faction": "village",
+      "objectives": [
+        {
+          "type": "collect",
+          "targetId": "herb",
+          "count": 6
+        }
+      ],
+      "rewards": {
+        "xp": 200,
+        "items": [
+          {
+            "id": "health_potion",
+            "count": 2
+          }
+        ]
+      },
+      "journalNote": "Sena has her salve, and you have the recipe."
+    },
+    {
+      "id": "q_lamps",
+      "title": "Lamps Along the Bank",
+      "description": "The far bank has no light since the flood. Sena wants three cultists gone so she can walk it again.",
+      "giver": "villager_b",
+      "requires": [
+        "q_salve"
+      ],
+      "faction": "village",
+      "objectives": [
+        {
+          "type": "kill",
+          "targetId": "cultist",
+          "count": 3
+        }
+      ],
+      "rewards": {
+        "xp": 320,
+        "items": [
+          {
+            "id": "frost_edge",
+            "count": 1
+          }
+        ]
+      },
+      "journalNote": "The bank is quiet enough to walk at night."
+    },
+    {
+      "id": "q_toll",
+      "title": "The Toll He Owes",
+      "description": "Odo owes the village for the ferry he lost. He will pay in labour if the road is safe enough to walk.",
+      "giver": "villager_d",
+      "requires": [
+        "q_ferry"
+      ],
+      "faction": "bank",
+      "objectives": [
+        {
+          "type": "kill",
+          "targetId": "goblin",
+          "count": 3
+        }
+      ],
+      "rewards": {
+        "xp": 260,
+        "items": [
+          {
+            "id": "health_potion",
+            "count": 2
+          }
+        ]
+      },
+      "journalNote": "Odo walked the road himself and paid what he owed."
+    },
+    {
+      "id": "q_rope",
+      "title": "Rope and Rope Again",
+      "description": "A ferry needs rope. Odo wants the herb-twine Sena makes, enough to rig the crossing twice over.",
+      "giver": "villager_d",
+      "requires": [
+        "q_toll"
+      ],
+      "faction": "bank",
+      "objectives": [
+        {
+          "type": "collect",
+          "targetId": "herb",
+          "count": 5
+        }
+      ],
+      "rewards": {
+        "xp": 240,
+        "items": [
+          {
+            "id": "ferryman_hook",
+            "count": 1
+          }
+        ]
+      },
+      "journalNote": "The ferry is rigged twice over. Odo gave you his hook."
+    },
+    {
+      "id": "q_lantern",
+      "title": "One Lantern, Both Banks",
+      "description": "Sena and Odo will not speak to each other. Carry a lantern between them and see if the water cools.",
+      "giver": "villager_b",
+      "requires": [
+        "q_rope"
+      ],
+      "excludes": [
+        "q_lantern_off"
+      ],
+      "faction": "village",
+      "objectives": [
+        {
+          "type": "talk",
+          "targetId": "villager_d",
+          "count": 1
+        }
+      ],
+      "rewards": {
+        "xp": 420,
+        "items": [
+          {
+            "id": "health_potion",
+            "count": 3
+          }
+        ]
+      },
+      "journalNote": "You carried the lantern across, and they spoke."
+    },
+    {
+      "id": "q_lantern_off",
+      "title": "Let the Water Cool",
+      "description": "Some quarrels want distance, not a lantern. Leave them be and take Sena's side of it.",
+      "giver": "villager_b",
+      "requires": [
+        "q_rope"
+      ],
+      "excludes": [
+        "q_lantern"
+      ],
+      "faction": "village",
+      "objectives": [
+        {
+          "type": "talk",
+          "targetId": "villager_b",
+          "count": 1
+        }
+      ],
+      "rewards": {
+        "xp": 380,
+        "items": [
+          {
+            "id": "health_potion",
+            "count": 2
+          }
+        ]
+      },
+      "journalNote": "You let the water cool. Sena said nothing, and meant it kindly."
     }
   ]
 }

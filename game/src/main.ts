@@ -1567,7 +1567,12 @@ class Game {
 
     let startNode = 'root';
     if (turnIn) {
-      startNode = this.dialogueUI.hasNode(npc.dialogueId, `turnin_${turnIn}`) ? `turnin_${turnIn}` : 'turnin';
+      // Nodes are authored as `turnin_toll` while quest ids are `q_toll`, so the
+      // prefix is stripped before the lookup. Getting this wrong silently fell
+      // back to the generic node — and for a giver without one, the dialogue
+      // never opened at all.
+      const short = turnIn.replace(/^q_/, '');
+      startNode = this.dialogueUI.hasNode(npc.dialogueId, `turnin_${short}`) ? `turnin_${short}` : 'turnin';
     }
     else if (!available && giverQuests.length > 0 && giverQuests.every((q) => this.quests.isCompleted(q.id))) {
       startNode = 'done';

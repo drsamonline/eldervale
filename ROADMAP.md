@@ -83,7 +83,8 @@ Six phases, built in order. A phase is only "done" when its exit criteria are ch
 | **v0.52.0** | Kinds, glyphs, voices | Slash/blunt resistances · glyph atlas · voice-over seam |
 | **v0.53.0** | Rails, drags, rooms | Cutscene camera · drag-and-drop · dungeon zone culling |
 | **v0.54.0** | Off the main thread | Nav BFS in a worker · decisions recorded for every partial |
-| **v0.55.0** (current) | Content pass | Three quests for Bram and Tavin · 18 total |
+| **v0.55.0** | Content pass | Three quests for Bram and Tavin · 18 total |
+| **v0.56.0** (current) | Sena and Odo | Six more quests and a branch · 24 total · turn-in node fix |
 | **v1.0.0** | Ship | Real-GPU profiling pass, audio mix, mobile pass, E2E smoke in CI |
 | **v1.1.0** | Combat depth | Block/parry, dodge roll, equipment slots, boss arena trigger |
 | **v1.2.0** | World | Second village, fast travel, weather, fishing/mining |
