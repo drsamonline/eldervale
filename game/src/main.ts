@@ -169,6 +169,9 @@ class Game {
   private nightSpawned = false;
   /** C-11: tracks the fight state so the stinger fires once per engagement. */
   private inCombat = false;
+  /** Q-07: seconds left of the current cutscene, 0 when none. */
+  private cutsceneTime = 0;
+  private wardenSeen = false;
   private lockRing: THREE.Mesh | null = null;
   /** Snow ritual: three cultists at the north cairn, once per session. */
   private ritual: { started: boolean; done: boolean; ids: Set<string> } = {
@@ -440,7 +443,10 @@ class Game {
     });
     this.bus.on('level:up', () => this.audio.play('levelup'));
     this.bus.on('quest:completed', (p) => {
-      if (p.id === 'q_vale') this.world.activateShrine();
+      if (p.id === 'q_vale') {
+        this.world.activateShrine();
+        this.playCutscene('shrine');
+      }
       if (p.id === 'q_watch') this.spawnRiverDebt();
     });
 
@@ -1297,6 +1303,7 @@ class Game {
       this.weather.update(dt, player.position, this.dayNight.sun, this.dayNight.hemi, fog);
       this.world.wetness = this.weather.intensity;
       this.world.setCeilingFade(this.engine.camera.position.y);
+      this.world.setDungeonZone(this.player?.position.z ?? 0);
       this.audio.setListener(
         this.engine.camera.position.x,
         this.engine.camera.position.y,
@@ -1308,6 +1315,7 @@ class Game {
       this.updateMusic(player.position);
       this.updateRitual();
       this.quests.update(dt);
+      this.updateCutscene(dt);
       this.updateNightSpawns();
       for (let i = 0; i < this.hotbarCooldown.length; i++) {
         if (this.hotbarCooldown[i]! > 0) this.hotbarCooldown[i] = Math.max(0, this.hotbarCooldown[i]! - dt);
@@ -1880,6 +1888,42 @@ class Game {
   }
 
   /**
+   * Q-07: plays a camera rail and locks input until it finishes. The rails are
+   * authored here rather than in data because each one is tied to a beat.
+   */
+  private playCutscene(name: 'warden_arena' | 'shrine'): void {
+    const player = this.player;
+    if (!player || player.inCutscene) return;
+    const rails = {
+      warden_arena: {
+        from: new THREE.Vector3(52, 12, -58),
+        to: new THREE.Vector3(70, 9.5, -70),
+        look: new THREE.Vector3(62, 9, -74),
+        duration: 3.2,
+      },
+      shrine: {
+        from: new THREE.Vector3(2, 4.4, 34),
+        to: new THREE.Vector3(-1.5, 3.2, 24),
+        look: new THREE.Vector3(0, 2.6, 20),
+        duration: 3.6,
+      },
+    } as const;
+    const rail = rails[name];
+    player.setCutsceneCamera(rail);
+    this.cutsceneTime = rail.duration;
+    this.input.frozen = true;
+  }
+
+  private updateCutscene(dt: number): void {
+    if (this.cutsceneTime <= 0) return;
+    this.cutsceneTime -= dt;
+    if (this.cutsceneTime > 0) return;
+    this.cutsceneTime = 0;
+    this.player?.setCutsceneCamera(null);
+    this.input.frozen = false;
+  }
+
+  /**
    * Night spawns: when the sun is down three hounds appear at the village edge;
    * they are removed at dawn rather than killed, so the world keeps a rhythm.
    */
@@ -1976,8 +2020,15 @@ class Game {
       return;
     }
 
-    // A live boss seals the arena behind you.
-    if (target.type === 'warden') this.world.setGateClosed(true);
+    // A live boss seals the arena behind you, and the first sight of it gets a
+    // rail so the arena reads before the fight starts.
+    if (target.type === 'warden') {
+      this.world.setGateClosed(true);
+      if (!this.wardenSeen) {
+        this.wardenSeen = true;
+        this.playCutscene('warden_arena');
+      }
+    }
 
     this.bossBar.classList.remove('hidden');
     const label = this.enemyDefs[target.type]?.name ?? target.type;

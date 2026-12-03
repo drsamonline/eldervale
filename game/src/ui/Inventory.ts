@@ -9,6 +9,7 @@ export class InventoryUI {
   private readonly grid = el('inv-grid');
   private readonly equipment = el('inv-equipment');
   private readonly detail = el('inv-detail');
+  private dragFrom: number | null = null;
   private readonly useButton = el<HTMLButtonElement>('inv-use');
   private readonly closeButton = el<HTMLButtonElement>('inv-close');
   private readonly craftButton = el<HTMLButtonElement>('inv-craft');

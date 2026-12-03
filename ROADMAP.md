@@ -80,7 +80,8 @@ Six phases, built in order. A phase is only "done" when its exit criteria are ch
 | **v0.49.0** | Riposte and reach | Riposte · attack-cancel · ducking · screen-reader labels |
 | **v0.50.0** | Weather, curve, audio seam | Foliage wind · difficulty curve · recorded-SFX pipeline |
 | **v0.51.0** | Falls, stings and chunks | Directional deaths · aggro stinger · chunked props |
-| **v0.52.0** (current) | Kinds, glyphs, voices | Slash/blunt resistances · glyph atlas · voice-over seam |
+| **v0.52.0** | Kinds, glyphs, voices | Slash/blunt resistances · glyph atlas · voice-over seam |
+| **v0.53.0** (current) | Rails, drags, rooms | Cutscene camera · drag-and-drop · dungeon zone culling |
 | **v1.0.0** | Ship | Real-GPU profiling pass, audio mix, mobile pass, E2E smoke in CI |
 | **v1.1.0** | Combat depth | Block/parry, dodge roll, equipment slots, boss arena trigger |
 | **v1.2.0** | World | Second village, fast travel, weather, fishing/mining |

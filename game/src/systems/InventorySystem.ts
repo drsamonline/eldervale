@@ -195,6 +195,19 @@ export class InventorySystem {
     return true;
   }
 
+  /** Swaps two slots; used by drag-and-drop. Either side may be empty. */
+  swap(a: number, b: number): boolean {
+    if (a === b) return false;
+    const first = this.slots[a] ?? null;
+    const second = this.slots[b] ?? null;
+    if (!first && !second) return false;
+    // Never let a swap break an equipped item out of its slot silently.
+    this.slots[a] = second;
+    this.slots[b] = first;
+    this.changed();
+    return true;
+  }
+
   /** Takes `count` from one specific slot — used when a stack moves wholesale. */
   removeAt(index: number, count: number): number {
     const slot = this.slots[index];

@@ -274,6 +274,8 @@ export class WorldBuilder {
   readonly stashChest = { x: 3.4, z: 15.2 };
   /** Trader stall, opposite the stash. */
   readonly shopSpot = { x: -4.2, z: 16.0 };
+  /** Dungeon meshes tagged by zone, for P-05 zone culling. */
+  private readonly dungeonMeshes: Array<{ mesh: THREE.Mesh; zone: string }> = [];
   /** Dungeon ceiling; fades when the camera rises above it. */
   private ceilingMesh: THREE.Mesh | null = null;
   /** Where the River's Debt surfaces once the far-bank chain is done. */
@@ -897,6 +899,18 @@ export class WorldBuilder {
     return false;
   }
 
+  /**
+   * P-05: hides the dungeon room the player is not standing in. Zone culling,
+   * not a depth prepass — the two rooms are separated by a wall, so the far one
+   * can never be visible from the near one.
+   */
+  setDungeonZone(playerZ: number): void {
+    for (const entry of this.dungeonMeshes) {
+      const inNear = playerZ > -66;
+      entry.mesh.visible = entry.zone === 'dungeon_near' ? inNear : !inNear;
+    }
+  }
+
   /** Fades the ceiling when the camera is above it, so the view stays clear. */
   setCeilingFade(cameraY: number): void {
     const mesh = this.ceilingMesh;
@@ -1213,17 +1227,33 @@ export class WorldBuilder {
       // with the day/night cycle (which would switch them off at dawn).
     }
 
-    const merged = mergeGeometries(parts, false);
-    parts.forEach((g) => g.dispose());
-    if (merged) {
+    // P-05: merge per zone rather than as one mesh, so the room you are not in
+    // can be hidden. The corridor always stays.
+    const zones: Array<{ name: string; test: (z: number) => boolean }> = [
+      { name: 'dungeon_near', test: (z) => z > -66 },
+      { name: 'dungeon_far', test: (z) => z <= -66 },
+    ];
+    this.dungeonMeshes.length = 0;
+    for (const zone of zones) {
+      const zoneParts = parts.filter((part) => {
+        part.computeBoundingBox();
+        const box = part.boundingBox;
+        if (!box) return false;
+        return zone.test((box.min.z + box.max.z) / 2 + originZ);
+      });
+      if (zoneParts.length === 0) continue;
+      const merged = mergeGeometries(zoneParts, false);
+      if (!merged) continue;
       const mesh = new THREE.Mesh(merged, PROP_MATERIAL);
-      mesh.name = 'dungeon';
+      mesh.name = zone.name;
       mesh.position.set(originX, 0, originZ);
       mesh.castShadow = true;
       mesh.receiveShadow = true;
       this.group.add(mesh);
       this.cameraObstacles.push(mesh);
+      this.dungeonMeshes.push({ mesh, zone: zone.name });
     }
+    parts.forEach((g) => g.dispose());
 
     // Emissive torch heads.
     const torchMerged = mergeGeometries(torchGeo, false);

@@ -151,6 +151,9 @@ export class Player extends Entity {
   private weaponProfile = { windup: 0.12, total: 0.5, range: 2.3, damageScale: 1 };
   /** Seconds left to riposte after a parry; a hit in this window doubles. */
   private riposteWindow = 0;
+  /** Q-07: while a cutscene runs, the camera follows these instead of the player. */
+  private cutscene: { from: THREE.Vector3; to: THREE.Vector3; look: THREE.Vector3; t: number; duration: number } | null =
+    null;
   /** Seconds left winded after stamina hits zero. */
   private exhausted = 0;
   private photoMode = false;
@@ -491,6 +494,18 @@ export class Player extends Entity {
       this.deps.bus.emit('player:exhausted', {});
       this.deps.bus.emit('toast', { text: 'Exhausted — catch your breath', kind: 'bad' });
     }
+  }
+
+  /** Q-07: hands the camera to a rail. Pass null to give it back. */
+  setCutsceneCamera(
+    rail: { from: THREE.Vector3; to: THREE.Vector3; look: THREE.Vector3; duration: number } | null,
+  ): void {
+    this.cutscene = rail ? { ...rail, t: 0 } : null;
+  }
+
+  /** True while a cutscene owns the camera. */
+  get inCutscene(): boolean {
+    return this.cutscene !== null;
   }
 
   /** Seconds left on the riposte window, 0 when closed. */
@@ -940,6 +955,16 @@ export class Player extends Entity {
   }
 
   private updateCamera(dt: number): void {
+    if (this.cutscene) {
+      const rail = this.cutscene;
+      rail.t = Math.min(1, rail.t + dt / rail.duration);
+      // Ease in and out so the rail does not start with a jerk.
+      const eased = rail.t * rail.t * (3 - 2 * rail.t);
+      this.deps.camera.position.lerpVectors(rail.from, rail.to, eased);
+      this.deps.camera.lookAt(rail.look);
+      if (rail.t >= 1) this.cutscene = null;
+      return;
+    }
     if (this.lockTarget) {
       // Ease the yaw toward the target instead of snapping, so the camera
       // swings like a camera and not like a turret.

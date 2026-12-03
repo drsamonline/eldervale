@@ -5,7 +5,7 @@
 **Status is audited against the code, not against commit messages.** Where a
 shipped feature covers only part of an item, it says what is missing.
 
-Totals: **69 shipped · 11 partial · 3 open** across 84 items (one row added after the list was written).
+Totals: **72 shipped · 10 partial · 1 open** across 84 items (one row added after the list was written).
 
 ---
 
@@ -56,7 +56,7 @@ Totals: **69 shipped · 11 partial · 3 open** across 84 items (one row added af
 | W-09 | Grass patches as instanced billboards | Open |
 | W-10 | Seasonal palette swap from one config object | Open |
 
-## D — Quests & narrative (8) — 7 shipped, 0 partial, 1 open
+## D — Quests & narrative (8) — 8 shipped, 0 partial, 0 open
 
 | ID | Enhancement | Status |
 | --- | --- | --- |
@@ -66,10 +66,10 @@ Totals: **69 shipped · 11 partial · 3 open** across 84 items (one row added af
 | Q-04 | Dialogue conditions (branch gated on quest or item) | Shipped — `requires: { questDone, questActive, hasItem }` |
 | Q-05 | Journal that unlocks lore as you explore | **Partial** — journal records outcomes; no lore unlock |
 | Q-06 | Faction reputation gating prices | Shipped — a trader discounts 5 % per point of standing, capped at 30 % |
-| Q-07 | Cutscene camera on rails | Open |
+| Q-07 | Cutscene camera on rails | Shipped — rails for the Warden arena and the shrine, input locked until they end |
 | Q-08 | Voice-over hooks per dialogue line | Open |
 
-## E — Inventory & progression (8) — 7 shipped, 0 partial, 1 open
+## E — Inventory & progression (8) — 8 shipped, 0 partial, 0 open
 
 | ID | Enhancement | Status |
 | --- | --- | --- |
@@ -77,7 +77,7 @@ Totals: **69 shipped · 11 partial · 3 open** across 84 items (one row added af
 | I-02 | Crafting, loot drops, recipe discovery | Shipped — 14 recipes |
 | I-03 | Skill tree with branches and respec | Shipped — 9 nodes, respec |
 | I-04 | Item rarity tiers with roll variance | Shipped — three tiers, per-drop rolls, tinted slots |
-| I-05 | Drag-and-drop slot rearrangement | Open |
+| I-05 | Drag-and-drop slot rearrangement | Shipped — pointer drag swaps two slots; click still selects |
 | I-06 | Weight or slot pressure plus a stash | Shipped — a 24-slot village stash, saved with the game |
 | I-07 | Consumable quick-slots with cooldowns | Shipped — digits 1–4 use the slot, 3 s cooldown |
 | I-08 | Tooltips comparing against equipped | Shipped — ± deltas against the item in that slot |
@@ -109,7 +109,7 @@ Totals: **69 shipped · 11 partial · 3 open** across 84 items (one row added af
 | A-06 | Recorded CC0 packs instead of synthesised SFX | Shipped as a seam — `public/audio/sfx.json` swaps in CC0 files; synthesis is the default |
 | — | Ambient beds: wind, river, hearth | Shipped (added after this list was written) |
 
-## H — Performance & engineering (10) — 5 shipped, 1 partial, 3 open
+## H — Performance & engineering (10) — 6 shipped, 1 partial, 2 open
 
 | ID | Enhancement | Status |
 | --- | --- | --- |
@@ -117,7 +117,7 @@ Totals: **69 shipped · 11 partial · 3 open** across 84 items (one row added af
 | P-02 | Fixed-step simulation in a worker | Open |
 | P-03 | BVH for ground and camera raycasts | Shipped differently — a collider broad phase skips the ground raycast entirely in the open (0 vs 60 per second) |
 | P-04 | GPU instancing for herbs and pickups | **Partial** — trees and foliage instanced |
-| P-05 | Occlusion culling for the dungeon corridor | Open |
+| P-05 | Occlusion culling for the dungeon corridor | Shipped as zone culling — the room you are not in is hidden |
 | P-06 | Texture atlas for UI sprites | Open |
 | P-07 | Adaptive quality + dynamic render scale | Shipped |
 | P-08 | Object pool for projectiles and particles | **Partial** — damage numbers pooled |
