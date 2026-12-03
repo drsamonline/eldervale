@@ -5,11 +5,11 @@
 **Status is audited against the code, not against commit messages.** Where a
 shipped feature covers only part of an item, it says what is missing.
 
-Totals: **29 shipped · 14 partial · 42 open** across 84 items (one row added after the list was written).
+Totals: **32 shipped · 14 partial · 39 open** across 84 items (one row added after the list was written).
 
 ---
 
-## A — Combat & feel (12) — 1 shipped, 5 partial, 6 open
+## A — Combat & feel (12) — 2 shipped, 5 partial, 5 open
 
 | ID | Enhancement | Status |
 | --- | --- | --- |
@@ -17,7 +17,7 @@ Totals: **29 shipped · 14 partial · 42 open** across 84 items (one row added a
 | C-02 | Dodge roll with i-frames | **Partial** — roll + i-frames; cannot cancel attack recovery |
 | C-03 | Attack buffering: queue the next input in the last 30 % of a swing | Shipped — a press after the wind-up replays when the clip ends |
 | C-04 | Directional attacks — thrust / left / right from stick input | Open |
-| C-05 | Lock-on target cycling and camera framing | Open |
+| C-05 | Lock-on target cycling and camera framing | Shipped — `R` locks and cycles; the camera eases onto the target |
 | C-06 | Stamina cost curve + exhaustion state at zero | **Partial** — stamina drains and regenerates; no exhausted state |
 | C-07 | Weapon classes with distinct clip timing and reach | **Partial** — 5 weapons differ in damage, stamina and element; timing is shared |
 | C-08 | Impact decals and hit sparks | Open — damage numbers and hit-stop only |
@@ -26,7 +26,7 @@ Totals: **29 shipped · 14 partial · 42 open** across 84 items (one row added a
 | C-11 | Combat music state on first aggro | Open |
 | C-12 | Slash / blunt resistances | Open — fire and frost resistances shipped on a different axis |
 
-## B — Enemies & AI (10) — 3 shipped, 0 partial, 7 open
+## B — Enemies & AI (10) — 4 shipped, 0 partial, 6 open
 
 | ID | Enhancement | Status |
 | --- | --- | --- |
@@ -34,7 +34,7 @@ Totals: **29 shipped · 14 partial · 42 open** across 84 items (one row added a
 | E-02 | Boss phases, arena, attack variants | Shipped — no unique animation per variant |
 | E-03 | Pack behaviour: wolves flank, goblins hold a line | Open |
 | E-04 | Waypoint navigation instead of straight-line chase | Open |
-| E-05 | Alert propagation across a camp | Open |
+| E-05 | Alert propagation across a camp | Shipped — a shout wakes the same type within 14 m, once |
 | E-06 | Patrol routes authored in data | Open — patrols pick random points |
 | E-07 | Death variants chosen by hit direction | Open |
 | E-08 | Enemy vocalisations on state transitions | Shipped — growl, swing, death cry |
@@ -82,12 +82,12 @@ Totals: **29 shipped · 14 partial · 42 open** across 84 items (one row added a
 | I-07 | Consumable quick-slots with cooldowns | **Partial** — hotbar shows items 1–4; no cooldowns |
 | I-08 | Tooltips comparing against equipped | **Partial** — detail panel only |
 
-## F — UI / UX (10) — 5 shipped, 2 partial, 3 open
+## F — UI / UX (10) — 6 shipped, 2 partial, 2 open
 
 | ID | Enhancement | Status |
 | --- | --- | --- |
 | U-01 | Minimap, compass, fog of war | Shipped |
-| U-02 | Settings: FOV, brightness, subtitles, HUD scale | Open |
+| U-02 | Settings: FOV, brightness, subtitles, HUD scale | Shipped — FOV, brightness and HUD scale; subtitles still open (no VO) |
 | U-03 | Save thumbnail on the Continue button | **Partial** — thumbnails exist in the slot picker |
 | U-04 | Save slots: picker, delete, rename, flash, export/import | Shipped |
 | U-05 | Controller glyph swapping from the detected pad | Open |

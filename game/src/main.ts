@@ -137,6 +137,9 @@ class Game {
   private waypointArrow: THREE.Mesh | null = null;
   private telegraphs: Record<'slash' | 'sweep' | 'slam', THREE.Mesh> | null = null;
   private waypointPhase = 0;
+  /** C-05: the enemy the camera is locked onto, if any. */
+  private lockTarget: Enemy | null = null;
+  private lockRing: THREE.Mesh | null = null;
   /** Snow ritual: three cultists at the north cairn, once per session. */
   private ritual: { started: boolean; done: boolean; ids: Set<string> } = {
     started: false,
@@ -192,6 +195,9 @@ class Game {
     sensitivity: DEFAULT_SETTINGS.sensitivity,
     invertY: DEFAULT_SETTINGS.invertY,
     quality: readQualityOverride() ?? DEFAULT_SETTINGS.quality,
+    fov: DEFAULT_SETTINGS.fov,
+    brightness: DEFAULT_SETTINGS.brightness,
+    hudScale: DEFAULT_SETTINGS.hudScale,
     palette: DEFAULT_SETTINGS.palette,
     reducedMotion: DEFAULT_SETTINGS.reducedMotion,
     language: DEFAULT_SETTINGS.language,
@@ -254,6 +260,7 @@ class Game {
     this.world.build(this.terrain, this.dayNight);
     this.buildWaypoint();
     this.buildTelegraph();
+    this.buildLockRing();
     this.engine.scene.add(this.world.group);
 
     this.loading.setProgress(0.86, 'systems');
@@ -297,6 +304,7 @@ class Game {
       this.player?.setSkillModifiers(this.skills.modifiers());
     });
 
+    this.setupAlertPropagation();
     this.setupHints();
     this.setupTouchControls();
     this.hud = new HUD(this.bus);
@@ -462,6 +470,11 @@ class Game {
     this.input.setSensitivity(settings.sensitivity);
     this.input.setInvertY(settings.invertY);
     this.engine.setQuality(settings.quality);
+    // Display: FOV, exposure and HUD scale, all live.
+    this.engine.camera.fov = settings.fov;
+    this.engine.camera.updateProjectionMatrix();
+    this.engine.renderer.toneMappingExposure = settings.brightness;
+    document.documentElement.style.setProperty('--hud-scale', String(settings.hudScale));
     this.applyAccessibility(settings);
   }
 
@@ -572,6 +585,7 @@ class Game {
     }
     for (const enemy of this.enemies) enemy.dispose();
     this.enemies = [];
+    this.lockTarget = null;
     for (const npc of this.npcs) npc.dispose();
     this.npcs = [];
     this.combat.setEnemies(this.enemies);
@@ -753,6 +767,9 @@ class Game {
           : 'default',
       reducedMotion: save.settings.reducedMotion === true,
       language: save.settings.language === 'hi' ? 'hi' : 'en',
+      fov: save.settings.fov ?? DEFAULT_SETTINGS.fov,
+      brightness: save.settings.brightness ?? DEFAULT_SETTINGS.brightness,
+      hudScale: save.settings.hudScale ?? DEFAULT_SETTINGS.hudScale,
     });
     if (save.settings.bindings) this.input.applyBindings(save.settings.bindings as never);
 
@@ -1191,6 +1208,7 @@ class Game {
     this.updateBossBar();
     this.updateWaypoint(dt);
     this.updateTelegraph();
+    this.updateLockOn();
     this.updateMinimap(dt);
 
     this.autosaveTimer += dt;
@@ -1430,6 +1448,20 @@ class Game {
    * telegraphed before it lands. One shared mesh: only one attack matters at a
    * time, and the ring follows whichever is furthest through its wind-up.
    */
+  /** Thin ring that hovers over the locked enemy. */
+  private buildLockRing(): void {
+    const geometry = new THREE.RingGeometry(0.3, 0.38, 24);
+    geometry.rotateX(-Math.PI / 2);
+    const mesh = new THREE.Mesh(
+      geometry,
+      new THREE.MeshBasicMaterial({ color: 0xffd76a, transparent: true, opacity: 0.9, depthWrite: false }),
+    );
+    mesh.visible = false;
+    mesh.frustumCulled = false;
+    this.engine.scene.add(mesh);
+    this.lockRing = mesh;
+  }
+
   private buildTelegraph(): void {
     const make = (geometry: THREE.BufferGeometry, colour: number): THREE.Mesh => {
       const mesh = new THREE.Mesh(
@@ -1461,6 +1493,49 @@ class Game {
       sweep: make(arc, 0xffa14a),
       slam: make(disc, 0xff3a2a),
     };
+  }
+
+  /**
+   * R locks the nearest enemy ahead, and cycles through the rest on each press.
+   * The lock drops on death, on distance, or on a second press with one target.
+   */
+  private updateLockOn(): void {
+    const player = this.player;
+    if (!player) return;
+
+    if (this.input.wasPressed('lockOn')) {
+      const candidates = this.enemies
+        .filter((enemy) => !enemy.isDead && enemy.awake && enemy.position.distanceTo(player.position) < 20)
+        .sort((a, b) => a.position.distanceTo(player.position) - b.position.distanceTo(player.position));
+
+      if (candidates.length === 0) {
+        this.lockTarget = null;
+      } else {
+        const index = this.lockTarget ? candidates.indexOf(this.lockTarget) : -1;
+        this.lockTarget = candidates[(index + 1) % candidates.length] ?? null;
+        this.audio.play('ui');
+      }
+    }
+
+    if (this.lockTarget && (this.lockTarget.isDead || this.lockTarget.position.distanceTo(player.position) > 24)) {
+      this.lockTarget = null;
+    }
+
+    const ring = this.lockRing;
+    if (this.lockTarget) {
+      player.setLockTarget({ x: this.lockTarget.position.x, z: this.lockTarget.position.z });
+      if (ring) {
+        ring.visible = true;
+        ring.position.set(
+          this.lockTarget.position.x,
+          this.lockTarget.position.y + this.lockTarget.height + 0.25,
+          this.lockTarget.position.z,
+        );
+      }
+    } else {
+      player.setLockTarget(null);
+      if (ring) ring.visible = false;
+    }
   }
 
   private updateTelegraph(): void {
@@ -1662,6 +1737,17 @@ class Game {
     if (this.seenHints.has(key)) return;
     this.seenHints.add(key);
     this.hud.toast(text, 'info');
+  }
+
+  /** A shout wakes every idle enemy of the same type within earshot. */
+  private setupAlertPropagation(): void {
+    this.bus.on('enemy:alerted', (event) => {
+      for (const enemy of this.enemies) {
+        if (enemy.id === event.id || enemy.type !== event.type) continue;
+        if (Math.hypot(enemy.position.x - event.x, enemy.position.z - event.z) > 14) continue;
+        enemy.alertFromAlly();
+      }
+    });
   }
 
   /** Wires the first-run hints to the events that teach each verb. */

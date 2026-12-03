@@ -13,6 +13,9 @@ export interface GameSettings {
   palette: 'default' | 'deuteranopia' | 'protanopia';
   reducedMotion: boolean;
   language: string;
+  fov: number;
+  brightness: number;
+  hudScale: number;
 }
 
 export interface MainMenuOptions {
@@ -70,6 +73,9 @@ export class MainMenu {
   private readonly motionCheck = el<HTMLInputElement>('set-motion');
   private readonly resetButton = el<HTMLButtonElement>('set-reset');
   private readonly languageSelect = el<HTMLSelectElement>('set-language');
+  private readonly fovInput = el<HTMLInputElement>('set-fov');
+  private readonly brightnessInput = el<HTMLInputElement>('set-brightness');
+  private readonly hudScaleInput = el<HTMLInputElement>('set-hud');
   private readonly bindsRoot = el('binds');
   private readonly settingsClose = el<HTMLButtonElement>('settings-close');
 
@@ -125,6 +131,19 @@ export class MainMenu {
       this.opts.onSettingsChanged(this.settings);
     });
 
+    this.fovInput.addEventListener('input', () => {
+      this.settings.fov = Number(this.fovInput.value) || 72;
+      this.opts.onSettingsChanged(this.settings);
+    });
+    this.brightnessInput.addEventListener('input', () => {
+      this.settings.brightness = (Number(this.brightnessInput.value) || 100) / 100;
+      this.opts.onSettingsChanged(this.settings);
+    });
+    this.hudScaleInput.addEventListener('input', () => {
+      this.settings.hudScale = (Number(this.hudScaleInput.value) || 100) / 100;
+      this.opts.onSettingsChanged(this.settings);
+    });
+
     this.languageSelect.addEventListener('change', () => {
       this.settings.language = this.languageSelect.value === 'hi' ? 'hi' : 'en';
       setLocale(this.settings.language);
@@ -140,6 +159,9 @@ export class MainMenu {
       this.settings.palette = DEFAULT_SETTINGS.palette;
       this.settings.reducedMotion = DEFAULT_SETTINGS.reducedMotion;
       this.settings.language = DEFAULT_SETTINGS.language;
+      this.settings.fov = DEFAULT_SETTINGS.fov;
+      this.settings.brightness = DEFAULT_SETTINGS.brightness;
+      this.settings.hudScale = DEFAULT_SETTINGS.hudScale;
       setLocale(this.settings.language);
       applyI18n();
       this.opts.input.resetBindings();

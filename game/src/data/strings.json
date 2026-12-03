@@ -45,7 +45,10 @@
     "pause.title": "Paused",
     "skills.respec": "Respec",
     "ui.close": "Close",
-    "ui.closeKey": "Close [{key}]"
+    "ui.closeKey": "Close [{key}]",
+    "settings.fov": "Field of view",
+    "settings.brightness": "Brightness",
+    "settings.hudScale": "HUD scale"
   },
   "hi": {
     "menu.new": "नया खेल",
@@ -92,6 +95,9 @@
     "pause.title": "रुका हुआ",
     "skills.respec": "कौशल बदलें",
     "ui.close": "बंद करें",
-    "ui.closeKey": "बंद करें [{key}]"
+    "ui.closeKey": "बंद करें [{key}]",
+    "settings.fov": "दृष्टि क्षेत्र",
+    "settings.brightness": "चमक",
+    "settings.hudScale": "HUD आकार"
   }
 }

@@ -116,6 +116,8 @@ export class Player extends Entity {
   private readonly rollDir = new THREE.Vector2();
   private dodgeCooldown = 0;
   camYaw = 0;
+  /** When set, the camera and the body turn to keep this point centred. */
+  private lockTarget: { x: number; z: number } | null = null;
   camPitch = 0.22;
   camDistance = 6;
 
@@ -870,7 +872,23 @@ export class Player extends Entity {
   }
 
   // ------------------------------------------------------------- camera
+  /** Lock-on: hold a point in front of the camera. Pass null to release. */
+  setLockTarget(target: { x: number; z: number } | null): void {
+    this.lockTarget = target;
+  }
+
   private updateCamera(dt: number): void {
+    if (this.lockTarget) {
+      // Ease the yaw toward the target instead of snapping, so the camera
+      // swings like a camera and not like a turret.
+      const dx = this.lockTarget.x - this.position.x;
+      const dz = this.lockTarget.z - this.position.z;
+      const want = Math.atan2(-dx, -dz);
+      let delta = want - this.camYaw;
+      while (delta > Math.PI) delta -= Math.PI * 2;
+      while (delta < -Math.PI) delta += Math.PI * 2;
+      this.camYaw += delta * Math.min(1, 7 * dt);
+    }
     if (this.photoMode) {
       this.updateFreeCamera(dt);
       return;

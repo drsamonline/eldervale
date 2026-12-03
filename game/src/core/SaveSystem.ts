@@ -81,6 +81,9 @@ export interface SaveDataV3 {
     palette?: string;
     reducedMotion?: boolean;
     language?: string;
+    fov?: number;
+    brightness?: number;
+    hudScale?: number;
   };
 }
 
@@ -118,6 +121,9 @@ export interface SettingsSnapshot {
   palette: Palette;
   reducedMotion: boolean;
   language: string;
+  fov: number;
+  brightness: number;
+  hudScale: number;
   volume: number;
   sensitivity: number;
   invertY: boolean;
@@ -129,6 +135,9 @@ export const DEFAULT_SETTINGS: SettingsSnapshot = {
   palette: 'default',
   reducedMotion: false,
   language: 'en',
+  fov: 72,
+  brightness: 1,
+  hudScale: 1,
   volume: 0.7,
   sensitivity: 1,
   invertY: false,

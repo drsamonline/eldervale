@@ -74,6 +74,7 @@ export class Enemy extends Entity {
   private slowTime = 0;
   private slowFactor = 1;
   private voiceCooldown = 0;
+  private shouted = false;
   /** True when this enemy carries a shield; see absorbs(). */
   private guard = false;
   private hybrid = false;
@@ -387,6 +388,16 @@ export class Enemy extends Entity {
 
       case 'alert':
         this.say('growl', 1.4);
+        // One shout pulls the camp: neighbours within earshot wake too.
+        if (!this.shouted) {
+          this.shouted = true;
+          this.deps.bus.emit('enemy:alerted', {
+            id: this.id,
+            type: this.type,
+            x: this.position.x,
+            z: this.position.z,
+          });
+        }
         this.stateTimer -= dt;
         this.faceTowards(playerPos, dt, 8);
         if (this.stateTimer <= 0) this.state = dist < ALERT_RANGE * 1.6 ? 'chase' : 'patrol';
@@ -589,6 +600,14 @@ export class Enemy extends Entity {
     const facingZ = Math.cos(this.root.rotation.y);
     const dot = (dx / length) * facingX + (dz / length) * facingZ;
     return dot < -0.35 ? 0.1 : 1;
+  }
+
+  /** Woken by an ally's shout rather than by the player walking in. */
+  alertFromAlly(): void {
+    if (this.state !== 'patrol' || this.isDead) return;
+    this.state = 'alert';
+    this.stateTimer = 0.35;
+    this.shouted = true;
   }
 
   /** Element multiplier for this enemy; 1 when it has no opinion. */

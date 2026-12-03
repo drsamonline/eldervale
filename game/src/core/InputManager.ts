@@ -28,6 +28,7 @@ export type ActionName =
   | 'frameLog'
   | 'hidePlayer'
   | 'screenshot'
+  | 'lockOn'
   | 'uiUp'
   | 'uiDown'
   | 'choice1'
@@ -59,6 +60,7 @@ export const DEFAULT_BINDINGS: Bindings = {
   frameLog: ['F2'],
   hidePlayer: ['KeyH'],
   screenshot: ['F9'],
+  lockOn: ['KeyR'],
   // Menu / dialogue navigation. Not exposed in the rebind list.
   uiUp: ['ArrowUp'],
   uiDown: ['ArrowDown'],

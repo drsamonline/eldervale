@@ -91,7 +91,15 @@
       .menu-foot { margin-top: 22px; color: #5d7078; font-size: 11px; letter-spacing: 0.1em; text-align: center; line-height: 1.7; }
 
       /* ---------- HUD ---------- */
-      #hud { position: absolute; inset: 0; pointer-events: none; z-index: 20; }
+      #hud {
+        --hud-scale: 1;
+        position: absolute; inset: 0; pointer-events: none; z-index: 20;
+        /* Scales the HUD chrome without touching the canvas or the modals. */
+        transform: scale(var(--hud-scale));
+        transform-origin: top left;
+        width: calc(100% / var(--hud-scale));
+        height: calc(100% / var(--hud-scale));
+      }
       #hud .vitals { position: absolute; top: 18px; left: 18px; width: min(320px, 44vw); display: flex; flex-direction: column; gap: 6px; }
       .vital-row { display: flex; align-items: center; gap: 8px; }
       .vital-label { font-size: 10px; letter-spacing: 0.16em; color: var(--ink-dim); width: 26px; text-transform: uppercase; }
@@ -552,6 +560,9 @@
             </select>
           </div>
           <div class="set-row"><label for="set-motion" data-i18n="settings.motion">Reduce motion</label><input id="set-motion" type="checkbox" /></div>
+          <div class="set-row"><label for="set-fov" data-i18n="settings.fov">Field of view</label><input id="set-fov" type="range" min="60" max="100" value="72" /></div>
+          <div class="set-row"><label for="set-brightness" data-i18n="settings.brightness">Brightness</label><input id="set-brightness" type="range" min="60" max="140" value="100" /></div>
+          <div class="set-row"><label for="set-hud" data-i18n="settings.hudScale">HUD scale</label><input id="set-hud" type="range" min="80" max="130" value="100" /></div>
           <div class="set-row">
             <label for="set-language" data-i18n="settings.language">Language</label>
             <select id="set-language">
