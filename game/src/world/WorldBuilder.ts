@@ -152,6 +152,19 @@ function mergeChunked(
   return out;
 }
 
+/** Moonpetal sites. Exported so a test can check the world can supply the quests. */
+export const HERB_SPOTS: Array<[number, number]> = [
+  [-28, 26],
+  [34, 18],
+  [-14, -34],
+  [40, 44],
+  [-46, -18],
+  // Three more so the six-herb quest is a single trip, not a wait.
+  [22, 34],
+  [-38, 44],
+  [58, 22],
+];
+
 /** Deterministic PRNG so the forest is identical across reloads. */
 function mulberry32(seed: number): () => number {
   let a = seed >>> 0;
@@ -1496,13 +1509,8 @@ export class WorldBuilder {
 
   // ---------------------------------------------------------------- herbs
   private buildHerbs(terrain: Terrain): void {
-    const spots: Array<[number, number]> = [
-      [-28, 26],
-      [34, 18],
-      [-14, -34],
-      [40, 44],
-      [-46, -18],
-    ];
+    const spots = HERB_SPOTS;
+
     const leafMat = new THREE.MeshStandardMaterial({
       color: 0x6fe3c4,
       emissive: new THREE.Color(0x2a9d8f),
@@ -1574,7 +1582,7 @@ export class WorldBuilder {
       { x: 52, z: -18, radius: 8, count: 2, type: 'archer' },
       { x: -30, z: 96, radius: 7, count: 1, type: 'brute' },
       { x: 34, z: 84, radius: 8, count: 1, type: 'alpha' },
-      { x: -22, z: 118, radius: 7, count: 2, type: 'cultist' },
+      { x: -22, z: 118, radius: 7, count: 3, type: 'cultist' },
       { x: 56, z: -50, radius: 6, count: 2, type: 'knight' },
       { x: 106, z: 30, radius: 8, count: 2, type: 'hound', route: 'ridge_road' },
     ];

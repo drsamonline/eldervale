@@ -6,7 +6,7 @@ import { AssetManager, type CharacterId } from './core/AssetManager';
 import { SaveSystem, DEFAULT_SETTINGS, type SaveDataV3 } from './core/SaveSystem';
 import { Terrain } from './world/Terrain';
 import { applyI18n, setLocale, t } from './core/i18n';
-import { WorldBuilder, type EnemySpawnType, type HerbSpawn } from './world/WorldBuilder';
+import { WorldBuilder, type EnemySpawn, type EnemySpawnType, type HerbSpawn } from './world/WorldBuilder';
 import { DayNight } from './world/DayNight';
 import { Weather } from './world/Weather';
 import { Player } from './entities/Player';
@@ -168,6 +168,10 @@ class Game {
   private readonly hotbarCooldown = [0, 0, 0, 0];
   /** E-09: three hounds walk the village after dark and leave at dawn. */
   private nightSpawned = false;
+  /** Herbs regrow: the collect quests need far more than the map holds at once. */
+  private readonly herbRegrowth = new Map<string, number>();
+  /** Killed enemies come back, away from the player, so kill quests stay possible. */
+  private readonly enemyRespawns = new Map<string, { at: number; spawn: EnemySpawn }>();
   /** C-11: tracks the fight state so the stinger fires once per engagement. */
   private inCombat = false;
   /** Q-07: seconds left of the current cutscene, 0 when none. */
@@ -427,6 +431,9 @@ class Game {
 
     this.bus.on('enemy:killed', (p) => {
       this.killedEnemyIds.add(p.id);
+      const record = this.world.enemySpawns.find((spawn) => spawn.id === p.id);
+      // Bosses stay dead; everything else comes back after two minutes.
+      if (record && !record.boss) this.enemyRespawns.set(p.id, { at: 120, spawn: record });
       if (p.type === 'warden') this.world.unlockArenaChest();
       if (p.id === 'boss_barrow') {
         this.world.openBarrow();
@@ -1320,6 +1327,7 @@ class Game {
       this.updateMusic(player.position);
       this.updateRitual();
       this.quests.update(dt);
+      this.updateRegrowth(dt);
       this.updateCutscene(dt);
       this.updateNightSpawns();
       for (let i = 0; i < this.hotbarCooldown.length; i++) {
@@ -1487,6 +1495,7 @@ class Game {
       if (added > 0) {
         this.world.removeHerb(target.herb.id);
         this.collectedHerbIds.add(target.herb.id);
+        this.herbRegrowth.set(target.herb.id, 75);
         this.bus.emit('item:collected', { id: 'herb', count: added });
         this.audio.play('pickup');
         this.hud.toast('Moonpetal gathered', 'good');
@@ -1890,6 +1899,45 @@ class Game {
     this.hotbarCooldown[slot] = 3;
     this.audio.play('pickup');
     this.hud.setHotbar(this.inventory.toSave(), this.inventory.equipped);
+  }
+
+  /**
+   * Herbs and enemies come back. Without this the collect and kill quests
+   * outnumber the world: six quests ask for 27 moonpetal and the map grows 5.
+   */
+  private updateRegrowth(dt: number): void {
+    for (const [id, remaining] of [...this.herbRegrowth]) {
+      const left = remaining - dt;
+      if (left > 0) {
+        this.herbRegrowth.set(id, left);
+        continue;
+      }
+      this.herbRegrowth.delete(id);
+      this.collectedHerbIds.delete(id);
+      this.world.restoreHerb(id);
+    }
+
+    const player = this.player;
+    if (!player) return;
+    for (const [id, entry] of [...this.enemyRespawns]) {
+      entry.at -= dt;
+      if (entry.at > 0) continue;
+      const spawn = entry.spawn;
+      // Never pop one in beside the player.
+      if (Math.hypot(spawn.position.x - player.position.x, spawn.position.z - player.position.z) < 45) continue;
+      if (this.enemies.some((e) => e.id === id && !e.isDead)) {
+        this.enemyRespawns.delete(id);
+        continue;
+      }
+      this.enemyRespawns.delete(id);
+      this.killedEnemyIds.delete(id);
+      this.addEnemy(spawn.id, spawn.type, spawn.position.x, spawn.position.y, spawn.position.z, {
+        patrolRadius: spawn.patrolRadius,
+        patrolRoute: spawn.patrolRoute,
+        boss: spawn.boss === true,
+        arena: spawn.arena,
+      });
+    }
   }
 
   /**
