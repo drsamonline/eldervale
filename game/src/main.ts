@@ -67,6 +67,7 @@ const DROPS: Record<string, Array<{ id: string; count: number }>> = {
   cultist: [{ id: 'herb', count: 2 }, { id: 'health_potion', count: 1 }],
   choir: [{ id: 'choir_bell', count: 1 }, { id: 'health_potion', count: 4 }],
   knight: [{ id: 'health_potion', count: 2 }, { id: 'goblin_ear', count: 1 }],
+  ferryman: [{ id: 'ferryman_hook', count: 1 }, { id: 'health_potion', count: 3 }],
   alpha: [{ id: 'herb', count: 2 }, { id: 'health_potion', count: 1 }],
 };
 
@@ -617,7 +618,9 @@ class Game {
                       ? 'choir'
                       : type === 'knight'
                         ? 'knight'
-                        : 'goblin';
+                        : type === 'ferryman'
+                          ? 'warden'
+                          : 'goblin';
     const asset = this.assets.createCharacter(characterId);
     const enemy = new Enemy(
       asset,
@@ -640,6 +643,7 @@ class Game {
         ranged: def.ranged === true,
         elite: def.elite === true,
         guard: def.guard === true,
+        hybrid: def.hybrid === true,
         arena: options.arena,
       },
       {

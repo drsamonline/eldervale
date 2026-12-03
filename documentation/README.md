@@ -12,6 +12,7 @@ aspiration.
 | [data/enemies.md](data/enemies.md) | `enemies.json` — stats, ranged behaviour, resistances |
 | [data/structures.md](data/structures.md) | `structures.json` — the prop format and the editor |
 | [save-schema.md](save-schema.md) | Save v3, migration, export/import |
+| [performance.md](performance.md) | How to measure the game on your own hardware |
 
 ## Editing content
 

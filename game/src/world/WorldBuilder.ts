@@ -47,7 +47,8 @@ export type EnemySpawnType =
   | 'bog'
   | 'cultist'
   | 'choir'
-  | 'knight';
+  | 'knight'
+  | 'ferryman';
 
 export interface EnemySpawn {
   id: string;
@@ -1247,7 +1248,15 @@ export class WorldBuilder {
       z: number;
       radius: number;
       count: number;
-      type: 'goblin' | 'hound' | 'archer' | 'brute' | 'alpha' | 'cultist' | 'knight';
+      type:
+        | 'goblin'
+        | 'hound'
+        | 'archer'
+        | 'brute'
+        | 'alpha'
+        | 'cultist'
+        | 'knight'
+        | 'ferryman';
     }> = [
       { x: 44, z: 34, radius: 9, count: 2, type: 'goblin' },
       { x: -46, z: 30, radius: 10, count: 2, type: 'hound' },
@@ -1273,6 +1282,16 @@ export class WorldBuilder {
         });
       }
     }
+
+    // Fourth boss: the Ferryman holds the bridge, and holds it at range.
+    this.enemySpawns.push({
+      id: 'boss_ferryman',
+      type: 'ferryman',
+      position: new THREE.Vector3(0, 0, 6),
+      patrolRadius: 4,
+      boss: true,
+      arena: { x: 0, z: 6, r: 11 },
+    });
 
     // Third boss: the Pale Choir, on the ridge north of the far-bank village.
     this.enemySpawns.push({

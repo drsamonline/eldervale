@@ -148,5 +148,22 @@
       "frost": 1.2
     },
     "guard": true
+  },
+  "ferryman": {
+    "name": "The Ferryman",
+    "hp": 380,
+    "damage": 18,
+    "speed": 2.2,
+    "xp": 520,
+    "attackRange": 12,
+    "attackCooldown": 1.9,
+    "windup": 0.7,
+    "ranged": true,
+    "volley": 2,
+    "hybrid": true,
+    "resist": {
+      "fire": 1.1,
+      "frost": 0.9
+    }
   }
 }

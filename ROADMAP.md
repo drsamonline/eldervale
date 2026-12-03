@@ -63,7 +63,8 @@ Six phases, built in order. A phase is only "done" when its exit criteria are ch
 | **v0.32.0** | Visible and recorded | Gear on the model · quest journal · data documentation |
 | **v0.33.0** | Guardrails | Coverage gate · split chunks · snow ritual |
 | **v0.34.0** | Resistance | Shield knight · settings reset · save thumbnails |
-| **v0.35.0** (current) | Depth | Far-bank quest chain · editor undo · documentation site |
+| **v0.35.0** | Depth | Far-bank quest chain · editor undo · documentation site |
+| **v0.36.0** (current) | Range and options | Hybrid boss · six more recipes · hardware handoff |
 | **v1.0.0** | Ship | Real-GPU profiling pass, audio mix, mobile pass, E2E smoke in CI |
 | **v1.1.0** | Combat depth | Block/parry, dodge roll, equipment slots, boss arena trigger |
 | **v1.2.0** | World | Second village, fast travel, weather, fishing/mining |

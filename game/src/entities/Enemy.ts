@@ -16,6 +16,8 @@ export interface EnemyStats {
   resist?: { fire?: number; frost?: number };
   /** Carries a shield: frontal hits are mostly absorbed unless staggered. */
   guard?: boolean;
+  /** Fights at range, then closes to melee once bloodied. */
+  hybrid?: boolean;
   hp: number;
   damage: number;
   speed: number;
@@ -53,7 +55,8 @@ export class Enemy extends Entity {
   hp: number;
   state: EnemyState = 'patrol';
   readonly boss: boolean;
-  readonly ranged: boolean;
+  /** Mutable: a hybrid boss drops the bow and closes to melee at half health. */
+  ranged: boolean;
   /** Bosses sleep until the player steps into their arena. */
   awake = true;
   /** Player velocity, pushed in each step, used to lead ranged shots. */
@@ -73,6 +76,8 @@ export class Enemy extends Entity {
   private voiceCooldown = 0;
   /** True when this enemy carries a shield; see absorbs(). */
   private guard = false;
+  private hybrid = false;
+  private closedToMelee = false;
   /** Which way an archer is circling; flips every couple of seconds. */
   private strafeDir = 1;
   private strafeTimer = 0;
@@ -105,6 +110,7 @@ export class Enemy extends Entity {
       elite?: boolean;
       arena?: { x: number; z: number; r: number };
       guard?: boolean;
+      hybrid?: boolean;
     },
     deps: EnemyDeps,
   ) {
@@ -118,6 +124,7 @@ export class Enemy extends Entity {
     this.arena = opts.arena ?? null;
     this.awake = this.arena === null;
     this.guard = opts.guard === true;
+    this.hybrid = opts.hybrid === true;
     this.radius = this.boss ? 0.75 : this.elite ? 0.55 : 0.42;
     this.height = this.boss ? 2.6 : this.elite ? 1.9 : 1.5;
     if (this.elite) asset.root.scale.multiplyScalar(1.22);
@@ -264,7 +271,17 @@ export class Enemy extends Entity {
     const phase = ratio > 0.66 ? 1 : ratio > 0.33 ? 2 : 3;
     if (phase === this.bossPhase) return;
     this.bossPhase = phase;
-    this.deps.bus.emit('toast', { text: `The Warden — phase ${phase}`, kind: 'bad' });
+    // A hybrid opens at range and finishes the fight in your face.
+    if (this.hybrid && !this.closedToMelee && ratio <= 0.5) {
+      this.closedToMelee = true;
+      this.ranged = false;
+      this.stats.attackRange = 3.2;
+      this.stats.attackCooldown = 1.3;
+      this.stats.speed = 3.1;
+      this.deps.bus.emit('toast', { text: 'The Ferryman drops the line', kind: 'bad' });
+      return;
+    }
+    this.deps.bus.emit('toast', { text: `Phase ${phase}`, kind: 'bad' });
   }
 
   /** Returns true when the hit landed (false if the enemy is already dead). */

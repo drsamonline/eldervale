@@ -120,6 +120,120 @@
         "id": "frost_edge",
         "count": 1
       }
+    },
+    {
+      "id": "r_dagger",
+      "name": "Iron Dagger",
+      "desc": "A short blade from a long one.",
+      "inputs": [
+        {
+          "id": "iron_sword",
+          "count": 1
+        },
+        {
+          "id": "herb",
+          "count": 2
+        }
+      ],
+      "output": {
+        "id": "iron_dagger",
+        "count": 1
+      }
+    },
+    {
+      "id": "r_hunter_charm",
+      "name": "Hunter's Charm",
+      "desc": "Goblin ears on a leather cord.",
+      "inputs": [
+        {
+          "id": "tooth_charm",
+          "count": 1
+        },
+        {
+          "id": "goblin_ear",
+          "count": 3
+        }
+      ],
+      "output": {
+        "id": "hunter_charm",
+        "count": 1
+      }
+    },
+    {
+      "id": "r_hook",
+      "name": "Ferryman's Hook",
+      "desc": "A blade beaten into a boat hook.",
+      "inputs": [
+        {
+          "id": "iron_sword",
+          "count": 1
+        },
+        {
+          "id": "goblin_ear",
+          "count": 4
+        }
+      ],
+      "output": {
+        "id": "ferryman_hook",
+        "count": 1
+      }
+    },
+    {
+      "id": "r_tonic",
+      "name": "Field Tonic",
+      "desc": "Two draughts from moonpetal and a little blood.",
+      "inputs": [
+        {
+          "id": "herb",
+          "count": 2
+        },
+        {
+          "id": "goblin_ear",
+          "count": 1
+        }
+      ],
+      "output": {
+        "id": "health_potion",
+        "count": 2
+      }
+    },
+    {
+      "id": "r_oil_fire",
+      "name": "Ember Oil",
+      "desc": "Reforges a frost edge into a burning one.",
+      "inputs": [
+        {
+          "id": "frost_edge",
+          "count": 1
+        },
+        {
+          "id": "herb",
+          "count": 3
+        }
+      ],
+      "output": {
+        "id": "ember_blade",
+        "count": 1
+      }
+    },
+    {
+      "id": "r_oil_frost",
+      "name": "Frost Oil",
+      "desc": "Reforges an ember blade into a cold one.",
+      "inputs": [
+        {
+          "id": "ember_blade",
+          "count": 1
+        },
+        {
+          "id": "herb",
+          "count": 3
+        }
+      ],
+      "output": {
+        "id": "frost_edge",
+        "count": 1
+      }
     }
   ]
 }

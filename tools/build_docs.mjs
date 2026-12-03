@@ -26,6 +26,7 @@ const ORDER = [
   'data/items.md',
   'data/enemies.md',
   'data/structures.md',
+  'performance.md',
 ];
 
 function titleOf(markdown, fallback) {

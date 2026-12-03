@@ -64,6 +64,7 @@
         <a href="#data-items">`items.json`</a>
         <a href="#data-enemies">`enemies.json`</a>
         <a href="#data-structures">`structures.json`</a>
+        <a href="#performance">Performance on your hardware</a>
   <p style="margin-top:18px"><a href="../..">← back to the game</a></p>
 </nav>
 <main>
@@ -103,6 +104,10 @@ aspiration.</p>
 <tr>
 <td><a href="save-schema.md">save-schema.md</a></td>
 <td>Save v3, migration, export/import</td>
+</tr>
+<tr>
+<td><a href="performance.md">performance.md</a></td>
+<td>How to measure the game on your own hardware</td>
 </tr>
 </tbody></table>
 <h2>Editing content</h2>
@@ -731,6 +736,88 @@ edit parts, and exports the same JSON. Copy the download over
 <p>Cottage interiors are not in this file: they are built procedurally in
 <code>WorldBuilder.buildInteriors</code> because they need doorway colliders and a per-room
 light. Use <code>structures.json</code> for open-air props.</p>
+
+    </section>
+<section id="performance">
+      <h2>Performance on your hardware</h2>
+      <p class="src">documentation/performance.md</p>
+      <p>The acceptance target is 60 fps at 1080p on desktop and 30 fps or better on a
+phone. The sandbox that built this game renders through SwiftShader, so those two
+numbers cannot be measured here. Everything else about performance is: draw
+calls, triangles, bundle size and the adaptive ladder are all measured and gated
+in CI.</p>
+<p>This page is the handoff for the last unmeasured claim.</p>
+<h2>1. Capture</h2>
+<p>Open the game with the stats flag:</p>
+<pre><code>https://drsamonline.github.io/eldervale/play/?stats=1
+</code></pre>
+<p>Play for about a minute — walk the village, cross the bridge, fight something.
+Then press <strong>F2</strong>. A CSV downloads: one row per frame with <code>frame_ms</code>,
+<code>draw_calls</code>, <code>triangles</code>, <code>render_scale</code> and <code>quality</code>.</p>
+<p><code>F3</code> shows the live p50 / p95 beside the draw-call count.</p>
+<h2>2. Read it</h2>
+<table>
+<thead>
+<tr>
+<th>Column</th>
+<th>What it tells you</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>frame_ms</code></td>
+<td>16.7 is 60 fps. 33.3 is 30. The game targets the former.</td>
+</tr>
+<tr>
+<td><code>render_scale</code></td>
+<td>If this sits below 1.0, the adaptive ladder is working: it drops resolution before it drops shadows.</td>
+</tr>
+<tr>
+<td><code>quality</code></td>
+<td>Which preset was active when the row was written.</td>
+</tr>
+<tr>
+<td><code>draw_calls</code></td>
+<td>Should stay near 60. A number in the hundreds means something is spawning meshes per frame.</td>
+</tr>
+<tr>
+<td><code>triangles</code></td>
+<td>Should stay near 60 k in the village, under 300 k everywhere.</td>
+</tr>
+</tbody></table>
+<h2>3. What to send back</h2>
+<p>The CSV, the device (e.g. &quot;M1 MacBook Air, Safari&quot; or &quot;Pixel 7, Chrome&quot;), and
+whether the number felt smooth. With that, the thresholds in
+<code>game/src/main.ts</code> (<code>trackFrameTime</code>) can be tuned to your hardware instead of
+guessed.</p>
+<h2>4. What is already guaranteed</h2>
+<table>
+<thead>
+<tr>
+<th>Claim</th>
+<th>Where it is enforced</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Bundle under 25 MB gzipped</td>
+<td>CI: <code>Assert gzipped budget</code> (currently ~300 KB)</td>
+</tr>
+<tr>
+<td>Draw calls and triangles in budget</td>
+<td><code>?debug=1</code> overlay, <code>F3</code></td>
+</tr>
+<tr>
+<td>Adaptive quality works</td>
+<td><code>?stats=1</code> + F2, and the ladder is unit-reasoned in <code>trackFrameTime</code></td>
+</tr>
+<tr>
+<td>No leaks across reloads</td>
+<td>measured: 3 cycles, 0 geometry and 0 texture growth</td>
+</tr>
+<tr>
+<td>The game boots and plays</td>
+<td>CI: headless E2E smoke on every push</td>
+</tr>
+</tbody></table>
 
     </section>
 </main>

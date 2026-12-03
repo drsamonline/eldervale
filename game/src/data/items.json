@@ -138,6 +138,44 @@
         "damage": 6,
         "stamina": 0.15
       }
+    },
+    {
+      "id": "iron_dagger",
+      "name": "Iron Dagger",
+      "type": "weapon",
+      "stack": 1,
+      "icon": "ID",
+      "desc": "Short, quick, and honest about it.",
+      "stats": {
+        "damage": 8,
+        "stamina": 0.1
+      },
+      "damageType": "physical"
+    },
+    {
+      "id": "hunter_charm",
+      "name": "Hunter's Charm",
+      "type": "trinket",
+      "stack": 1,
+      "icon": "HC",
+      "desc": "Three ears on a cord. The hounds remember.",
+      "stats": {
+        "damage": 2,
+        "stamina": 0.1
+      }
+    },
+    {
+      "id": "ferryman_hook",
+      "name": "Ferryman's Hook",
+      "type": "weapon",
+      "stack": 1,
+      "icon": "FH",
+      "desc": "Pulled a boat for thirty years. Pulls other things now.",
+      "stats": {
+        "damage": 18,
+        "stamina": 0.15
+      },
+      "damageType": "physical"
     }
   ]
 }
