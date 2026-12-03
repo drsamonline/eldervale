@@ -15,7 +15,7 @@ Sword, sprint, quest, save — Three.js r160 + TypeScript + Vite, and every tree
 [![three.js](https://img.shields.io/badge/three.js-r160-000000?style=flat-square&logo=three.js&logoColor=white)](https://threejs.org)
 [![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178c6?style=flat-square&logo=typescript&logoColor=white)](tsconfig.json)
 [![External assets](https://img.shields.io/badge/external_assets-0-2dd4bf?style=flat-square)](assets/CREDITS.md)
-[![Bundle](https://img.shields.io/badge/bundle-299_KB_gz-2dd4bf?style=flat-square)](#budgets)
+[![Bundle](https://img.shields.io/badge/bundle-300_KB_gz-2dd4bf?style=flat-square)](#budgets)
 [![Draw calls](https://img.shields.io/badge/draw_calls-~60%20%2F%20150-2dd4bf?style=flat-square)](#budgets)
 [![Roadmap](https://img.shields.io/badge/roadmap-6_phases-e8c479?style=flat-square)](ROADMAP.md)
 [![Enhancements](https://img.shields.io/badge/backlog-84_items-e8c479?style=flat-square)](ENHANCEMENTS.md)
@@ -41,7 +41,7 @@ A vertical slice of an action RPG: one village, one dungeon, a forest, a river, 
 | **Combat** | Every swing telegraphs on the ground — ring for a slash, wide arc for a sweep, disc for a slam — closing to the real reach · 2-hit light combo + heavy · **block** cuts a frontal blow to 20 % for stamina · **parry** (0.25 s) negates and staggers · **dodge roll** with 0.35 s i-frames · guard break at zero stamina · 120 ms wind-up · 60 ms hit-stop · pooled damage numbers |
 | **Enemies** | Goblin FSM: patrol → alert (10 m) → chase → attack → stagger → dead · vale hounds (fast, fragile) · **goblin archers** that kite, strafe, lead their shots and fire three-arrow volleys · **the Warden**: 340 HP, sleeps in its arena, wakes when you enter, unlocks sweep and slam attacks across three phases |
 | **Photo mode** | `P` hides the HUD and hands you a free camera: WASD flies, Space/RMB rise and sink, `H` hides the player, `F9` saves a PNG |
-| **Quests** | 11 data-driven quests (kill / collect / talk) · **prerequisite chains** (`requires`) · **branching pairs** that close each other off · **a journal** recording each completed quest with the branch you left undone · **a chain that changes the world** (finish *A Light in the Vale* and the village shrine lights for good) · **tracked quest** pinned in the HUD, on the minimap and by a floating chevron · objectives advance on the event bus · rewards auto-granted |
+| **Quests** | 14 data-driven quests (kill / collect / talk) · **prerequisite chains** (`requires`) · **branching pairs** that close each other off · **a journal** recording each completed quest with the branch you left undone · **a chain that changes the world** (finish *A Light in the Vale* and the village shrine lights for good) · **tracked quest** pinned in the HUD, on the minimap and by a floating chevron · objectives advance on the event bus · rewards auto-granted |
 | **NPCs** | 4 villagers · idle look-around · floating `!` / `?` markers · typewriter dialogue with branching choices |
 | **Inventory** | Equipped gear shows on the model (chest plate, shoulder pads, trinket glow) · 20 slots · stacking · **recipe discovery** · **three equipment slots** · **gear sets** (Trophy Kit, Drowned Regalia) that add a bonus when every piece is worn · potions · **crafting** (5 recipes) · enemies drop loot |
 | **Saves** | **3 manual slots** with a picker (thumbnail, level, HP, quests, timestamp, rename, delete, **export / import JSON**) · a "Saved" flash on every write · versioned v3 JSON · quest objective progress persisted · autosave 60 s + on completion · v1 → v2 → v3 migration · corrupt save recovers instead of throwing |
@@ -125,7 +125,7 @@ Gameplay runs on a fixed 1/60 s accumulator (max 5 steps per frame); rendering i
 
 | Budget | Target | Measured |
 | --- | --- | --- |
-| Bundle (gzipped) | < 25 MB | **299 KB** |
+| Bundle (gzipped) | < 25 MB | **300 KB** |
 | Draw calls | ≤ 150 | **~60** |
 | Visible triangles | ≤ 300k | **~62k** |
 | Terrain | ≤ 65k tris | 32,768 |

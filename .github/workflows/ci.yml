@@ -37,6 +37,10 @@ jobs:
       - name: play/ matches source
         run: |
           git diff --exit-code --stat play/ || (echo "::error::play/ is stale — run npm run build and commit" && exit 1)
+      - name: documentation site matches markdown
+        run: |
+          npm run docs:build
+          git diff --exit-code --stat documentation/site || (echo "::error::docs site is stale — run npm run docs:build and commit" && exit 1)
       # Drives the built game in headless Chrome: boot, start, fight, save,
       # reload, continue. Uses the runner's preinstalled Chrome via CHROME_PATH.
       - name: End-to-end smoke

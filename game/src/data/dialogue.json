@@ -240,6 +240,10 @@
               "next": "shrine"
             },
             {
+              "text": "Odo sent me.",
+              "next": "nets"
+            },
+            {
               "text": "Anything across the river?",
               "next": "far"
             },
@@ -337,6 +341,40 @@
               "text": "Let's lift it.",
               "action": "turnin",
               "quest": "q_vale"
+            }
+          ]
+        },
+        "nets": {
+          "text": "He sent you? Then he can send twine. Four moonpetal and I will mend the nets myself.",
+          "choices": [
+            {
+              "text": "I'll bring them.",
+              "action": "accept",
+              "quest": "q_nets",
+              "next": "nets_accepted"
+            },
+            {
+              "text": "I'll tell him.",
+              "action": "close"
+            }
+          ]
+        },
+        "nets_accepted": {
+          "text": "Four. Not three \u2014 the twine drinks it.",
+          "choices": [
+            {
+              "text": "Four.",
+              "action": "close"
+            }
+          ]
+        },
+        "turnin_nets": {
+          "text": "That is enough twine for a season. Tell him the water is mine again.",
+          "choices": [
+            {
+              "text": "I'll tell him.",
+              "action": "turnin",
+              "quest": "q_nets"
             }
           ]
         }
@@ -467,6 +505,14 @@
               "next": "nest"
             },
             {
+              "text": "You and Sena \u2014 what happened?",
+              "next": "ferry"
+            },
+            {
+              "text": "The cultists are back on the bank.",
+              "next": "watch"
+            },
+            {
               "text": "What is over here?",
               "next": "lore"
             },
@@ -569,6 +615,74 @@
               "text": "Thank you.",
               "action": "turnin",
               "quest": "q_nest_spare"
+            }
+          ]
+        },
+        "ferry": {
+          "text": "The flood took the ferry and she blames the water. I have not crossed since. Would you carry word? Tell her the nets are still hers.",
+          "choices": [
+            {
+              "text": "I'll cross.",
+              "action": "accept",
+              "quest": "q_ferry",
+              "next": "ferry_accepted"
+            },
+            {
+              "text": "Another time.",
+              "action": "close"
+            }
+          ]
+        },
+        "ferry_accepted": {
+          "text": "She is by the far bank, mending what is left of the twine.",
+          "choices": [
+            {
+              "text": "On my way.",
+              "action": "close"
+            }
+          ]
+        },
+        "turnin_ferry": {
+          "text": "She spoke to you, then. That is more than she has given me in a season.",
+          "choices": [
+            {
+              "text": "She's waiting for you to cross.",
+              "action": "turnin",
+              "quest": "q_ferry"
+            }
+          ]
+        },
+        "watch": {
+          "text": "Two of them, walking the waterline like they own it. With the nets mended I cannot have that.",
+          "choices": [
+            {
+              "text": "I'll clear the bank.",
+              "action": "accept",
+              "quest": "q_watch",
+              "next": "watch_accepted"
+            },
+            {
+              "text": "Not today.",
+              "action": "close"
+            }
+          ]
+        },
+        "watch_accepted": {
+          "text": "Two. Then the water is ours again.",
+          "choices": [
+            {
+              "text": "Two it is.",
+              "action": "close"
+            }
+          ]
+        },
+        "turnin_watch": {
+          "text": "Full nets this morning. Take this \u2014 cold iron, for a cold job.",
+          "choices": [
+            {
+              "text": "Fair trade.",
+              "action": "turnin",
+              "quest": "q_watch"
             }
           ]
         }

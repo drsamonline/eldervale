@@ -295,6 +295,84 @@
         ]
       },
       "journalNote": "The singing stopped. The glass was clear the next morning."
+    },
+    {
+      "id": "q_ferry",
+      "title": "Word Across the Water",
+      "description": "Odo has not spoken to Sena since the flood took the ferry. Carry word across the bridge and mend what the water broke.",
+      "giver": "villager_d",
+      "requires": [
+        "q_far"
+      ],
+      "objectives": [
+        {
+          "type": "talk",
+          "targetId": "villager_b",
+          "count": 1
+        }
+      ],
+      "rewards": {
+        "xp": 240,
+        "items": [
+          {
+            "id": "health_potion",
+            "count": 2
+          }
+        ]
+      },
+      "journalNote": "Odo and Sena spoke again, across the water and over the bridge."
+    },
+    {
+      "id": "q_nets",
+      "title": "Mend the Nets",
+      "description": "Sena will not fish with torn nets. Gather moonpetal for the twine and she will take the water back.",
+      "giver": "villager_b",
+      "requires": [
+        "q_ferry"
+      ],
+      "objectives": [
+        {
+          "type": "collect",
+          "targetId": "herb",
+          "count": 4
+        }
+      ],
+      "rewards": {
+        "xp": 300,
+        "items": [
+          {
+            "id": "health_potion",
+            "count": 3
+          }
+        ]
+      },
+      "journalNote": "The nets went back in the water the same evening."
+    },
+    {
+      "id": "q_watch",
+      "title": "The Long Watch",
+      "description": "With the nets mended, the cultists have something to steal again. Odo wants two of them off the bank before the next catch.",
+      "giver": "villager_d",
+      "requires": [
+        "q_nets"
+      ],
+      "objectives": [
+        {
+          "type": "kill",
+          "targetId": "cultist",
+          "count": 2
+        }
+      ],
+      "rewards": {
+        "xp": 380,
+        "items": [
+          {
+            "id": "frost_edge",
+            "count": 1
+          }
+        ]
+      },
+      "journalNote": "Two cultists down and the nets came up full for the first time since the flood."
     }
   ]
 }

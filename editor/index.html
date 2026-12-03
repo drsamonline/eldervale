@@ -79,6 +79,8 @@
   </div>
 
   <footer>
+    <button id="undo" title="Ctrl+Z">Undo</button>
+    <button id="redo" title="Ctrl+Shift+Z">Redo</button>
     <button id="export" class="primary">Export JSON</button>
     <button id="import">Import…</button>
     <button id="reset">Reload file</button>
@@ -104,6 +106,45 @@ const noteEl = document.getElementById('note');
 let structures = [];
 let selected = -1;
 let drag = null;
+
+/* Undo/redo keeps whole-document snapshots. A structure list is small enough
+   that a JSON string per edit is cheaper than a command log, and it cannot
+   drift out of sync with the live objects. */
+const HISTORY_LIMIT = 60;
+const history = [];
+const future = [];
+
+function snapshot() {
+  return JSON.stringify(structures);
+}
+
+function pushHistory() {
+  history.push(snapshot());
+  if (history.length > HISTORY_LIMIT) history.shift();
+  future.length = 0;
+}
+
+function restore(json) {
+  structures = JSON.parse(json);
+  selected = -1;
+  renderList();
+  renderInspector();
+  draw();
+}
+
+function undo() {
+  if (history.length === 0) return;
+  future.push(snapshot());
+  restore(history.pop());
+  noteEl.textContent = `Undo (${history.length} left)`;
+}
+
+function redo() {
+  if (future.length === 0) return;
+  history.push(snapshot());
+  restore(future.pop());
+  noteEl.textContent = `Redo (${future.length} left)`;
+}
 
 const SHAPES = ['box', 'cyl', 'cone'];
 const SIZE_FIELDS = {
@@ -339,6 +380,7 @@ for (const axis of ['x', 'z']) {
 document.getElementById('add-part').addEventListener('click', () => {
   const structure = structures[selected];
   if (!structure) return;
+  pushHistory();
   structure.parts.push({ shape: 'box', size: [1, 1, 1], offset: [0, 0.5, 0], colour: 0x8a7256, solid: true });
   renderInspector();
   renderList();
@@ -346,6 +388,7 @@ document.getElementById('add-part').addEventListener('click', () => {
 
 document.getElementById('delete').addEventListener('click', () => {
   if (selected < 0) return;
+  pushHistory();
   structures.splice(selected, 1);
   select(-1);
 });
@@ -367,11 +410,20 @@ canvas.addEventListener('pointerdown', (event) => {
 
   if (hit >= 0) {
     select(hit);
-    drag = { index: hit, dx: structures[hit].x - point.x, dz: structures[hit].z - point.z };
+    const before = snapshot();
+    drag = {
+      index: hit,
+      dx: structures[hit].x - point.x,
+      dz: structures[hit].z - point.z,
+      startX: structures[hit].x,
+      startZ: structures[hit].z,
+      before,
+    };
     canvas.setPointerCapture(event.pointerId);
     return;
   }
 
+  pushHistory();
   structures.push({
     id: `structure_${structures.length + 1}`,
     x: Math.round(point.x),
@@ -396,8 +448,30 @@ canvas.addEventListener('pointermove', (event) => {
 });
 
 for (const type of ['pointerup', 'pointercancel']) {
-  canvas.addEventListener(type, () => { drag = null; });
+  canvas.addEventListener(type, () => {
+    if (drag) {
+      // A drag only becomes one undo step when the pointer is released.
+      const moved = structures[drag.index];
+      if (moved && (moved.x !== drag.startX || moved.z !== drag.startZ)) {
+        history.push(drag.before);
+        if (history.length > HISTORY_LIMIT) history.shift();
+        future.length = 0;
+      }
+    }
+    drag = null;
+  });
 }
+
+document.getElementById('undo').addEventListener('click', undo);
+document.getElementById('redo').addEventListener('click', redo);
+
+window.addEventListener('keydown', (event) => {
+  if (!(event.ctrlKey || event.metaKey)) return;
+  if (event.key.toLowerCase() !== 'z') return;
+  event.preventDefault();
+  if (event.shiftKey) redo();
+  else undo();
+});
 
 /* ---------------------------------------------------------------- I/O */
 function serialise() {

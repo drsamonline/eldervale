@@ -1,0 +1,738 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Ashes of Eldervale · documentation</title>
+<style>
+  :root {
+    --ink: #e8f0f2; --dim: #7e949c; --gold: #e8c479; --line: rgba(255,255,255,0.08);
+    --bg: #0a1216; --panel: #101a1f; --code: #0d171b;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--ink);
+    font: 15px/1.65 ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+    display: grid; grid-template-columns: 260px 1fr; min-height: 100vh;
+  }
+  nav {
+    position: sticky; top: 0; align-self: start; height: 100vh; overflow: auto;
+    padding: 22px 18px; border-right: 1px solid var(--line); background: var(--panel);
+  }
+  nav h1 { font-size: 12px; letter-spacing: 0.18em; text-transform: uppercase; color: var(--gold); margin: 0 0 4px; }
+  nav p { margin: 0 0 18px; font-size: 11px; color: var(--dim); }
+  nav a {
+    display: block; padding: 6px 8px; border-radius: 5px; color: var(--dim);
+    text-decoration: none; font-size: 13px;
+  }
+  nav a:hover { background: rgba(232,196,121,0.08); color: var(--gold); }
+  main { padding: 34px 40px 90px; max-width: 860px; }
+  section { margin-bottom: 56px; scroll-margin-top: 20px; }
+  h2 { font-size: 22px; margin: 0 0 2px; color: var(--gold); font-weight: 600; }
+  .src { margin: 0 0 20px; font-size: 11px; color: var(--dim); font-family: ui-monospace, monospace; }
+  h3 { font-size: 16px; margin: 26px 0 8px; }
+  h4 { font-size: 14px; margin: 18px 0 6px; color: var(--dim); text-transform: uppercase; letter-spacing: 0.08em; }
+  p { margin: 0 0 12px; }
+  a { color: #8fd6ff; }
+  code {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12.5px;
+    background: var(--code); padding: 1px 5px; border-radius: 4px; border: 1px solid var(--line);
+  }
+  pre { background: var(--code); border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; overflow: auto; }
+  pre code { border: 0; padding: 0; background: none; }
+  table { border-collapse: collapse; width: 100%; margin: 12px 0 18px; font-size: 13.5px; }
+  th, td { text-align: left; padding: 7px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--gold); font-weight: 600; font-size: 12px; letter-spacing: 0.06em; text-transform: uppercase; }
+  ul, ol { margin: 0 0 14px; padding-left: 22px; }
+  li { margin-bottom: 5px; }
+  hr { border: 0; border-top: 1px solid var(--line); margin: 26px 0; }
+  @media (max-width: 760px) {
+    body { grid-template-columns: 1fr; }
+    nav { position: static; height: auto; border-right: 0; border-bottom: 1px solid var(--line); }
+    main { padding: 22px 18px 60px; }
+  }
+</style>
+</head>
+<body>
+<nav>
+  <h1>Eldervale</h1>
+  <p>documentation</p>
+  <a href="#README">Documentation</a>
+        <a href="#architecture">Architecture</a>
+        <a href="#save-schema">Save schema</a>
+        <a href="#data-quests">`quests.json`</a>
+        <a href="#data-items">`items.json`</a>
+        <a href="#data-enemies">`enemies.json`</a>
+        <a href="#data-structures">`structures.json`</a>
+  <p style="margin-top:18px"><a href="../..">← back to the game</a></p>
+</nav>
+<main>
+<section id="README">
+      <h2>Documentation</h2>
+      <p class="src">documentation/README.md</p>
+      <p>Reference for the systems that carry state. Each page documents a data file or a
+runtime contract, with the fields that actually exist in the code — not an
+aspiration.</p>
+<table>
+<thead>
+<tr>
+<th>Page</th>
+<th>Covers</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><a href="architecture.md">architecture.md</a></td>
+<td>Module layout, the fixed-step loop, render pipeline</td>
+</tr>
+<tr>
+<td><a href="data/quests.md">data/quests.md</a></td>
+<td><code>quests.json</code> — objectives, gating, branching, journal</td>
+</tr>
+<tr>
+<td><a href="data/items.md">data/items.md</a></td>
+<td><code>items.json</code> — types, stats, damage types, gear sets</td>
+</tr>
+<tr>
+<td><a href="data/enemies.md">data/enemies.md</a></td>
+<td><code>enemies.json</code> — stats, ranged behaviour, resistances</td>
+</tr>
+<tr>
+<td><a href="data/structures.md">data/structures.md</a></td>
+<td><code>structures.json</code> — the prop format and the editor</td>
+</tr>
+<tr>
+<td><a href="save-schema.md">save-schema.md</a></td>
+<td>Save v3, migration, export/import</td>
+</tr>
+</tbody></table>
+<h2>Editing content</h2>
+<p>All gameplay content is data. Change a JSON file, run <code>npm run build</code>, and commit
+<code>play/</code> with the change — CI fails if <code>play/</code> is stale.</p>
+<pre><code class="language-bash">npm test          # 50 unit tests
+npm run test:e2e  # headless Chrome: boot → play → save → continue
+npm run build     # rebuild play/
+</code></pre>
+<p>Validate a data file by loading the game: a malformed entry throws at boot and the
+E2E smoke test catches it before Pages publishes.</p>
+
+    </section>
+<section id="architecture">
+      <h2>Architecture</h2>
+      <p class="src">documentation/architecture.md</p>
+      <h2>Layout</h2>
+<pre><code>index.html                    landing page (static, not built)
+play/                         built game — output of `npm run build`
+game/
+  index.html                  Vite entry
+  public/assets/manifest.json loader manifest (empty = procedural everything)
+  public/draco/               DRACO decoder drop-in
+  public/basis/               KTX2 transcoder drop-in
+  src/
+    main.ts                   Game class: boot, loop, interaction, save/load
+    core/Engine.ts            renderer, composer, resize, quality presets
+    core/AssetManager.ts      GLTF/DRACO/KTX2/Meshopt + procedural rig fallback
+    core/InputManager.ts      keyboard/mouse/gamepad/touch, rebindable actions
+    core/EventBus.ts          typed pub/sub
+    core/SaveSystem.ts        v2 schema, migrate(), corruption recovery
+    world/Terrain.ts          heightfield, sampling, water shader
+    world/WorldBuilder.ts     village, dungeon, forest LOD, colliders, spawns
+    world/DayNight.ts         sun orbit, sky shader, fog lerp, lanterns
+    entities/Entity.ts        transform, interpolation, disposal
+    entities/Player.ts        controller, camera, animation state machine
+    entities/NPC.ts           idle routine, quest marker
+    entities/Enemy.ts         goblin FSM
+    systems/CombatSystem.ts   hit queries, hit-stop, damage numbers
+    systems/QuestSystem.ts    objectives, rewards
+    systems/InventorySystem.ts
+    ui/*.ts                   HUD, Dialogue, Inventory, QuestLog, MainMenu, LoadingScreen
+    audio/AudioManager.ts     Howler + synthesised WAV data URIs
+    data/*.json               items, quests, dialogue, enemies
+</code></pre>
+<h2>Frame</h2>
+<pre><code>requestAnimationFrame
+  ├─ input.update()            poll gamepad, fold touch + keyboard into moveAxis
+  ├─ engine.resetInfo()        clear draw-call counters (composer renders several passes)
+  ├─ accumulator += dt * hitstopScale
+  ├─ while (accumulator &gt;= 1/60 &amp;&amp; steps &lt; 5) fixedUpdate(1/60)
+  │    ├─ player.update()      look → timers → movement → actions → mixer → camera
+  │    ├─ enemies.update()     FSM tick, terrain snap, collider push-out
+  │    ├─ npcs.update()        idle clip + head look-around
+  │    ├─ combat.update()      damage-number pool, hit-stop timer
+  │    ├─ world.update()       re-bucket tree LOD when the player moved &gt; 8 m
+  │    ├─ dayNight.update()    sun orbit, sky/fog/lantern lerp
+  │    ├─ updateInteraction()  nearest NPC / herb / lever within 3.2 m
+  │    └─ input.endStep()      clear edge-triggered actions
+  ├─ renderScene(alpha)        interpolate entity positions between steps
+  └─ engine.render()           RenderPass → Bloom → Vignette → OutputPass → SMAA
+</code></pre>
+<h2>Data flow</h2>
+<pre><code>InputManager ──► Player ──► CombatSystem ──► Enemy.takeDamage ──► EventBus &quot;enemy:killed&quot;
+                                                     │
+                     ┌───────────────────────────────┼──────────────────────┐
+                     ▼                               ▼                      ▼
+              QuestSystem.advance()            HUD (xp bar)          Game (killedEnemyIds)
+                     │
+                     ▼
+             &quot;quest:completed&quot; ──► rewards ──► InventorySystem ──► HUD hotbar
+                              └──► Game.save()  (autosave on completion)
+</code></pre>
+<p>No system holds a reference to another system&#39;s entities. The only shared mutable
+objects are the terrain (read-only sampling) and the world&#39;s collider list.</p>
+<h2>Key decisions</h2>
+<table>
+<thead>
+<tr>
+<th>Area</th>
+<th>Decision</th>
+<th>Reason</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Physics</td>
+<td>Capsule + raycast ground snap, no engine</td>
+<td>Deterministic, ~0 cost, enough for one slope limit</td>
+</tr>
+<tr>
+<td>Ground rays</td>
+<td>32×32 invisible <code>collisionProxy</code> mesh</td>
+<td>2k triangles per ray instead of 32k</td>
+</tr>
+<tr>
+<td>Collision</td>
+<td>Circle-vs-AABB / circle-vs-cylinder push-out in XZ</td>
+<td>O(n) with a cheap vertical-span reject; ~500 colliders</td>
+</tr>
+<tr>
+<td>Animation</td>
+<td><code>AnimationMixer</code> over procedurally generated clips</td>
+<td>Same API as GLB clips, so a real rig drops in unchanged</td>
+</tr>
+<tr>
+<td>Characters</td>
+<td>One merged <code>SkinnedMesh</code>, 12 bones, vertex colours</td>
+<td>1 draw call each, no texture atlas needed</td>
+</tr>
+<tr>
+<td>Static props</td>
+<td>Merged per group (village = 1 mesh, dungeon = 1 mesh)</td>
+<td>Draw-call budget with zero batching work at runtime</td>
+</tr>
+<tr>
+<td>Foliage</td>
+<td>3 <code>InstancedMesh</code> tiers, re-bucketed on movement</td>
+<td>3 draw calls for 460 trees; rebuild only every 8 m</td>
+</tr>
+<tr>
+<td>Camera</td>
+<td>Raycast pull-in with snap-in / ease-out</td>
+<td>Never clips; never lags through a wall</td>
+</tr>
+<tr>
+<td>Damage numbers</td>
+<td>24 pre-allocated sprites with their own canvas</td>
+<td>Zero allocation on hit</td>
+</tr>
+<tr>
+<td>Save</td>
+<td>Versioned JSON, <code>migrate()</code> never throws</td>
+<td>Corrupt save → fresh game + toast</td>
+</tr>
+<tr>
+<td>Assets</td>
+<td>Manifest-driven, procedural fallback</td>
+<td>Missing file can never break boot</td>
+</tr>
+</tbody></table>
+<h2>Budget enforcement</h2>
+<ul>
+<li><code>renderer.info.autoReset = false</code> — the composer renders five passes; auto-reset
+would report only the last fullscreen quad.</li>
+<li><code>F3</code> overlay prints calls / triangles / geometries / textures / enemies.</li>
+<li>Quality presets: <code>low</code> (pixelRatio 1, no bloom, no shadows), <code>medium</code> (1.35 cap,
+bloom, shadows), <code>high</code> (2.0 cap, stronger bloom, shadows).</li>
+</ul>
+
+    </section>
+<section id="save-schema">
+      <h2>Save schema</h2>
+      <p class="src">documentation/save-schema.md</p>
+      <p>Three slots in <code>localStorage</code> under <code>eldervale:save:&lt;slot&gt;</code>. The schema is <strong>v3</strong>
+and additive changes stay at v3 — new optional fields are read with a fallback.</p>
+<h2>Shape</h2>
+<pre><code class="language-ts">{
+  version: 3,
+  name?: string,            // slot label, set by Rename
+  timestamp: number,
+  player: {
+    pos: [x, y, z], hp, stamina, level, xp,
+    inventory: [{ id, count }],
+    equipped: string | null,  // weapon
+    armor?: string | null,
+    trinket?: string | null
+  },
+  quests: {
+    active: [{ id, progress: number[] }],
+    completed: string[],
+    tracked?: string | null,
+    journal?: [{ id, at }]     // at = epoch ms
+  },
+  skills?: { points, unlocked: string[] },
+  recipes?: string[],          // discovered recipe ids
+  world: { timeOfDay, enemiesKilled: string[], herbsCollected: string[] },
+  settings: {
+    volume, sensitivity, invertY, quality,
+    bindings: Record&lt;string, string[]&gt;,
+    palette?: string, reducedMotion?: boolean
+  }
+}
+</code></pre>
+<h2>Rules</h2>
+<ul>
+<li><strong>Never bump the version for an additive field.</strong> Add it optional, read it with
+a fallback, and <code>migrate()</code> keeps producing v3.</li>
+<li><strong>Clamp on load.</strong> Quest progress is clamped to each objective&#39;s <code>count</code>;
+numbers are checked with <code>isFiniteNumber</code> before use.</li>
+<li><strong>Old files upgrade.</strong> <code>migrate()</code> accepts v1 and v2 payloads and produces v3:
+v1 quest ids become <code>{ id, progress: [] }</code>, missing blocks are filled from
+<code>DEFAULT_SETTINGS</code>.</li>
+</ul>
+<h2>Export and import</h2>
+<p>The slot picker offers <strong>Export</strong> (downloads <code>&lt;slot&gt;.json</code>) and <strong>Import</strong> on an
+empty slot. Import runs the file through <code>migrate()</code> first, so a save from an
+older build lands as a valid v3 record. Junk is rejected without touching the
+slot.</p>
+<h2>Testing</h2>
+<p><code>tests/save-system.test.ts</code> covers the round trip, an old-file import and junk
+rejection. The E2E smoke test saves, opens a fresh page and continues, asserting
+hp, inventory and position survive.</p>
+
+    </section>
+<section id="data-quests">
+      <h2>`quests.json`</h2>
+      <p class="src">documentation/data/quests.md</p>
+      <p>Every quest is one object in <code>game/src/data/quests.json</code>. Quests are offered by
+an NPC, advanced by bus events, and closed when every objective counter reaches
+its target.</p>
+<h2>Fields</h2>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Type</th>
+<th>Required</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>id</code></td>
+<td>string</td>
+<td>yes</td>
+<td>Unique. Used by saves, dialogue <code>action: &quot;accept&quot;</code> and <code>&quot;turnin&quot;</code>.</td>
+</tr>
+<tr>
+<td><code>title</code></td>
+<td>string</td>
+<td>yes</td>
+<td>Shown in the tracker and the quest log.</td>
+</tr>
+<tr>
+<td><code>description</code></td>
+<td>string</td>
+<td>yes</td>
+<td>One paragraph, shown in the log and the offer dialogue.</td>
+</tr>
+<tr>
+<td><code>giver</code></td>
+<td>string</td>
+<td>yes</td>
+<td>Dialogue id of the NPC (<code>elder</code>, <code>villager_a</code> … <code>villager_d</code>).</td>
+</tr>
+<tr>
+<td><code>requires</code></td>
+<td>string[]</td>
+<td>no</td>
+<td>Quest ids that must be <strong>completed</strong> before this one is offered.</td>
+</tr>
+<tr>
+<td><code>excludes</code></td>
+<td>string[]</td>
+<td>no</td>
+<td>Mutually exclusive quests. Accepting this one closes the others for good.</td>
+</tr>
+<tr>
+<td><code>objectives</code></td>
+<td>array</td>
+<td>yes</td>
+<td>See below. Progress is per-objective, clamped to <code>count</code>.</td>
+</tr>
+<tr>
+<td><code>rewards</code></td>
+<td>object</td>
+<td>yes</td>
+<td><code>{ xp: number, items: [{ id, count }] }</code>, granted on completion.</td>
+</tr>
+<tr>
+<td><code>journalNote</code></td>
+<td>string</td>
+<td>no</td>
+<td>The line written into the journal when the quest closes.</td>
+</tr>
+</tbody></table>
+<h2>Objectives</h2>
+<pre><code class="language-json">{ &quot;type&quot;: &quot;kill&quot;, &quot;targetId&quot;: &quot;goblin&quot;, &quot;count&quot;: 3 }
+</code></pre>
+<table>
+<thead>
+<tr>
+<th><code>type</code></th>
+<th><code>targetId</code> means</th>
+<th>Advanced by</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>kill</code></td>
+<td>enemy type from <code>enemies.json</code></td>
+<td><code>enemy:killed</code></td>
+</tr>
+<tr>
+<td><code>collect</code></td>
+<td>item id from <code>items.json</code></td>
+<td><code>item:collected</code></td>
+</tr>
+<tr>
+<td><code>talk</code></td>
+<td>NPC dialogue id</td>
+<td><code>npc:talked</code></td>
+</tr>
+</tbody></table>
+<p>Counters are saved per quest and clamped on load, so a hand-edited save cannot
+complete a quest by claiming 999 kills.</p>
+<h2>Branching</h2>
+<p>A pair of quests that list each other in <code>excludes</code> is a branch:</p>
+<pre><code class="language-json">{ &quot;id&quot;: &quot;q_nest_burn&quot;, &quot;excludes&quot;: [&quot;q_nest_spare&quot;], &quot;journalNote&quot;: &quot;You burned the nest out…&quot; }
+</code></pre>
+<p>Taking one sets the other unavailable (<code>QuestSystem.isAvailable</code> returns false
+once the sibling is active or completed). The dialogue action <code>accept</code> returns
+<code>false</code> for the closed side and the game toasts &quot;You already chose the other
+path&quot;. When the taken quest completes, the journal records the sibling it left
+undone under <em>Left undone</em>.</p>
+<h2>Completion</h2>
+<ol>
+<li><code>completed</code> gains the id.</li>
+<li>A journal entry is pushed: <code>{ id, at: Date.now(), note, skipped }</code>.</li>
+<li><code>quest:completed</code> fires (the shrine lights on <code>q_vale</code>).</li>
+<li>XP and items are granted through the deps passed to <code>QuestSystem</code>.</li>
+</ol>
+<h2>Related</h2>
+<ul>
+<li>Dialogue offers: <code>game/src/data/dialogue.json</code>, <code>action: &quot;accept&quot; | &quot;turnin&quot;</code>.</li>
+<li>Tracking: one quest is pinned in the HUD and on the minimap; it persists in
+the save as <code>quests.tracked</code>.</li>
+</ul>
+
+    </section>
+<section id="data-items">
+      <h2>`items.json`</h2>
+      <p class="src">documentation/data/items.md</p>
+      <p>Every item is one object in <code>game/src/data/items.json</code>. Items are shared by the
+inventory, crafting recipes, quest rewards and enemy drops.</p>
+<h2>Fields</h2>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Type</th>
+<th>Required</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>id</code></td>
+<td>string</td>
+<td>yes</td>
+<td>Unique. Referenced by recipes, quests and drop tables.</td>
+</tr>
+<tr>
+<td><code>name</code></td>
+<td>string</td>
+<td>yes</td>
+<td>Shown in the bag, tooltips and toasts.</td>
+</tr>
+<tr>
+<td><code>type</code></td>
+<td><code>weapon</code> | <code>armor</code> | <code>trinket</code> | <code>consumable</code> | <code>material</code></td>
+<td>yes</td>
+<td>Decides which slot it can occupy and whether it can be used.</td>
+</tr>
+<tr>
+<td><code>stack</code></td>
+<td>number</td>
+<td>yes</td>
+<td>Maximum per inventory slot (1 for gear).</td>
+</tr>
+<tr>
+<td><code>icon</code></td>
+<td>string</td>
+<td>yes</td>
+<td>Two-letter glyph drawn in the bag.</td>
+</tr>
+<tr>
+<td><code>desc</code></td>
+<td>string</td>
+<td>yes</td>
+<td>Tooltip line.</td>
+</tr>
+<tr>
+<td><code>stats</code></td>
+<td>object</td>
+<td>no</td>
+<td><code>{ damage, hp, reduction, stamina }</code>, summed across equipped gear.</td>
+</tr>
+<tr>
+<td><code>damageType</code></td>
+<td><code>physical</code> | <code>fire</code> | <code>frost</code></td>
+<td>weapons only</td>
+<td>Chooses the rider: fire burns 3 dps for 3 s, frost slows to 55 %.</td>
+</tr>
+<tr>
+<td><code>set</code></td>
+<td>string</td>
+<td>no</td>
+<td>Set id; see <em>Gear sets</em>.</td>
+</tr>
+</tbody></table>
+<h2>Gear sets</h2>
+<p><code>GEAR_SETS</code> in <code>game/src/systems/InventorySystem.ts</code> lists the sets and their
+bonus. A piece only counts while it is <strong>equipped</strong>, and the bonus applies only
+when every piece is worn.</p>
+<table>
+<thead>
+<tr>
+<th>Set</th>
+<th>Pieces</th>
+<th>Bonus</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>trophy</code> — Trophy Kit</td>
+<td><code>leather_vest</code>, <code>tooth_charm</code></td>
+<td>+4 damage, +15 % stamina</td>
+</tr>
+<tr>
+<td><code>drowned</code> — Drowned Regalia</td>
+<td><code>warden_plate</code>, <code>bog_heart</code></td>
+<td>+25 max HP, +5 % reduction</td>
+</tr>
+</tbody></table>
+<p><code>InventorySystem.setProgress()</code> returns <code>{ set, worn, complete }</code> for the UI; the
+inventory shows a green &quot;Set complete&quot; row when <code>complete</code> is true.</p>
+<h2>Resistances</h2>
+<p>Damage types meet enemy resistances before the hit lands, so the number you see
+is the number that was dealt:</p>
+<pre><code>damage = max(1, round(baseDamage * enemy.damageMultiplier(type)))
+</code></pre>
+<p><code>physical</code> is always 1. See <a href="enemies.md">enemies.md</a> for the per-type table.</p>
+<h2>Armour visuals</h2>
+<p>Equipping armour or a trinket changes the player model: <code>Player.setGearVisual</code>
+attaches a plate to the <code>chest</code> bone (plus shoulder pads for <code>warden_plate</code>) and
+a glowing bead at the <code>hips</code> for trinkets. The mapping lives in <code>Player.ts</code>
+(<code>ARMOUR</code>, <code>TRINKET</code>) — add an entry there when you add gear that should show.</p>
+
+    </section>
+<section id="data-enemies">
+      <h2>`enemies.json`</h2>
+      <p class="src">documentation/data/enemies.md</p>
+      <p>One object per enemy type in <code>game/src/data/enemies.json</code>. Spawns live in
+<code>WorldBuilder</code> and reference these keys.</p>
+<h2>Fields</h2>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Type</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>name</code></td>
+<td>string</td>
+<td>Boss bar label and kill messages.</td>
+</tr>
+<tr>
+<td><code>hp</code></td>
+<td>number</td>
+<td>Pool. Elites scale this in the spawn table.</td>
+</tr>
+<tr>
+<td><code>damage</code></td>
+<td>number</td>
+<td>Per hit.</td>
+</tr>
+<tr>
+<td><code>speed</code></td>
+<td>number</td>
+<td>Metres per second while chasing.</td>
+</tr>
+<tr>
+<td><code>xp</code></td>
+<td>number</td>
+<td>Granted on death.</td>
+</tr>
+<tr>
+<td><code>attackRange</code></td>
+<td>number</td>
+<td>Melee reach, or firing range when <code>ranged</code>.</td>
+</tr>
+<tr>
+<td><code>attackCooldown</code></td>
+<td>number</td>
+<td>Seconds between attacks.</td>
+</tr>
+<tr>
+<td><code>windup</code></td>
+<td>number</td>
+<td>Seconds of telegraph before a hit lands. The ground ring closes over this window.</td>
+</tr>
+<tr>
+<td><code>ranged</code></td>
+<td>boolean</td>
+<td>Fires projectiles instead of swinging.</td>
+</tr>
+<tr>
+<td><code>volley</code></td>
+<td>number</td>
+<td>Projectiles per attack (<code>ranged</code> only).</td>
+</tr>
+<tr>
+<td><code>resist</code></td>
+<td><code>{ fire?, frost? }</code></td>
+<td>Damage multiplier per element. 1.5 = weak, 0.6 = resistant.</td>
+</tr>
+</tbody></table>
+<h2>Resistances in play</h2>
+<table>
+<thead>
+<tr>
+<th>Type</th>
+<th>Fire</th>
+<th>Frost</th>
+<th>Reads as</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>goblin</code>, <code>archer</code></td>
+<td>1.0</td>
+<td>1.25</td>
+<td>thin blood, hates cold</td>
+</tr>
+<tr>
+<td><code>hound</code>, <code>alpha</code></td>
+<td>1.5</td>
+<td>0.75</td>
+<td>fears flame, thick fur</td>
+</tr>
+<tr>
+<td><code>brute</code></td>
+<td>0.8</td>
+<td>1.3</td>
+<td>shrugs off fire</td>
+</tr>
+<tr>
+<td><code>cultist</code></td>
+<td>1.3</td>
+<td>0.4</td>
+<td>made of cold</td>
+</tr>
+<tr>
+<td><code>warden</code>, <code>bog</code>, <code>choir</code></td>
+<td>0.6–1.4</td>
+<td>0.5–0.7</td>
+<td>bosses resist both</td>
+</tr>
+</tbody></table>
+<h2>Behaviour</h2>
+<p>The FSM is <code>patrol → alert → chase → attack → stagger → dead</code>. Archers and
+cultists hold range and strafe perpendicular to the line of sight, flipping
+direction every 1.4–3 s. Bosses wake when the player enters their arena on the
+same level (the check is height-gated), play three phases as health drops, and
+seal their arena with a portcullis.</p>
+<h2>Drops</h2>
+<p>Drop tables live in <code>main.ts</code> under <code>lootTable</code>; a killed enemy rolls its type&#39;s
+entry. Bosses drop a unique item: <code>bog_heart</code>, <code>choir_bell</code>, <code>warden_plate</code>.</p>
+<h2>Visuals</h2>
+<p><code>AssetManager</code> builds each type procedurally: a palette, a bulk factor and a
+scale. Add a type by extending <code>CharacterId</code>, giving it a palette branch, and
+mapping it in <code>main.ts</code> where spawn types become character ids.</p>
+
+    </section>
+<section id="data-structures">
+      <h2>`structures.json`</h2>
+      <p class="src">documentation/data/structures.md</p>
+      <p>Props the world builder reads at boot. One structure is a position plus a list of
+primitives; the builder merges the parts into <strong>one mesh</strong> (one draw call) and
+adds a collider per solid part.</p>
+<h2>Shape</h2>
+<pre><code class="language-json">{
+  &quot;id&quot;: &quot;watchtower&quot;,
+  &quot;x&quot;: -44,
+  &quot;z&quot;: 104,
+  &quot;parts&quot;: [
+    { &quot;shape&quot;: &quot;cyl&quot;, &quot;size&quot;: [2.2, 2.8, 7.5, 8], &quot;offset&quot;: [0, 3.75, 0], &quot;colour&quot;: 8669507, &quot;solid&quot;: true }
+  ]
+}
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>id</code></td>
+<td>Mesh name in the scene graph — handy when debugging in <code>?debug=1</code>.</td>
+</tr>
+<tr>
+<td><code>x</code>, <code>z</code></td>
+<td>World position; the mesh sits on the terrain height at that point.</td>
+</tr>
+<tr>
+<td><code>parts[].shape</code></td>
+<td><code>box</code>, <code>cyl</code> or <code>cone</code>.</td>
+</tr>
+<tr>
+<td><code>parts[].size</code></td>
+<td><code>box</code>: <code>[w, h, d]</code> · <code>cyl</code>: <code>[radiusTop, radiusBottom, height, segments]</code> · <code>cone</code>: <code>[radius, height, segments]</code>.</td>
+</tr>
+<tr>
+<td><code>parts[].offset</code></td>
+<td><code>[x, y, z]</code> from the structure origin, in metres.</td>
+</tr>
+<tr>
+<td><code>parts[].colour</code></td>
+<td>Integer RGB (<code>0x8a7256</code> = <code>9079160</code>).</td>
+</tr>
+<tr>
+<td><code>parts[].solid</code></td>
+<td><code>true</code> adds an axis-aligned collider sized to the primitive&#39;s footprint.</td>
+</tr>
+</tbody></table>
+<h2>Colliders</h2>
+<p>Solid parts produce a box collider spanning the part&#39;s footprint and from one
+metre below the ground to <code>offset[1] + height</code>. Steps stay walkable because the
+player&#39;s step-up tolerance is 0.35 m.</p>
+<h2>Editing</h2>
+<p>Open <code>/editor/</code> — a plan-view tool that loads this file, lets you place, drag and
+edit parts, and exports the same JSON. Copy the download over
+<code>game/src/data/structures.json</code>, rebuild, commit.</p>
+<p>The editor keeps its own seed copy at <code>editor/structures.json</code>; refresh it with
+<code>cp game/src/data/structures.json editor/structures.json</code> after changing the data.</p>
+<h2>Where structures differ from interiors</h2>
+<p>Cottage interiors are not in this file: they are built procedurally in
+<code>WorldBuilder.buildInteriors</code> because they need doorway colliders and a per-room
+light. Use <code>structures.json</code> for open-air props.</p>
+
+    </section>
+</main>
+</body>
+</html>
