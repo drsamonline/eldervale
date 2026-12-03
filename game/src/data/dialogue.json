@@ -18,7 +18,10 @@
             },
             {
               "text": "The shrine stone \u2014 is it still there?",
-              "next": "vale"
+              "next": "vale",
+              "requires": {
+                "questDone": "q_road"
+              }
             },
             {
               "text": "What about the northern road?",
@@ -237,7 +240,10 @@
             },
             {
               "text": "The elder sent me about the shrine.",
-              "next": "shrine"
+              "next": "shrine",
+              "requires": {
+                "questDone": "q_road"
+              }
             },
             {
               "text": "Odo sent me.",
@@ -394,7 +400,10 @@
             },
             {
               "text": "Those archers on the old road\u2026",
-              "next": "nest"
+              "next": "nest",
+              "requires": {
+                "questDone": "q_goblins"
+              }
             },
             {
               "text": "Sounds like a trap.",
@@ -506,11 +515,17 @@
             },
             {
               "text": "You and Sena \u2014 what happened?",
-              "next": "ferry"
+              "next": "ferry",
+              "requires": {
+                "questDone": "q_far"
+              }
             },
             {
               "text": "The cultists are back on the bank.",
-              "next": "watch"
+              "next": "watch",
+              "requires": {
+                "questDone": "q_nets"
+              }
             },
             {
               "text": "What is over here?",

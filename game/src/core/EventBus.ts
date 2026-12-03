@@ -22,6 +22,10 @@ export interface GameEventMap {
     trinket: string | null;
   };
   'player:damaged': { amount: number; hp: number; maxHp: number };
+  /** Verbs the tutorial hints listen for. */
+  'player:attacked': { heavy: boolean };
+  'player:blocked': { parried: boolean };
+  'player:dodged': Record<string, never>;
   'player:healed': { amount: number };
   'player:died': { reason: string };
   'player:stats': {

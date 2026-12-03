@@ -132,6 +132,8 @@ class Game {
   private readonly bossFill = el('boss-fill');
   /** Recipes the player has held every ingredient for at least once. */
   private readonly knownRecipes = new Set<string>();
+  /** Tutorial hints already shown, so each one fires once ever. */
+  private readonly seenHints = new Set<string>();
   private waypointArrow: THREE.Mesh | null = null;
   private telegraphs: Record<'slash' | 'sweep' | 'slam', THREE.Mesh> | null = null;
   private waypointPhase = 0;
@@ -295,6 +297,7 @@ class Game {
       this.player?.setSkillModifiers(this.skills.modifiers());
     });
 
+    this.setupHints();
     this.setupTouchControls();
     this.hud = new HUD(this.bus);
     this.minimap = new Minimap(
@@ -302,6 +305,15 @@ class Game {
       document.getElementById('compass') as HTMLCanvasElement,
     );
     this.dialogueUI = new Dialogue(dialogueJson as unknown as DialogueData, this.bus, this.audio);
+    // Q-04: a choice can be gated on quest state or a held item.
+    this.dialogueUI.setChoiceFilter((choice) => {
+      const need = choice.requires;
+      if (!need) return true;
+      if (need.questDone && !this.quests.isCompleted(need.questDone)) return false;
+      if (need.questActive && !this.quests.active.some((q) => q.def.id === need.questActive)) return false;
+      if (need.hasItem && this.inventory.countOf(need.hasItem) <= 0) return false;
+      return true;
+    });
     this.inventoryUI = new InventoryUI(
       this.inventory,
       this.bus,
@@ -490,6 +502,7 @@ class Game {
       this.skills.reset();
       this.minimap.resetFog();
       this.knownRecipes.clear();
+      this.seenHints.clear();
       this.dayNight.setTime(0.32);
     }
 
@@ -709,6 +722,7 @@ class Game {
       quests: this.quests.toSave(),
       skills: this.skills.toSave(),
       recipes: [...this.knownRecipes],
+      hints: [...this.seenHints],
       world: {
         timeOfDay: this.dayNight.timeOfDay,
         enemiesKilled: [...this.killedEnemyIds],
@@ -752,6 +766,8 @@ class Game {
     this.skills.fromSave(save.skills ?? { points: 1, unlocked: [] });
     this.knownRecipes.clear();
     for (const id of save.recipes ?? []) this.knownRecipes.add(id);
+    this.seenHints.clear();
+    for (const key of save.hints ?? []) this.seenHints.add(key);
 
     this.player.hp = Math.max(1, Math.min(this.player.maxHp, save.player.hp));
     this.player.stamina = Math.max(0, Math.min(this.player.maxStamina, save.player.stamina));
@@ -1636,6 +1652,25 @@ class Game {
     const label = this.enemyDefs[target.type]?.name ?? target.type;
     if (this.bossName.textContent !== label) this.bossName.textContent = label;
     this.bossFill.style.width = `${Math.max(0, (target.hp / target.stats.hp) * 100)}%`;
+  }
+
+  /**
+   * Shows a one-shot hint the first time its key comes up. The set persists in
+   * the save, so a returning player is not taught the same thing twice.
+   */
+  private hint(key: string, text: string): void {
+    if (this.seenHints.has(key)) return;
+    this.seenHints.add(key);
+    this.hud.toast(text, 'info');
+  }
+
+  /** Wires the first-run hints to the events that teach each verb. */
+  private setupHints(): void {
+    this.bus.on('player:attacked', () => this.hint('attack', 'Heavy attack: Q · block with the right mouse button'));
+    this.bus.on('player:blocked', () => this.hint('block', 'A block that lands just before the hit is a parry — it staggers'));
+    this.bus.on('player:dodged', () => this.hint('dodge', 'Dodging costs stamina and grants a moment of invulnerability'));
+    this.bus.on('item:collected', () => this.hint('gather', 'Press I for the bag, K for skills, Tab for quests'));
+    this.bus.on('quest:accepted', () => this.hint('quest', 'The tracked quest is pinned in the HUD and marked on the minimap'));
   }
 
   /** A recipe is discovered once every ingredient has been in the bag together. */

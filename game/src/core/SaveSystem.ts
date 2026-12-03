@@ -65,6 +65,8 @@ export interface SaveDataV3 {
   };
   skills?: { points: number; unlocked: string[] };
   recipes?: string[];
+  /** One-shot tutorial hints the player has already seen. */
+  hints?: string[];
   world: {
     timeOfDay: number;
     enemiesKilled: string[];
@@ -497,6 +499,7 @@ export class SaveSystem {
       },
       skills: asSkills(rec.skills),
       recipes: asStringArray(rec.recipes),
+      hints: asStringArray(rec.hints),
       world: asWorld(rec.world),
       settings: asSettings(rec.settings),
     };

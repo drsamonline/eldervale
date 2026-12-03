@@ -4,6 +4,12 @@ import type { AudioManager } from '../audio/AudioManager';
 
 export interface DialogueChoice {
   text: string;
+  /** Shown only when this holds; evaluated by the game, not the UI. */
+  requires?: {
+    questActive?: string;
+    questDone?: string;
+    hasItem?: string;
+  };
   next?: string;
   action?: 'accept' | 'turnin' | 'close';
   quest?: string;
@@ -110,10 +116,23 @@ export class Dialogue {
     this.renderChoices();
   }
 
+  /** Set by the game: decides whether a conditional choice is offered. */
+  private canShow: (choice: DialogueChoice) => boolean = () => true;
+
+  setChoiceFilter(filter: (choice: DialogueChoice) => boolean): void {
+    this.canShow = filter;
+  }
+
+  /** Choices currently offered, in order — the index pick() uses. */
+  private visibleChoices(): DialogueChoice[] {
+    const choices = this.node?.choices ?? [];
+    return choices.filter((choice) => !choice.requires || this.canShow(choice));
+  }
+
   private renderChoices(): void {
     this.choicesEl.innerHTML = '';
-    const choices = this.node?.choices;
-    if (!choices || choices.length === 0) {
+    const choices = this.visibleChoices();
+    if (choices.length === 0) {
       this.hintEl.textContent = '[E] close';
       return;
     }
@@ -181,7 +200,7 @@ export class Dialogue {
   }
 
   private pick(index: number): void {
-    const choice = this.node?.choices?.[index];
+    const choice = this.visibleChoices()[index];
     if (!choice) return;
     this.audio.play('ui');
 

@@ -126,6 +126,8 @@ export class Player extends Entity {
   private currentState: PlayerState | null = null;
   private attackTime = 0;
   private attackQueued = false;
+  /** A press that arrived too late for the combo, replayed when the swing ends. */
+  private attackBuffered = false;
   private attackDidHit = false;
   private stateTimer = 0;
   private staminaCooldown = 0;
@@ -380,6 +382,14 @@ export class Player extends Entity {
     const name = event.action.getClip().name as PlayerState;
     if (name === 'death') return;
     if (name === 'attack1' || name === 'attack2') {
+      // A late press waits here: the clip usually ends before the timer branch
+      // in update() gets to spend it.
+      if (this.attackBuffered) {
+        this.attackBuffered = false;
+        this.attackQueued = false;
+        this.beginAttack('attack1');
+        return;
+      }
       if (this.attackQueued) {
         this.attackQueued = false;
         this.beginAttack('attack2');
@@ -431,13 +441,16 @@ export class Player extends Entity {
     this.attackDidHit = false;
     this.setState(which, 0.08);
     this.deps.audio.play('swing');
+    this.deps.bus.emit('player:attacked', { heavy: which === 'attack2' });
     this.spendStamina(which === 'attack1' ? 10 : 16);
   }
 
   private startRoll(wishX: number, wishZ: number, wishLen: number): void {
+    this.attackBuffered = false;
     if (wishLen > 0.1) this.rollDir.set(wishX, wishZ);
     else this.rollDir.set(Math.sin(this.root.rotation.y), Math.cos(this.root.rotation.y));
     this.rollDir.normalize();
+    this.deps.bus.emit('player:dodged', {});
     this.rollTime = ROLL_DURATION;
     this.dodgeCooldown = ROLL_COOLDOWN * (1 - this.skill.dodgeCooldown);
     this.stamina = Math.max(0, this.stamina - ROLL_STAMINA);
@@ -479,6 +492,7 @@ export class Player extends Entity {
         attacker?.stagger(0.9);
         this.deps.audio.play('parry');
         this.deps.bus.emit('toast', { text: 'Parried', kind: 'good' });
+        this.deps.bus.emit('player:blocked', { parried: true });
         return 'parried';
       }
 
@@ -495,6 +509,7 @@ export class Player extends Entity {
           this.die();
           return 'dead';
         }
+        this.deps.bus.emit('player:blocked', { parried: false });
         return 'blocked';
       }
 
@@ -599,10 +614,22 @@ export class Player extends Entity {
         this.attackDidHit = true;
         this.resolveSwing();
       }
-      if (this.attackTime > COMBO_WINDOW_START && this.attackTime < COMBO_WINDOW_END) {
-        if (this.deps.input.wasPressed('attack') && this.state === 'attack1') this.attackQueued = true;
+      // Attack buffering: a press any time after the wind-up queues the next
+      // swing. The combo window still decides whether it chains cleanly; a late
+      // press still lands instead of being eaten.
+      if (this.deps.input.wasPressed('attack') && this.attackTime > ATTACK_WINDUP) {
+        if (this.state === 'attack1') this.attackQueued = true;
+        else this.attackBuffered = true;
       }
-      if (this.attackTime > ATTACK_TOTAL + 0.12) this.setState(this.locomotionState(), 0.12);
+      if (this.attackTime > ATTACK_TOTAL + 0.12) {
+        if (this.attackBuffered) {
+          this.attackBuffered = false;
+          this.attackQueued = false;
+          this.beginAttack('attack1');
+        } else {
+          this.setState(this.locomotionState(), 0.12);
+        }
+      }
     }
   }
 

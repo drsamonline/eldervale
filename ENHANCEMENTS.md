@@ -5,17 +5,17 @@
 **Status is audited against the code, not against commit messages.** Where a
 shipped feature covers only part of an item, it says what is missing.
 
-Totals: **26 shipped · 14 partial · 45 open** across 84 items (one row added after the list was written).
+Totals: **29 shipped · 14 partial · 42 open** across 84 items (one row added after the list was written).
 
 ---
 
-## A — Combat & feel (12) — 0 shipped, 5 partial, 7 open
+## A — Combat & feel (12) — 1 shipped, 5 partial, 6 open
 
 | ID | Enhancement | Status |
 | --- | --- | --- |
 | C-01 | Block / parry with a 0.25 s window | **Partial** — parry staggers; no riposte follow-up |
 | C-02 | Dodge roll with i-frames | **Partial** — roll + i-frames; cannot cancel attack recovery |
-| C-03 | Attack buffering: queue the next input in the last 30 % of a swing | Open |
+| C-03 | Attack buffering: queue the next input in the last 30 % of a swing | Shipped — a press after the wind-up replays when the clip ends |
 | C-04 | Directional attacks — thrust / left / right from stick input | Open |
 | C-05 | Lock-on target cycling and camera framing | Open |
 | C-06 | Stamina cost curve + exhaustion state at zero | **Partial** — stamina drains and regenerates; no exhausted state |
@@ -56,14 +56,14 @@ Totals: **26 shipped · 14 partial · 45 open** across 84 items (one row added a
 | W-09 | Grass patches as instanced billboards | Open |
 | W-10 | Seasonal palette swap from one config object | Open |
 
-## D — Quests & narrative (8) — 2 shipped, 1 partial, 5 open
+## D — Quests & narrative (8) — 3 shipped, 1 partial, 4 open
 
 | ID | Enhancement | Status |
 | --- | --- | --- |
 | Q-01 | Quest chains, branching pairs, world-changing finale | Shipped |
 | Q-02 | Timed quests and a fail state | Open |
 | Q-03 | Objective markers in world and on the minimap | Shipped — minimap pin + floating chevron |
-| Q-04 | Dialogue conditions (branch gated on quest or item) | Open |
+| Q-04 | Dialogue conditions (branch gated on quest or item) | Shipped — `requires: { questDone, questActive, hasItem }` |
 | Q-05 | Journal that unlocks lore as you explore | **Partial** — journal records outcomes; no lore unlock |
 | Q-06 | Faction reputation gating prices | Open |
 | Q-07 | Cutscene camera on rails | Open |
@@ -82,7 +82,7 @@ Totals: **26 shipped · 14 partial · 45 open** across 84 items (one row added a
 | I-07 | Consumable quick-slots with cooldowns | **Partial** — hotbar shows items 1–4; no cooldowns |
 | I-08 | Tooltips comparing against equipped | **Partial** — detail panel only |
 
-## F — UI / UX (10) — 4 shipped, 2 partial, 4 open
+## F — UI / UX (10) — 5 shipped, 2 partial, 3 open
 
 | ID | Enhancement | Status |
 | --- | --- | --- |
@@ -91,7 +91,7 @@ Totals: **26 shipped · 14 partial · 45 open** across 84 items (one row added a
 | U-03 | Save thumbnail on the Continue button | **Partial** — thumbnails exist in the slot picker |
 | U-04 | Save slots: picker, delete, rename, flash, export/import | Shipped |
 | U-05 | Controller glyph swapping from the detected pad | Open |
-| U-06 | First-run tutorial prompts that retire | Open |
+| U-06 | First-run tutorial prompts that retire | Shipped — five one-shot hints, remembered in the save |
 | U-07 | Damage-number styling per type + crit variant | **Partial** — per-type colour; no crit |
 | U-08 | Loading screen with a painted scene | Open — bar and tip |
 | U-09 | Photo mode: free camera, hide HUD, FOV slider | Shipped — no FOV slider |
