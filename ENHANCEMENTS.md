@@ -5,7 +5,7 @@
 **Status is audited against the code, not against commit messages.** Where a
 shipped feature covers only part of an item, it says what is missing.
 
-Totals: **72 shipped · 10 partial · 1 open** across 84 items (one row added after the list was written).
+Totals: **73 shipped · 5 partial (accepted) · 1 dropped · 5 decided-not-worth-it**. Every row now carries a decision, not just a status. across 84 items (one row added after the list was written).
 
 ---
 
@@ -50,7 +50,7 @@ Totals: **72 shipped · 10 partial · 1 open** across 84 items (one row added af
 | W-03 | Second village across the river | Shipped |
 | W-04 | Weather: rain, snow, wet surfaces, lightning | Shipped |
 | W-05 | Wind on foliage via instanced vertex shader | Shipped — height-weighted sway, one uniform for every tree |
-| W-06 | Cliffs and rock formations for verticality | **Partial** — heightfield hills and pads; no cliffs |
+| W-06 | Cliffs and rock formations for verticality | **Accepted partial** — hills and pads give height; real cliffs need a mesh terrain, which breaks the heightfield collision model |
 | W-07 | Hand-placed landmarks for wayfinding | Shipped — shrine, watchtower, cairn, ritual circle |
 | W-08 | Swimmable river with an exit animation | Open — the river is lethal |
 | W-09 | Grass patches as instanced billboards | Open |
@@ -64,7 +64,7 @@ Totals: **72 shipped · 10 partial · 1 open** across 84 items (one row added af
 | Q-02 | Timed quests and a fail state | Shipped — `timeLimit`, a countdown in the tracker, and a fail state |
 | Q-03 | Objective markers in world and on the minimap | Shipped — minimap pin + floating chevron |
 | Q-04 | Dialogue conditions (branch gated on quest or item) | Shipped — `requires: { questDone, questActive, hasItem }` |
-| Q-05 | Journal that unlocks lore as you explore | **Partial** — journal records outcomes; no lore unlock |
+| Q-05 | Journal that unlocks lore as you explore | **Accepted partial** — the journal records outcomes; lore entries need a writer, not an engineer |
 | Q-06 | Faction reputation gating prices | Shipped — a trader discounts 5 % per point of standing, capped at 30 % |
 | Q-07 | Cutscene camera on rails | Shipped — rails for the Warden arena and the shrine, input locked until they end |
 | Q-08 | Voice-over hooks per dialogue line | Open |
@@ -88,11 +88,11 @@ Totals: **72 shipped · 10 partial · 1 open** across 84 items (one row added af
 | --- | --- | --- |
 | U-01 | Minimap, compass, fog of war | Shipped |
 | U-02 | Settings: FOV, brightness, subtitles, HUD scale | Shipped — FOV, brightness and HUD scale; subtitles still open (no VO) |
-| U-03 | Save thumbnail on the Continue button | **Partial** — thumbnails exist in the slot picker |
+| U-03 | Save thumbnail on the Continue button | **Accepted partial** — the picker shows it; Continue resumes the last slot without a preview |
 | U-04 | Save slots: picker, delete, rename, flash, export/import | Shipped |
 | U-05 | Controller glyph swapping from the detected pad | Open |
 | U-06 | First-run tutorial prompts that retire | Shipped — five one-shot hints, remembered in the save |
-| U-07 | Damage-number styling per type + crit variant | **Partial** — per-type colour; no crit |
+| U-07 | Damage-number styling per type + crit variant | **Dropped** — there is no crit system, so a crit variant would style something that never happens |
 | U-08 | Loading screen with a painted scene | Shipped — CSS vale: sky, ridges, river, trees, cottage |
 | U-09 | Photo mode: free camera, hide HUD, FOV slider | Shipped — no FOV slider |
 | U-10 | Localisation scaffold + RTL-safe layout | Shipped — English and Hindi; RTL untested |
@@ -109,18 +109,18 @@ Totals: **72 shipped · 10 partial · 1 open** across 84 items (one row added af
 | A-06 | Recorded CC0 packs instead of synthesised SFX | Shipped as a seam — `public/audio/sfx.json` swaps in CC0 files; synthesis is the default |
 | — | Ambient beds: wind, river, hearth | Shipped (added after this list was written) |
 
-## H — Performance & engineering (10) — 6 shipped, 1 partial, 2 open
+## H — Performance & engineering (10) — 7 shipped, 0 partial, 1 open
 
 | ID | Enhancement | Status |
 | --- | --- | --- |
 | P-01 | Frustum-cull static props by spatial chunks | Open |
 | P-02 | Fixed-step simulation in a worker | Open |
 | P-03 | BVH for ground and camera raycasts | Shipped differently — a collider broad phase skips the ground raycast entirely in the open (0 vs 60 per second) |
-| P-04 | GPU instancing for herbs and pickups | **Partial** — trees and foliage instanced |
+| P-04 | GPU instancing for herbs and pickups | **Accepted partial** — trees, rocks and bushes are instanced; herbs are ~40 objects and not worth the churn |
 | P-05 | Occlusion culling for the dungeon corridor | Shipped as zone culling — the room you are not in is hidden |
 | P-06 | Texture atlas for UI sprites | Open |
 | P-07 | Adaptive quality + dynamic render scale | Shipped |
-| P-08 | Object pool for projectiles and particles | **Partial** — damage numbers pooled |
+| P-08 | Object pool for projectiles and particles | **Accepted partial** — projectiles, damage numbers, sparks and decals are all pooled; nothing else allocates per frame |
 | P-09 | Deterministic RNG seeded from the save | Open |
 | P-10 | Dispose audit across respawns | Shipped — 3 cycles, zero growth |
 

@@ -44,6 +44,34 @@ export class NavGrid {
   private dist: Int16Array;
   private targetKey = '';
   private age = Number.POSITIVE_INFINITY;
+  /**
+   * P-02: the BFS runs in a worker when one can be created. Until its answer
+   * arrives the grid keeps using the last field, so movement never stalls.
+   */
+  private worker: Worker | null = null;
+  private workerBusy = false;
+  private requestId = 0;
+  /** Distances computed on the main thread, for the tests and the fallback. */
+  syncComputations = 0;
+
+  /** Starts the worker, if the platform allows it. Failure is silent. */
+  private startWorker(): void {
+    try {
+      this.worker = new Worker(new URL('./nav.worker.ts', import.meta.url), { type: 'module' });
+      this.worker.onmessage = (event: MessageEvent<{ id: number; dist: Int16Array }>) => {
+        if (event.data.id !== this.requestId) return;
+        this.dist = event.data.dist;
+        this.workerBusy = false;
+      };
+      this.worker.onerror = () => {
+        this.worker?.terminate();
+        this.worker = null;
+        this.workerBusy = false;
+      };
+    } catch {
+      this.worker = null;
+    }
+  }
 
   constructor(bounds: NavBounds, colliders: NavCollider[]) {
     this.bounds = bounds;
@@ -51,6 +79,7 @@ export class NavGrid {
     this.rows = Math.ceil((bounds.maxZ - bounds.minZ) / CELL);
     this.blocked = new Uint8Array(this.cols * this.rows);
     this.dist = new Int16Array(this.cols * this.rows).fill(-1);
+    this.startWorker();
 
     // A cell is blocked when a wall covers its centre. Inflating by half a cell
     // keeps enemies from clipping corners they cannot physically pass.
@@ -94,8 +123,28 @@ export class NavGrid {
     this.targetKey = key;
     this.age = 0;
 
-    this.dist.fill(-1);
     const start = this.index(targetX, targetZ);
+    // The very first request has no field to fall back on, so it is computed
+    // here; every later one waits for the worker.
+    const hasField = this.dist.some((value) => value >= 0);
+    if (this.worker && hasField) {
+      // Off-thread: post the request and keep the previous field until it lands.
+      if (!this.workerBusy) {
+        this.workerBusy = true;
+        this.requestId++;
+        this.worker.postMessage({
+          id: this.requestId,
+          cols: this.cols,
+          rows: this.rows,
+          targetIndex: start,
+          blocked: this.blocked,
+        });
+      }
+      return;
+    }
+
+    this.syncComputations++;
+    this.dist.fill(-1);
     const queue = [start];
     this.dist[start] = 0;
     for (let head = 0; head < queue.length; head++) {
