@@ -1,142 +1,162 @@
 # Enhancements backlog
 
-84 items. `Impact` = how much it changes the game; `Effort` = S (<½ day), M (1–2 days), L (3–5 days).
+84 items in ten groups. `Impact` = how much it changes the game; `Effort` = S (<½ day), M (1–2 days), L (3–5 days).
 
-## A — Combat & feel (12)
+**Status is audited against the code, not against commit messages.** Where a
+shipped feature covers only part of an item, it says what is missing.
 
-| ID | Enhancement | Impact | Effort |
-| --- | --- | --- | --- |
-| C-01 | ~~Block / parry with 0.25 s window~~ shipped; **remaining:** riposte follow-up | High | S |
-| C-02 | ~~Dodge roll with i-frames~~ shipped; **remaining:** cancel out of attack recovery | High | S |
-| C-03 | Attack buffering: queue the next input during the last 30 % of a swing | High | S |
-| C-04 | Directional attacks — thrust, left slash, right slash chosen from stick input | Med | M |
-| C-05 | Lock-on target cycling with `Tab`-less modifier and camera framing | High | M |
-| C-06 | Stamina cost curve + exhaustion state when it hits zero | Med | S |
-| C-07 | Weapon classes (fast dagger, heavy axe) with distinct clip timing and reach | Med | M |
-| C-08 | Impact decals and hit sparks from the particle pool | Med | S |
-| C-09 | Enemy stagger meter — heavy hits break poise, light hits only chip | Med | M |
-| C-10 | Aim-assist cone for the melee query so swings feel forgiving on gamepad | Med | S |
-| C-11 | Combat music state that crossfades on first aggro | Low | S |
-| C-12 | Damage-type resistances (slash / blunt) with a small weakness table | Low | M |
-
-## B — Enemies & AI (10)
-
-| ID | Enhancement | Impact | Effort |
-| --- | --- | --- | --- |
-| E-01 | ~~Ranged archer + projectile pool + lead + volley~~ shipped | High | — |
-| E-02 | ~~Dungeon boss + 3 phases + arena + 3 variants~~ shipped; **remaining:** unique animation per variant | High | S |
-| E-03 | Pack behaviour: wolves flank, goblins hold a line | High | L |
-| E-04 | Navigation: waypoint graph through the dungeon instead of straight-line chase | High | L |
-| E-05 | Alert propagation — one goblin spotting you pulls the camp | Med | M |
-| E-06 | Patrol routes authored in data, not random points | Med | S |
-| E-07 | Death variants (fall forward / backward) chosen by hit direction | Low | S |
-| E-08 | Enemy vocalisations triggered by state transitions | Med | S |
-| E-09 | Night-only spawns that despawn at dawn | Med | S |
-| E-10 | Difficulty scaling by player level with a documented curve | Med | M |
-
-## C — World & level design (10)
-
-| ID | Enhancement | Impact | Effort |
-| --- | --- | --- | --- |
-| W-01 | Dungeon ceilings with camera-aware fade instead of an open top | High | M |
-| W-02 | Interior cells: enterable cottages with a loading-free swap | High | L |
-| W-03 | Second village across the river, unlocked by a bridge quest | High | L |
-| W-04 | ~~Weather: rain, snow, wet surfaces, lightning + thunder~~ shipped | Med | — |
-| W-05 | Wind on foliage via instanced vertex shader | Med | S |
-| W-06 | Cliff and rock formations from the heightfield for verticality | Med | M |
-| W-07 | Hand-placed landmarks (ruins, shrine) for wayfinding | Med | S |
-| W-08 | Water depth fade and a swimmable river with an exit animation | Low | M |
-| W-09 | Grass patches as instanced billboards with distance fade | Low | M |
-| W-10 | Seasonal palette swap driven by one config object | Low | S |
-
-## D — Quests & narrative (8)
-
-| ID | Enhancement | Impact | Effort |
-| --- | --- | --- | --- |
-| Q-01 | ~~Quest chains + branching pairs + a world-changing finale~~ shipped | High | — |
-| Q-02 | Timed quests and a fail state with a recovery path | Med | M |
-| Q-03 | Objective markers in the world (beam of light) and on a minimap | High | M |
-| Q-04 | Dialogue conditions (show a branch only if a quest is complete / item held) | High | S |
-| Q-05 | Journal entries that unlock lore text as you explore | Med | S |
-| Q-06 | Faction reputation tracked in the save and gating prices | Med | L |
-| Q-07 | Cutscene camera on rails for quest beats | Low | M |
-| Q-08 | Voice-over hooks: per-line audio ids with graceful silence | Low | M |
-
-## E — Inventory & progression (8)
-
-| ID | Enhancement | Impact | Effort |
-| --- | --- | --- | --- |
-| I-01 | ~~Equipment slots + set bonuses~~ shipped | High | — |
-| I-02 | ~~Crafting + loot + recipe discovery~~ shipped | High | — |
-| I-03 | Skill tree with three branches and respec | High | L |
-| I-04 | Item rarity tiers with coloured borders and roll variance | Med | S |
-| I-05 | Drag-and-drop slot rearrangement with a swap animation | Med | M |
-| I-06 | Weight or slot-limit pressure plus a stash chest in the village | Med | M |
-| I-07 | Consumable quick-slots on the hotbar with cooldowns | Med | S |
-| I-08 | Item tooltips comparing against the equipped item | Low | S |
-
-## F — UI / UX (10)
-
-| ID | Enhancement | Impact | Effort |
-| --- | --- | --- | --- |
-| U-01 | ~~Minimap + compass + fog of war~~ shipped | High | — |
-| U-02 | Settings: FOV, brightness, subtitles, HUD scale | Med | S |
-| U-03 | Pause menu screenshot thumbnail on the Continue button | Low | S |
-| U-04 | ~~Save slots, picker, delete, rename, flash, export/import~~ shipped | High | — |
-| U-05 | Controller glyph swapping (Xbox / DualSense) from the detected pad | Med | S |
-| U-06 | First-run tutorial prompts that retire once each action is used | High | S |
-| U-07 | Damage-number styling per damage type and a crit variant | Low | S |
-| U-08 | Loading screen with a rotating painted scene instead of a bar | Low | M |
-| U-09 | Photo mode: free camera, hide HUD, FOV slider | Med | M |
-| U-10 | Localisation scaffolding (string table + RTL-safe layout) | Med | M |
-
-## G — Audio (6)
-
-| ID | Enhancement | Impact | Effort |
-| --- | --- | --- | --- |
-| A-01 | Adaptive music layers (explore / combat / dungeon) | High | M |
-| A-02 | Reverb zones: dungeon tail, open-field dry | Med | M |
-| A-03 | ~~Footstep surface detection + variation~~ shipped (wood still unused) | High | — |
-| A-04 | 3D positional audio for enemies and pickups via Howler spatial | Med | S |
-| A-05 | Ducking: dialogue lowers music and ambience | Med | S |
-| A-06 | Replace synthesised SFX with recorded CC0 packs once fetched | Med | S |
-
-## H — Performance & engineering (10)
-
-| ID | Enhancement | Impact | Effort |
-| --- | --- | --- | --- |
-| P-01 | Frustum-cull static props by splitting merged meshes into spatial chunks | High | M |
-| P-02 | Move the fixed-step simulation into a worker with a transferable snapshot | Med | L |
-| P-03 | BVH (three-mesh-bvh) for ground and camera raycasts | High | M |
-| P-04 | GPU instancing for herbs and pickups instead of per-object meshes | Med | S |
-| P-05 | Occlusion culling pass for the dungeon corridor | Med | L |
-| P-06 | Texture atlas for UI sprites and damage numbers | Low | S |
-| P-07 | ~~Adaptive quality + dynamic render scale~~ shipped | High | — |
-| P-08 | Object pool for projectiles and particles (blocks E-01) | High | M |
-| P-09 | Deterministic RNG seeded from the save for reproducible runs | Med | S |
-| P-10 | Dispose audit test that asserts scene graph size after N respawns | Med | S |
-
-## I — Accessibility & platforms (6)
-
-| ID | Enhancement | Impact | Effort |
-| --- | --- | --- | --- |
-| X-01 | Remappable gamepad buttons and deadzone slider | High | S |
-| X-02 | Colour-blind-safe palette toggle for HP/stamina and markers | High | S |
-| X-03 | Reduced motion: disable camera shake, hit-stop and bloom | High | S |
-| X-04 | Full keyboard-only play (camera on arrow keys) | Med | S |
-| X-05 | Screen-reader labels for menu and dialogue elements | Med | M |
-| X-06 | ~~PWA install + offline cache~~ shipped | High | — |
-
-## J — Tooling, tests, ops (4)
-
-| ID | Enhancement | Impact | Effort |
-| --- | --- | --- | --- |
-| T-01 | CI: `tsc --noEmit`, `vite build`, budget assertion, headless smoke run | High | S |
-| T-02 | ~~Unit tests for save / quests / inventory~~ shipped — 27 tests | High | — |
-| T-03 | In-repo level editor (a debug page that exports JSON for props and spawns) | Med | L |
-| T-04 | Release automation: version stamp in the bundle + changelog from commits | Med | S |
+Totals: **26 shipped · 14 partial · 45 open** across 84 items (one row added after the list was written).
 
 ---
 
-**Suggested order:** `T-01` → `P-07` → `U-04` → `C-01` → `E-01` → `W-01` → `A-03` → `Q-01`.
-Cheap wins first (`S` effort, high impact): `T-01`, `A-03`, `U-06`, `X-06`, `C-03`, `X-03`.
+## A — Combat & feel (12) — 0 shipped, 5 partial, 7 open
+
+| ID | Enhancement | Status |
+| --- | --- | --- |
+| C-01 | Block / parry with a 0.25 s window | **Partial** — parry staggers; no riposte follow-up |
+| C-02 | Dodge roll with i-frames | **Partial** — roll + i-frames; cannot cancel attack recovery |
+| C-03 | Attack buffering: queue the next input in the last 30 % of a swing | Open |
+| C-04 | Directional attacks — thrust / left / right from stick input | Open |
+| C-05 | Lock-on target cycling and camera framing | Open |
+| C-06 | Stamina cost curve + exhaustion state at zero | **Partial** — stamina drains and regenerates; no exhausted state |
+| C-07 | Weapon classes with distinct clip timing and reach | **Partial** — 5 weapons differ in damage, stamina and element; timing is shared |
+| C-08 | Impact decals and hit sparks | Open — damage numbers and hit-stop only |
+| C-09 | Enemy stagger meter (poise) | **Partial** — parry staggers; no poise meter for heavy hits |
+| C-10 | Aim-assist cone for the melee query | Open |
+| C-11 | Combat music state on first aggro | Open |
+| C-12 | Slash / blunt resistances | Open — fire and frost resistances shipped on a different axis |
+
+## B — Enemies & AI (10) — 3 shipped, 0 partial, 7 open
+
+| ID | Enhancement | Status |
+| --- | --- | --- |
+| E-01 | Ranged archer + lead + volley + strafe | Shipped |
+| E-02 | Boss phases, arena, attack variants | Shipped — no unique animation per variant |
+| E-03 | Pack behaviour: wolves flank, goblins hold a line | Open |
+| E-04 | Waypoint navigation instead of straight-line chase | Open |
+| E-05 | Alert propagation across a camp | Open |
+| E-06 | Patrol routes authored in data | Open — patrols pick random points |
+| E-07 | Death variants chosen by hit direction | Open |
+| E-08 | Enemy vocalisations on state transitions | Shipped — growl, swing, death cry |
+| E-09 | Night-only spawns that despawn at dawn | Open |
+| E-10 | Difficulty scaling with a documented curve | Open |
+
+## C — World & level design (10) — 4 shipped, 1 partial, 5 open
+
+| ID | Enhancement | Status |
+| --- | --- | --- |
+| W-01 | Dungeon ceilings with camera-aware fade | Open |
+| W-02 | Enterable cottages, loading-free | Shipped — eight rooms, one per door |
+| W-03 | Second village across the river | Shipped |
+| W-04 | Weather: rain, snow, wet surfaces, lightning | Shipped |
+| W-05 | Wind on foliage via instanced vertex shader | Open |
+| W-06 | Cliffs and rock formations for verticality | **Partial** — heightfield hills and pads; no cliffs |
+| W-07 | Hand-placed landmarks for wayfinding | Shipped — shrine, watchtower, cairn, ritual circle |
+| W-08 | Swimmable river with an exit animation | Open — the river is lethal |
+| W-09 | Grass patches as instanced billboards | Open |
+| W-10 | Seasonal palette swap from one config object | Open |
+
+## D — Quests & narrative (8) — 2 shipped, 1 partial, 5 open
+
+| ID | Enhancement | Status |
+| --- | --- | --- |
+| Q-01 | Quest chains, branching pairs, world-changing finale | Shipped |
+| Q-02 | Timed quests and a fail state | Open |
+| Q-03 | Objective markers in world and on the minimap | Shipped — minimap pin + floating chevron |
+| Q-04 | Dialogue conditions (branch gated on quest or item) | Open |
+| Q-05 | Journal that unlocks lore as you explore | **Partial** — journal records outcomes; no lore unlock |
+| Q-06 | Faction reputation gating prices | Open |
+| Q-07 | Cutscene camera on rails | Open |
+| Q-08 | Voice-over hooks per dialogue line | Open |
+
+## E — Inventory & progression (8) — 3 shipped, 2 partial, 3 open
+
+| ID | Enhancement | Status |
+| --- | --- | --- |
+| I-01 | Equipment slots + set bonuses | Shipped — three sets |
+| I-02 | Crafting, loot drops, recipe discovery | Shipped — 14 recipes |
+| I-03 | Skill tree with branches and respec | Shipped — 9 nodes, respec |
+| I-04 | Item rarity tiers with roll variance | Open |
+| I-05 | Drag-and-drop slot rearrangement | Open |
+| I-06 | Weight or slot pressure plus a stash | Open |
+| I-07 | Consumable quick-slots with cooldowns | **Partial** — hotbar shows items 1–4; no cooldowns |
+| I-08 | Tooltips comparing against equipped | **Partial** — detail panel only |
+
+## F — UI / UX (10) — 4 shipped, 2 partial, 4 open
+
+| ID | Enhancement | Status |
+| --- | --- | --- |
+| U-01 | Minimap, compass, fog of war | Shipped |
+| U-02 | Settings: FOV, brightness, subtitles, HUD scale | Open |
+| U-03 | Save thumbnail on the Continue button | **Partial** — thumbnails exist in the slot picker |
+| U-04 | Save slots: picker, delete, rename, flash, export/import | Shipped |
+| U-05 | Controller glyph swapping from the detected pad | Open |
+| U-06 | First-run tutorial prompts that retire | Open |
+| U-07 | Damage-number styling per type + crit variant | **Partial** — per-type colour; no crit |
+| U-08 | Loading screen with a painted scene | Open — bar and tip |
+| U-09 | Photo mode: free camera, hide HUD, FOV slider | Shipped — no FOV slider |
+| U-10 | Localisation scaffold + RTL-safe layout | Shipped — English and Hindi; RTL untested |
+
+## G — Audio (6 + 1 added) — 2 shipped, 0 partial, 5 open
+
+| ID | Enhancement | Status |
+| --- | --- | --- |
+| A-01 | Adaptive music layers (explore / combat / dungeon) | Open |
+| A-02 | Reverb zones: dungeon tail, open field dry | Open |
+| A-03 | Footstep surface detection + variation | Shipped — grass, stone, wet |
+| A-04 | 3D positional audio for enemies and pickups | Open |
+| A-05 | Ducking: dialogue lowers music and ambience | Open |
+| A-06 | Recorded CC0 packs instead of synthesised SFX | Open — all audio is synthesised |
+| — | Ambient beds: wind, river, hearth | Shipped (added after this list was written) |
+
+## H — Performance & engineering (10) — 2 shipped, 2 partial, 6 open
+
+| ID | Enhancement | Status |
+| --- | --- | --- |
+| P-01 | Frustum-cull static props by spatial chunks | Open |
+| P-02 | Fixed-step simulation in a worker | Open |
+| P-03 | BVH for ground and camera raycasts | Open |
+| P-04 | GPU instancing for herbs and pickups | **Partial** — trees and foliage instanced |
+| P-05 | Occlusion culling for the dungeon corridor | Open |
+| P-06 | Texture atlas for UI sprites | Open |
+| P-07 | Adaptive quality + dynamic render scale | Shipped |
+| P-08 | Object pool for projectiles and particles | **Partial** — damage numbers pooled |
+| P-09 | Deterministic RNG seeded from the save | Open |
+| P-10 | Dispose audit across respawns | Shipped — 3 cycles, zero growth |
+
+## I — Accessibility & platforms (6) — 3 shipped, 1 partial, 2 open
+
+| ID | Enhancement | Status |
+| --- | --- | --- |
+| X-01 | Remappable gamepad buttons and deadzone | **Partial** — keyboard remap; gamepad fixed |
+| X-02 | Colour-blind-safe palette toggle | Shipped — two palettes |
+| X-03 | Reduced motion | Shipped |
+| X-04 | Full keyboard-only play | Open — camera needs the mouse |
+| X-05 | Screen-reader labels for menus and dialogue | Open |
+| X-06 | PWA install + offline cache | Shipped |
+
+## J — Tooling, tests, ops (4) — 3 shipped, 0 partial, 1 open
+
+| ID | Enhancement | Status |
+| --- | --- | --- |
+| T-01 | CI: typecheck, build, budget, headless smoke | Shipped — plus coverage gate and docs freshness |
+| T-02 | Unit tests for save / quests / inventory | Shipped — 64 tests |
+| T-03 | In-repo editor exporting JSON for props | Shipped — `/editor/` |
+| T-04 | Release automation: version stamp + changelog from commits | Open |
+
+---
+
+## Not on the original list, shipped anyway
+
+| Feature | Version |
+| --- | --- |
+| Attack telegraphs — ring / arc / disc per attack type | v0.26–0.27 |
+| Damage types: fire burn, frost slow, per-enemy resistances | v0.19–0.20 |
+| Elites, three extra bosses, a gated fifth boss | v0.19–0.37 |
+| Shield knight: frontal hits absorbed until staggered | v0.34 |
+| Gear sets and gear on the player model | v0.25, v0.32 |
+| Ambient beds, enemy voices, snow | v0.23, v0.31 |
+| Frame-log CSV harness (`?stats=1`, F2) | v0.24 |
+| Structure editor with undo | v0.30, v0.35 |
+| Documentation site built from markdown | v0.35 |
+| Hindi localisation | v0.38 |
