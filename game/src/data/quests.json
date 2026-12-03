@@ -805,6 +805,87 @@
         ]
       },
       "journalNote": "He walked to the shrine and back. That was the last thing he asked for."
+    },
+    {
+      "id": "q_blessing",
+      "title": "The First Blade",
+      "description": "Bram has fired the forge again. Sena wants the first blade off it blessed before anyone draws it.",
+      "giver": "villager_b",
+      "requires": [
+        "q_forge"
+      ],
+      "faction": "village",
+      "objectives": [
+        {
+          "type": "talk",
+          "targetId": "villager_a",
+          "count": 1
+        }
+      ],
+      "rewards": {
+        "xp": 260,
+        "items": [
+          {
+            "id": "health_potion",
+            "count": 2
+          }
+        ]
+      },
+      "journalNote": "Sena blessed the blade and Bram pretended not to care."
+    },
+    {
+      "id": "q_bank_light",
+      "title": "A Light He Can See",
+      "description": "Odo cannot cross at night without a light on the far bank. Sena has lamps now; ask her for one.",
+      "giver": "villager_d",
+      "requires": [
+        "q_lamps"
+      ],
+      "faction": "bank",
+      "objectives": [
+        {
+          "type": "talk",
+          "targetId": "villager_b",
+          "count": 1
+        }
+      ],
+      "rewards": {
+        "xp": 280,
+        "items": [
+          {
+            "id": "health_potion",
+            "count": 2
+          }
+        ]
+      },
+      "journalNote": "Sena gave him a lamp. He crossed that night."
+    },
+    {
+      "id": "q_cairn_oath",
+      "title": "What Tavin Owes the Dead",
+      "description": "Tavin has sat the cairn but never cleared it. Maro wants it cleared before the season turns.",
+      "giver": "villager_c",
+      "requires": [
+        "q_well"
+      ],
+      "faction": "village",
+      "objectives": [
+        {
+          "type": "kill",
+          "targetId": "brute",
+          "count": 1
+        }
+      ],
+      "rewards": {
+        "xp": 380,
+        "items": [
+          {
+            "id": "warden_plate",
+            "count": 1
+          }
+        ]
+      },
+      "journalNote": "The cairn is clear. Tavin left something there and did not say what."
     }
   ]
 }

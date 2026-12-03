@@ -559,6 +559,10 @@
             {
               "text": "You and Odo.",
               "next": "lantern"
+            },
+            {
+              "text": "Bram's forge is lit.",
+              "next": "blessing"
             }
           ]
         },
@@ -853,6 +857,40 @@
               "quest": "q_herbs"
             }
           ]
+        },
+        "blessing": {
+          "text": "Bram has the forge lit again. Ask him for the first blade off it \u2014 I want it blessed before anyone draws it.",
+          "choices": [
+            {
+              "text": "I'll ask him.",
+              "action": "accept",
+              "quest": "q_blessing",
+              "next": "blessing_yes"
+            },
+            {
+              "text": "Later.",
+              "action": "close"
+            }
+          ]
+        },
+        "blessing_yes": {
+          "text": "Before it is drawn, mind.",
+          "choices": [
+            {
+              "text": "Mm.",
+              "action": "close"
+            }
+          ]
+        },
+        "turnin_blessing": {
+          "text": "It is done, then. He pretended not to care, which is how he cares.",
+          "choices": [
+            {
+              "text": "He did.",
+              "action": "turnin",
+              "quest": "q_blessing"
+            }
+          ]
         }
       }
     },
@@ -886,6 +924,10 @@
             {
               "text": "Farewell.",
               "action": "close"
+            },
+            {
+              "text": "And the cairn?",
+              "next": "cairn"
             }
           ]
         },
@@ -1009,6 +1051,40 @@
               "quest": "q_warden"
             }
           ]
+        },
+        "cairn": {
+          "text": "I sat the cairn. I never cleared it. Maro has been polite about that for a year.",
+          "choices": [
+            {
+              "text": "I'll clear it.",
+              "action": "accept",
+              "quest": "q_cairn_oath",
+              "next": "cairn_yes"
+            },
+            {
+              "text": "Later.",
+              "action": "close"
+            }
+          ]
+        },
+        "cairn_yes": {
+          "text": "It is one of the big ones. Take the plate.",
+          "choices": [
+            {
+              "text": "I will.",
+              "action": "close"
+            }
+          ]
+        },
+        "turnin_cairn_oath": {
+          "text": "Clear. I left something there that I should have left a year ago.",
+          "choices": [
+            {
+              "text": "It is done.",
+              "action": "turnin",
+              "quest": "q_cairn_oath"
+            }
+          ]
         }
       }
     },
@@ -1056,6 +1132,10 @@
             {
               "text": "Farewell.",
               "action": "close"
+            },
+            {
+              "text": "You still cross at night?",
+              "next": "banklight"
             }
           ]
         },
@@ -1288,6 +1368,40 @@
               "text": "Where is that?",
               "action": "turnin",
               "quest": "q_rope"
+            }
+          ]
+        },
+        "banklight": {
+          "text": "I cannot cross at night without a light on the far bank. Sena has lamps now. Ask her for one \u2014 she will not hear it from me.",
+          "choices": [
+            {
+              "text": "I'll ask her.",
+              "action": "accept",
+              "quest": "q_bank_light",
+              "next": "banklight_yes"
+            },
+            {
+              "text": "Later.",
+              "action": "close"
+            }
+          ]
+        },
+        "banklight_yes": {
+          "text": "Tell her it is for the crossing.",
+          "choices": [
+            {
+              "text": "I will.",
+              "action": "close"
+            }
+          ]
+        },
+        "turnin_bank_light": {
+          "text": "She gave it. I crossed that night and the water was flat as a table.",
+          "choices": [
+            {
+              "text": "Good.",
+              "action": "turnin",
+              "quest": "q_bank_light"
             }
           ]
         }

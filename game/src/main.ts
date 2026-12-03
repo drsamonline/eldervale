@@ -25,6 +25,7 @@ import { SkillsUI } from './ui/Skills';
 import { QuestLogUI } from './ui/QuestLog';
 import { StashUI } from './ui/Stash';
 import { ShopUI } from './ui/Shop';
+import { chooseStartNode } from './ui/dialogueRouting';
 import { MainMenu, type GameSettings } from './ui/MainMenu';
 import { LoadingScreen } from './ui/LoadingScreen';
 import { Minimap } from './ui/Minimap';
@@ -1565,18 +1566,13 @@ class Game {
     const turnIn = this.quests.turnInForGiver(npc.dialogueId);
     const available = this.quests.questForGiver(npc.dialogueId);
 
-    let startNode = 'root';
-    if (turnIn) {
-      // Nodes are authored as `turnin_toll` while quest ids are `q_toll`, so the
-      // prefix is stripped before the lookup. Getting this wrong silently fell
-      // back to the generic node — and for a giver without one, the dialogue
-      // never opened at all.
-      const short = turnIn.replace(/^q_/, '');
-      startNode = this.dialogueUI.hasNode(npc.dialogueId, `turnin_${short}`) ? `turnin_${short}` : 'turnin';
-    }
-    else if (!available && giverQuests.length > 0 && giverQuests.every((q) => this.quests.isCompleted(q.id))) {
-      startNode = 'done';
-    }
+    // The rule lives in dialogueRouting.ts so it has one home and a test.
+    const startNode = chooseStartNode({
+      turnIn,
+      hasOffer: Boolean(available),
+      allComplete: giverQuests.length > 0 && giverQuests.every((q) => this.quests.isCompleted(q.id)),
+      hasNode: (nodeId) => this.dialogueUI.hasNode(npc.dialogueId, nodeId),
+    });
 
     this.releasePointer();
     const opened = this.dialogueUI.open(npc.dialogueId, startNode, (_index, choice: DialogueChoice) => {
