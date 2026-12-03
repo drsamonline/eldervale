@@ -373,6 +373,33 @@
         ]
       },
       "journalNote": "Two cultists down and the nets came up full for the first time since the flood."
+    },
+    {
+      "id": "q_tide",
+      "title": "Before the Tide",
+      "description": "The cultists sing the cold down while the water is low. Break the circle before the tide comes back \u2014 after that the bank is theirs.",
+      "giver": "villager_b",
+      "requires": [
+        "q_nets"
+      ],
+      "timeLimit": 180,
+      "objectives": [
+        {
+          "type": "kill",
+          "targetId": "cultist",
+          "count": 2
+        }
+      ],
+      "rewards": {
+        "xp": 340,
+        "items": [
+          {
+            "id": "health_potion",
+            "count": 2
+          }
+        ]
+      },
+      "journalNote": "You broke the circle with the water still low."
     }
   ]
 }

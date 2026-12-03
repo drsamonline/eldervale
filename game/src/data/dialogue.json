@@ -246,6 +246,10 @@
               }
             },
             {
+              "text": "The singing \u2014 how long do we have?",
+              "next": "tide"
+            },
+            {
               "text": "Odo sent me.",
               "next": "nets"
             },
@@ -381,6 +385,40 @@
               "text": "I'll tell him.",
               "action": "turnin",
               "quest": "q_nets"
+            }
+          ]
+        },
+        "tide": {
+          "text": "Until the tide turns. Two of them at least, on the bank. After that the water is theirs and the nets are gone.",
+          "choices": [
+            {
+              "text": "I'll go now.",
+              "action": "accept",
+              "quest": "q_tide",
+              "next": "tide_accepted"
+            },
+            {
+              "text": "Not now.",
+              "action": "close"
+            }
+          ]
+        },
+        "tide_accepted": {
+          "text": "Three minutes. Go.",
+          "choices": [
+            {
+              "text": "Going.",
+              "action": "close"
+            }
+          ]
+        },
+        "turnin_tide": {
+          "text": "The water is still low. You did it with time to spare.",
+          "choices": [
+            {
+              "text": "Barely.",
+              "action": "turnin",
+              "quest": "q_tide"
             }
           ]
         }

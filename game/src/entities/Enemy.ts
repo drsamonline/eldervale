@@ -31,7 +31,10 @@ export interface EnemyStats {
 }
 
 export interface EnemyDeps {
-  audio?: { play(name: 'growl' | 'death_cry' | 'swing'): void };
+  audio?: {
+    play(name: 'growl' | 'death_cry' | 'swing'): void;
+    playAt(name: 'growl' | 'death_cry' | 'swing', x: number, y: number, z: number): void;
+  };
   terrain: Terrain;
   world: WorldBuilder;
   bus: EventBus;
@@ -334,7 +337,14 @@ export class Enemy extends Entity {
     const d = this.position.distanceTo(this.playerTarget);
     if (d > 22) return;
     this.voiceCooldown = minGap;
-    this.deps.audio?.play(sound);
+    const audio = this.deps.audio;
+    if (!audio) return;
+    // Positional when the manager supports it, so the growl comes from there.
+    if (typeof audio.playAt === 'function') {
+      audio.playAt(sound, this.position.x, this.position.y + this.height * 0.8, this.position.z);
+    } else {
+      audio.play(sound);
+    }
   }
 
   private die(): void {
@@ -462,7 +472,20 @@ export class Enemy extends Entity {
           if (dist > 2.4) this.moveTowards(scratchTarget, this.effSpeed, dt);
           else this.moveTowards(playerPos, this.effSpeed * 0.5, dt);
         } else {
-          this.moveTowards(playerPos, this.effSpeed, dt);
+          // Inside the dungeon, walk the flow field instead of into a wall.
+          const step = this.deps.world.nav?.stepFrom(
+            this.position.x,
+            this.position.z,
+            playerPos.x,
+            playerPos.z,
+            dt,
+          );
+          if (step) {
+            scratchTarget.set(step.x, playerPos.y, step.z);
+            this.moveTowards(scratchTarget, this.effSpeed, dt);
+          } else {
+            this.moveTowards(playerPos, this.effSpeed, dt);
+          }
         }
         this.faceTowards(playerPos, dt, 10);
         this.play('run', 0.15);

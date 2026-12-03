@@ -5,7 +5,7 @@
 **Status is audited against the code, not against commit messages.** Where a
 shipped feature covers only part of an item, it says what is missing.
 
-Totals: **35 shipped · 14 partial · 36 open** across 84 items (one row added after the list was written).
+Totals: **38 shipped · 14 partial · 33 open** across 84 items (one row added after the list was written).
 
 ---
 
@@ -26,14 +26,14 @@ Totals: **35 shipped · 14 partial · 36 open** across 84 items (one row added a
 | C-11 | Combat music state on first aggro | Open |
 | C-12 | Slash / blunt resistances | Open — fire and frost resistances shipped on a different axis |
 
-## B — Enemies & AI (10) — 5 shipped, 0 partial, 5 open
+## B — Enemies & AI (10) — 6 shipped, 0 partial, 4 open
 
 | ID | Enhancement | Status |
 | --- | --- | --- |
 | E-01 | Ranged archer + lead + volley + strafe | Shipped |
 | E-02 | Boss phases, arena, attack variants | Shipped — no unique animation per variant |
 | E-03 | Pack behaviour: wolves flank, goblins hold a line | Shipped — per-enemy role and offset, plus separation |
-| E-04 | Waypoint navigation instead of straight-line chase | Open |
+| E-04 | Waypoint navigation instead of straight-line chase | Shipped — BFS flow field over the dungeon grid |
 | E-05 | Alert propagation across a camp | Shipped — a shout wakes the same type within 14 m, once |
 | E-06 | Patrol routes authored in data | Open — patrols pick random points |
 | E-07 | Death variants chosen by hit direction | Open |
@@ -56,12 +56,12 @@ Totals: **35 shipped · 14 partial · 36 open** across 84 items (one row added a
 | W-09 | Grass patches as instanced billboards | Open |
 | W-10 | Seasonal palette swap from one config object | Open |
 
-## D — Quests & narrative (8) — 3 shipped, 1 partial, 4 open
+## D — Quests & narrative (8) — 4 shipped, 1 partial, 3 open
 
 | ID | Enhancement | Status |
 | --- | --- | --- |
 | Q-01 | Quest chains, branching pairs, world-changing finale | Shipped |
-| Q-02 | Timed quests and a fail state | Open |
+| Q-02 | Timed quests and a fail state | Shipped — `timeLimit`, a countdown in the tracker, and a fail state |
 | Q-03 | Objective markers in world and on the minimap | Shipped — minimap pin + floating chevron |
 | Q-04 | Dialogue conditions (branch gated on quest or item) | Shipped — `requires: { questDone, questActive, hasItem }` |
 | Q-05 | Journal that unlocks lore as you explore | **Partial** — journal records outcomes; no lore unlock |
@@ -97,14 +97,14 @@ Totals: **35 shipped · 14 partial · 36 open** across 84 items (one row added a
 | U-09 | Photo mode: free camera, hide HUD, FOV slider | Shipped — no FOV slider |
 | U-10 | Localisation scaffold + RTL-safe layout | Shipped — English and Hindi; RTL untested |
 
-## G — Audio (6 + 1 added) — 3 shipped, 0 partial, 4 open
+## G — Audio (6 + 1 added) — 4 shipped, 0 partial, 3 open
 
 | ID | Enhancement | Status |
 | --- | --- | --- |
 | A-01 | Adaptive music layers (explore / combat / dungeon) | Shipped — three drones crossfaded by state |
 | A-02 | Reverb zones: dungeon tail, open field dry | Open |
 | A-03 | Footstep surface detection + variation | Shipped — grass, stone, wet |
-| A-04 | 3D positional audio for enemies and pickups | Open |
+| A-04 | 3D positional audio for enemies and pickups | Shipped — enemy voices through an HRTF panner |
 | A-05 | Ducking: dialogue lowers music and ambience | Open |
 | A-06 | Recorded CC0 packs instead of synthesised SFX | Open — all audio is synthesised |
 | — | Ambient beds: wind, river, hearth | Shipped (added after this list was written) |

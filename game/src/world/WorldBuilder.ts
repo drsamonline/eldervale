@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import structuresJson from '../data/structures.json';
+import { NavGrid } from './NavGrid';
 import type { Terrain } from './Terrain';
 import type { DayNight, Lantern } from './DayNight';
 
@@ -154,6 +155,8 @@ export class WorldBuilder {
   readonly groundMeshes: THREE.Object3D[] = [];
   readonly herbs: HerbSpawn[] = [];
   readonly enemySpawns: EnemySpawn[] = [];
+  /** Coarse navigation for the dungeon; null until build() has run. */
+  nav: NavGrid | null = null;
   readonly npcSpawns: NpcSpawn[] = [];
   /** One entry per cottage door; every door leads to the same shared room. */
   readonly doors: Array<{ name: string; x: number; z: number; y: number; yaw: number }> = [];
@@ -224,6 +227,9 @@ export class WorldBuilder {
     this.buildShrine(terrain);
     this.buildRitualRune(terrain);
     this.buildStructures(terrain);
+    // The dungeon is the only place where walking straight at the player fails,
+    // so the navigation grid covers just its footprint.
+    this.nav = new NavGrid({ minX: 48, maxX: 76, minZ: -86, maxZ: -44 }, this.colliders);
     this.buildDungeonUpper();
     this.buildBridge();
     this.buildNorthVillage(terrain);

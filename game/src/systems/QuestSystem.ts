@@ -26,6 +26,8 @@ export interface QuestDef {
   excludes?: string[];
   /** One line written into the journal when the quest is completed. */
   journalNote?: string;
+  /** Seconds allowed from accepting; the quest fails when it runs out. */
+  timeLimit?: number;
   objectives: QuestObjective[];
   rewards: { xp: number; items: QuestRewardItem[] };
 }
@@ -55,6 +57,10 @@ export class QuestSystem {
   readonly completed = new Set<string>();
   /** Completed quests in the order they were finished, with the branch taken. */
   readonly journal: Array<{ id: string; at: number; note?: string; skipped?: string[] }> = [];
+  /** Quests that ran out of time; they cannot be turned in. */
+  readonly failed = new Set<string>();
+  /** Remaining seconds per timed quest, keyed by quest id. */
+  private readonly deadlines = new Map<string, number>();
   /** The one quest the HUD pins and the minimap points at. */
   tracked: string | null = null;
   readonly acknowledged = new Set<string>();
@@ -130,6 +136,7 @@ export class QuestSystem {
     if (!this.isAvailable(id)) return false;
     const def = this.defs.get(id)!;
     this.runtime.set(id, { def, progress: def.objectives.map(() => 0) });
+    if (def.timeLimit) this.deadlines.set(id, def.timeLimit);
     if (!this.tracked) this.tracked = id;
     this.bus.emit('quest:accepted', { id, title: def.title });
     this.bus.emit('toast', { text: `Quest accepted: ${def.title}`, kind: 'info' });
@@ -192,6 +199,36 @@ export class QuestSystem {
 
     this.deps.giveXp(quest.def.rewards.xp);
     for (const item of quest.def.rewards.items) this.deps.giveItem(item.id, item.count);
+  }
+
+  /** Ticks the timers; a quest that runs out is failed and removed. */
+  update(dt: number): void {
+    if (this.deadlines.size === 0) return;
+    for (const [id, remaining] of [...this.deadlines]) {
+      const left = remaining - dt;
+      if (left <= 0) {
+        this.deadlines.delete(id);
+        this.failQuest(id);
+        continue;
+      }
+      this.deadlines.set(id, left);
+    }
+  }
+
+  /** Seconds left on a timed quest, or null when it has no limit. */
+  timeLeft(id: string): number | null {
+    const left = this.deadlines.get(id);
+    return left === undefined ? null : Math.max(0, left);
+  }
+
+  private failQuest(id: string): void {
+    const quest = this.runtime.get(id);
+    if (!quest) return;
+    this.runtime.delete(id);
+    this.failed.add(id);
+    if (this.tracked === id) this.tracked = null;
+    this.bus.emit('quest:failed', { id, title: quest.def.title });
+    this.bus.emit('toast', { text: `Failed: ${quest.def.title}`, kind: 'bad' });
   }
 
   progressText(quest: QuestRuntime): string {

@@ -25,6 +25,7 @@ export interface GameEventMap {
   /** Verbs the tutorial hints listen for. */
   'player:attacked': { heavy: boolean };
   'enemy:alerted': { id: string; type: string; x: number; z: number };
+  'quest:failed': { id: string; title: string };
   'player:blocked': { parried: boolean };
   'player:dodged': Record<string, never>;
   'player:healed': { amount: number };

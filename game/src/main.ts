@@ -139,6 +139,7 @@ class Game {
   private waypointPhase = 0;
   /** C-05: the enemy the camera is locked onto, if any. */
   private lockTarget: Enemy | null = null;
+  private timerTick = 0;
   private lockRing: THREE.Mesh | null = null;
   /** Snow ritual: three cultists at the north cairn, once per session. */
   private ritual: { started: boolean; done: boolean; ids: Set<string> } = {
@@ -1199,10 +1200,24 @@ class Game {
     if (fog instanceof THREE.Fog) {
       this.weather.update(dt, player.position, this.dayNight.sun, this.dayNight.hemi, fog);
       this.world.wetness = this.weather.intensity;
+      this.audio.setListener(
+        this.engine.camera.position.x,
+        this.engine.camera.position.y,
+        this.engine.camera.position.z,
+        this.player?.camYaw ?? 0,
+      );
       this.separateEnemies();
       this.updateAmbience(player.position);
       this.updateMusic(player.position);
       this.updateRitual();
+      this.quests.update(dt);
+      if (this.quests.active.some((q) => q.def.timeLimit)) {
+        this.timerTick += dt;
+        if (this.timerTick >= 1) {
+          this.timerTick = 0;
+          this.refreshQuestTracker();
+        }
+      }
     }
     this.terrain.update(dt, this.dayNight.sunDir, this.dayNight.sunColor);
 
@@ -1890,11 +1905,15 @@ class Game {
       const bt = b.def.id === this.quests.tracked ? 0 : 1;
       return at - bt;
     });
-    const entries: TrackerEntry[] = ordered.map((quest) => ({
-      title: quest.def.id === this.quests.tracked ? `★ ${quest.def.title}` : quest.def.title,
-      detail: this.quests.progressText(quest),
-      done: false,
-    }));
+    const entries: TrackerEntry[] = ordered.map((quest) => {
+      const left = this.quests.timeLeft(quest.def.id);
+      const clock = left === null ? '' : ` · ${Math.floor(left / 60)}:${String(Math.floor(left % 60)).padStart(2, '0')} left`;
+      return {
+        title: quest.def.id === this.quests.tracked ? `★ ${quest.def.title}` : quest.def.title,
+        detail: this.quests.progressText(quest) + clock,
+        done: false,
+      };
+    });
     this.hud.setQuestTracker(entries);
     if (this.questLogUI.isOpen) this.questLogUI.render();
   }

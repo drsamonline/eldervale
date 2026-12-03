@@ -128,12 +128,16 @@ function renderTone(options: ToneOptions): Float32Array {
 
 export class AudioManager {
   private readonly sounds = new Map<SfxName, Howl>();
+  /** The same recipes the Howls are baked from, kept for positional playback. */
+  private recipes: Record<string, ToneOptions> = {};
   private volume = 0.7;
   private muted = false;
   /** Ambience runs on its own context so Howler's pooling stays untouched. */
   private ambienceCtx: AudioContext | null = null;
   private ambienceMaster: GainNode | null = null;
   private ambience: { wind: GainNode; river: GainNode; fire: GainNode } | null = null;
+  /** A-04: the listener transform, updated from the camera each frame. */
+  private listener: { x: number; y: number; z: number; yaw: number } = { x: 0, y: 0, z: 0, yaw: 0 };
   /** A-01: three synthesised music layers, crossfaded by state. */
   private music: { explore: GainNode; combat: GainNode; dungeon: GainNode } | null = null;
 
@@ -244,6 +248,61 @@ export class AudioManager {
       wind: bed('lowpass', 420, 0.7),
       river: bed('bandpass', 900, 0.9),
       fire: bed('highpass', 2400, 0.6),
+    };
+  }
+
+  /** Called every frame so positional sounds pan against the camera. */
+  setListener(x: number, y: number, z: number, yaw: number): void {
+    this.listener.x = x;
+    this.listener.y = y;
+    this.listener.z = z;
+    this.listener.yaw = yaw;
+  }
+
+  /**
+   * Plays a synthesised effect from a world position through a panner, so an
+   * enemy growl comes from the enemy. Falls back to the plain mix when there is
+   * no audio context yet.
+   */
+  playAt(name: SfxName, x: number, y: number, z: number): void {
+    const ctx = this.ambienceCtx ?? this.ensureContext();
+    if (!ctx || !this.ambienceMaster) {
+      this.play(name);
+      return;
+    }
+    const recipe = this.recipes[name];
+    if (!recipe) {
+      this.play(name);
+      return;
+    }
+
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    osc.type = (recipe.wave === 'noise' ? 'sawtooth' : recipe.wave === 'saw' ? 'sawtooth' : recipe.wave) as OscillatorType;
+    osc.frequency.setValueAtTime(recipe.from, now);
+    osc.frequency.exponentialRampToValueAtTime(Math.max(20, recipe.to), now + recipe.duration);
+
+    const gain = ctx.createGain();
+    const peak = (recipe.gain ?? 0.3) * 0.7;
+    gain.gain.setValueAtTime(peak, now);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + recipe.duration * (recipe.decay ?? 4) * 0.25);
+
+    const panner = ctx.createPanner();
+    panner.panningModel = 'HRTF';
+    panner.distanceModel = 'inverse';
+    panner.refDistance = 4;
+    panner.maxDistance = 40;
+    panner.rolloffFactor = 1.2;
+    panner.positionX.value = x;
+    panner.positionY.value = y;
+    panner.positionZ.value = z;
+
+    osc.connect(gain).connect(panner).connect(this.ambienceMaster);
+    osc.start(now);
+    osc.stop(now + recipe.duration + 0.05);
+    osc.onended = () => {
+      panner.disconnect();
+      gain.disconnect();
     };
   }
 
