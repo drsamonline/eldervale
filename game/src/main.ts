@@ -23,6 +23,7 @@ import { InventoryUI } from './ui/Inventory';
 import { CraftingUI } from './ui/Crafting';
 import { SkillsUI } from './ui/Skills';
 import { QuestLogUI } from './ui/QuestLog';
+import { StashUI } from './ui/Stash';
 import { MainMenu, type GameSettings } from './ui/MainMenu';
 import { LoadingScreen } from './ui/LoadingScreen';
 import { Minimap } from './ui/Minimap';
@@ -81,6 +82,7 @@ type InteractTarget =
   | { kind: 'exit' }
   | { kind: 'hearth' }
   | { kind: 'chest' }
+  | { kind: 'stash' }
   | null;
 
 type GameState = 'boot' | 'menu' | 'playing' | 'paused';
@@ -140,6 +142,7 @@ class Game {
   /** C-05: the enemy the camera is locked onto, if any. */
   private lockTarget: Enemy | null = null;
   private timerTick = 0;
+  private stashUI!: StashUI;
   private lockRing: THREE.Mesh | null = null;
   /** Snow ritual: three cultists at the north cairn, once per session. */
   private ritual: { started: boolean; done: boolean; ids: Set<string> } = {
@@ -322,6 +325,9 @@ class Game {
       if (need.questActive && !this.quests.active.some((q) => q.def.id === need.questActive)) return false;
       if (need.hasItem && this.inventory.countOf(need.hasItem) <= 0) return false;
       return true;
+    });
+    this.stashUI = new StashUI(this.inventory, this.bus, () => {
+      this.hud.setHotbar(this.inventory.toSave(), this.inventory.equipped);
     });
     this.inventoryUI = new InventoryUI(
       this.inventory,
@@ -520,6 +526,7 @@ class Game {
       this.minimap.resetFog();
       this.knownRecipes.clear();
       this.seenHints.clear();
+      this.stashUI.fromSave([]);
       this.dayNight.setTime(0.32);
     }
 
@@ -696,6 +703,7 @@ class Game {
         onHitPlayer: (damage, fromX, fromZ, attacker) => {
           if (!this.player) return;
           const result = this.player.takeDamage(damage, fromX, fromZ, attacker);
+          if (result === 'parried') attacker.applyPoise(999);
           if (result === 'hit' || result === 'dead') {
             this.combat.damagePlayer();
             this.hud.flashDamage();
@@ -740,6 +748,7 @@ class Game {
       quests: this.quests.toSave(),
       skills: this.skills.toSave(),
       recipes: [...this.knownRecipes],
+      stash: this.stashUI.toSave(),
       hints: [...this.seenHints],
       world: {
         timeOfDay: this.dayNight.timeOfDay,
@@ -789,6 +798,7 @@ class Game {
     for (const id of save.recipes ?? []) this.knownRecipes.add(id);
     this.seenHints.clear();
     for (const key of save.hints ?? []) this.seenHints.add(key);
+    this.stashUI.fromSave(save.stash ?? []);
 
     this.player.hp = Math.max(1, Math.min(this.player.maxHp, save.player.hp));
     this.player.stamina = Math.max(0, Math.min(this.player.maxStamina, save.player.stamina));
@@ -1203,6 +1213,7 @@ class Game {
     if (fog instanceof THREE.Fog) {
       this.weather.update(dt, player.position, this.dayNight.sun, this.dayNight.hemi, fog);
       this.world.wetness = this.weather.intensity;
+      this.world.setCeilingFade(this.engine.camera.position.y);
       this.audio.setListener(
         this.engine.camera.position.x,
         this.engine.camera.position.y,
@@ -1300,6 +1311,13 @@ class Game {
       }
     }
 
+    const stash = this.world.stashChest;
+    const stashDist = Math.hypot(stash.x - player.position.x, stash.z - player.position.z);
+    if (stashDist < 2.4 && stashDist < bestDist) {
+      bestDist = stashDist;
+      best = { kind: 'stash' };
+    }
+
     const chest = this.world.arenaChest;
     const chestDist = Math.hypot(chest.x - player.position.x, chest.z - player.position.z);
     if (chestDist < 2.4 && chestDist < bestDist && !chest.opened) {
@@ -1340,6 +1358,7 @@ class Game {
     else if (best.kind === 'door') this.hud.setPrompt(kbd + t('prompt.door', { name: best.door.name }));
     else if (best.kind === 'exit') this.hud.setPrompt(kbd + t('prompt.exit'));
     else if (best.kind === 'hearth') this.hud.setPrompt(kbd + t('prompt.hearth'));
+    else if (best.kind === 'stash') this.hud.setPrompt(kbd + t('prompt.stash'));
     else if (best.kind === 'chest')
       this.hud.setPrompt(kbd + (this.world.arenaChest.unlocked ? t('prompt.chest') : t('prompt.chestLocked')));
     else this.hud.setPrompt(kbd + t('prompt.lever'));
@@ -1378,6 +1397,13 @@ class Game {
       }
       this.audio.play('door');
       this.hud.toast(`Inside ${target.door.name}`, 'info');
+      return;
+    }
+
+    if (target.kind === 'stash') {
+      this.stashUI.open();
+      this.releasePointer();
+      this.audio.play('ui');
       return;
     }
 

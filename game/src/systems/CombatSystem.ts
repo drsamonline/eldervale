@@ -8,6 +8,8 @@ export type DamageType = 'physical' | 'fire' | 'frost';
 
 export interface SwingParams {
   damageType?: DamageType;
+  /** Heavy swings break poise far faster than light ones. */
+  heavy?: boolean;
   origin: THREE.Vector3;
   forward: THREE.Vector3;
   range: number;
@@ -269,6 +271,8 @@ export class CombatSystem {
       const landed = enemy.takeDamage(damage, params.origin.x, params.origin.z, params.knockback);
       if (landed) {
         hits++;
+        // Poise: heavy swings break a guard in two, light swings take five.
+        enemy.applyPoise((params.heavy ? 26 : 9) * guard);
         if (type === 'fire') enemy.applyBurn(3, 3);
         else if (type === 'frost') enemy.applySlow(3, 0.55);
         const colour =

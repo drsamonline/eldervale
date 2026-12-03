@@ -69,6 +69,8 @@ export interface SaveDataV3 {
   recipes?: string[];
   /** One-shot tutorial hints the player has already seen. */
   hints?: string[];
+  /** Village stash contents. */
+  stash?: Array<{ id: string; count: number; roll?: number }>;
   world: {
     timeOfDay: number;
     enemiesKilled: string[];
@@ -511,6 +513,15 @@ export class SaveSystem {
       skills: asSkills(rec.skills),
       recipes: asStringArray(rec.recipes),
       hints: asStringArray(rec.hints),
+      stash: Array.isArray(rec.stash)
+        ? (rec.stash as Array<Record<string, unknown>>)
+            .filter((entry) => typeof entry?.id === 'string' && isFiniteNumber(entry?.count))
+            .map((entry) => ({
+              id: entry.id as string,
+              count: Math.max(1, Math.round(entry.count as number)),
+              ...(isFiniteNumber(entry.roll) ? { roll: entry.roll } : {}),
+            }))
+        : [],
       world: asWorld(rec.world),
       settings: asSettings(rec.settings),
     };

@@ -652,6 +652,7 @@ export class Player extends Entity {
       halfAngle: heavy ? 1.15 : 0.95,
       damage: Math.round(this.attackDamage * (heavy ? 1.5 * (1 + this.skill.heavyDamage) : 1)),
       damageType: this.weaponType,
+      heavy,
       knockback: heavy ? 6.5 : 3.2,
     });
   }

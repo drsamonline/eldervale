@@ -48,7 +48,11 @@
     "ui.closeKey": "Close [{key}]",
     "settings.fov": "Field of view",
     "settings.brightness": "Brightness",
-    "settings.hudScale": "HUD scale"
+    "settings.hudScale": "HUD scale",
+    "stash.title": "Stash",
+    "stash.bag": "Bag",
+    "stash.chest": "Chest",
+    "prompt.stash": "Open the stash"
   },
   "hi": {
     "menu.new": "नया खेल",
@@ -98,6 +102,10 @@
     "ui.closeKey": "बंद करें [{key}]",
     "settings.fov": "दृष्टि क्षेत्र",
     "settings.brightness": "चमक",
-    "settings.hudScale": "HUD आकार"
+    "settings.hudScale": "HUD आकार",
+    "stash.title": "भंडार",
+    "stash.bag": "थैला",
+    "stash.chest": "संदूक",
+    "prompt.stash": "भंडार खोलें"
   }
 }

@@ -80,6 +80,14 @@ export class Enemy extends Entity {
   private slowTime = 0;
   private slowFactor = 1;
   private voiceCooldown = 0;
+  /** Poise pool; bosses take far more to break. */
+  private poise = 40;
+  private maxPoise = 40;
+  /**
+   * Seconds left on a poise break. Distinct from the 0.35 s hit flinch, which
+   * every hit causes — only a broken guard opens a shield.
+   */
+  private poiseBroken = 0;
   /** Pack behaviour: hounds flank, goblins form a line, everyone else charges. */
   private packRole: 'flank' | 'line' | 'charge' = 'charge';
   /** -1..1 offset that keeps pack members from sharing a lane. */
@@ -134,6 +142,8 @@ export class Enemy extends Entity {
     this.elite = opts.elite === true;
     this.arena = opts.arena ?? null;
     this.awake = this.arena === null;
+    this.maxPoise = this.boss ? 140 : this.elite ? 70 : opts.type === 'knight' ? 60 : 40;
+    this.poise = this.maxPoise;
     this.guard = opts.guard === true;
     // A stable per-enemy offset so a pack spreads out without any coordination.
     let hash = 0;
@@ -375,6 +385,7 @@ export class Enemy extends Entity {
 
     this.updateBossPhase();
     if (this.voiceCooldown > 0) this.voiceCooldown -= dt;
+    if (this.poiseBroken > 0) this.poiseBroken -= dt;
 
     // Damage over time, applied in fixed steps so it is frame-rate independent.
     if (this.burnTime > 0) {
@@ -645,7 +656,8 @@ export class Enemy extends Entity {
    * the stagger state, which drops the guard — that is the intended answer.
    */
   guardMultiplier(fromX: number, fromZ: number): number {
-    if (!this.guard || this.state === 'stagger' || this.state === 'dead') return 1;
+    // Only a broken guard opens a shield; the hit flinch does not.
+    if (!this.guard || this.poiseBroken > 0 || this.state === 'dead') return 1;
     const dx = fromX - this.position.x;
     const dz = fromZ - this.position.z;
     const length = Math.hypot(dx, dz);
@@ -655,6 +667,29 @@ export class Enemy extends Entity {
     const facingZ = Math.cos(this.root.rotation.y);
     const dot = (dx / length) * facingX + (dz / length) * facingZ;
     return dot < -0.35 ? 0.1 : 1;
+  }
+
+  /**
+   * Poise: heavy hits and parries break it, and a broken guard staggers. Light
+   * hits chip it, so trading still works but is slower than committing.
+   */
+  applyPoise(amount: number): void {
+    if (this.state === 'dead' || this.isDead) return;
+    this.poise -= amount;
+    if (this.poise > 0) return;
+    this.poise = this.maxPoise;
+    this.poiseBroken = 0.9;
+    this.stagger(0.9);
+  }
+
+  /** True while a broken guard leaves this enemy open. */
+  get isPoiseBroken(): boolean {
+    return this.poiseBroken > 0;
+  }
+
+  /** Current poise, for tests and debug overlays. */
+  get poiseValue(): number {
+    return Math.max(0, Math.round(this.poise));
   }
 
   /** Woken by an ally's shout rather than by the player walking in. */

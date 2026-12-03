@@ -178,6 +178,17 @@ export class InventorySystem {
   }
 
   /** Removes up to `count`; returns how many were removed. */
+  /** Takes `count` from one specific slot — used when a stack moves wholesale. */
+  removeAt(index: number, count: number): number {
+    const slot = this.slots[index];
+    if (!slot) return 0;
+    const taken = Math.min(count, slot.count);
+    slot.count -= taken;
+    if (slot.count <= 0) this.slots[index] = null;
+    this.bus.emit('inventory:changed', undefined as never);
+    return taken;
+  }
+
   remove(id: string, count = 1): number {
     let remaining = count;
     for (let i = this.slots.length - 1; i >= 0 && remaining > 0; i--) {

@@ -185,6 +185,10 @@ export class WorldBuilder {
     light.position.set(room.hearth.x, room.hearth.y + 1.3, room.hearth.z);
   }
 
+  /** Village stash chest, beside the well. */
+  readonly stashChest = { x: 3.4, z: 15.2 };
+  /** Dungeon ceiling; fades when the camera rises above it. */
+  private ceilingMesh: THREE.Mesh | null = null;
   /** Where the River's Debt surfaces once the far-bank chain is done. */
   readonly debtSite = { x: -34, z: 104 };
   /** Rune circle at the north cairn: lights when the snow ritual starts. */
@@ -225,12 +229,14 @@ export class WorldBuilder {
   build(terrain: Terrain, dayNight: DayNight): void {
     this.buildVillage(terrain, dayNight);
     this.buildShrine(terrain);
+    this.buildStashChest(terrain);
     this.buildRitualRune(terrain);
     this.buildStructures(terrain);
     // The dungeon is the only place where walking straight at the player fails,
     // so the navigation grid covers just its footprint.
     this.nav = new NavGrid({ minX: 48, maxX: 76, minZ: -86, maxZ: -44 }, this.colliders);
     this.buildDungeonUpper();
+    this.buildDungeonCeiling();
     this.buildBridge();
     this.buildNorthVillage(terrain);
     this.buildInteriors(terrain);
@@ -752,6 +758,73 @@ export class WorldBuilder {
       this.group.add(mesh);
       this.cameraObstacles.push(mesh);
     }
+  }
+
+  /**
+   * A slab over the dungeon so it stops being open to the sky. The camera rises
+   * above it when you look down the corridor, so the material is transparent and
+   * fades out rather than blocking the view.
+   */
+  private buildDungeonCeiling(): void {
+    const geometry = new THREE.PlaneGeometry(30, 44);
+    geometry.rotateX(Math.PI / 2);
+    const mesh = new THREE.Mesh(
+      geometry,
+      new THREE.MeshStandardMaterial({
+        color: 0x3a3730,
+        roughness: 0.95,
+        metalness: 0,
+        transparent: true,
+        opacity: 1,
+        side: THREE.DoubleSide,
+      }),
+    );
+    mesh.position.set(62, 7.2, -66);
+    mesh.receiveShadow = true;
+    this.group.add(mesh);
+    this.ceilingMesh = mesh;
+    this.ceilingY = 7.2;
+  }
+
+  /** Fades the ceiling when the camera is above it, so the view stays clear. */
+  setCeilingFade(cameraY: number): void {
+    const mesh = this.ceilingMesh;
+    if (!mesh) return;
+    const material = mesh.material as THREE.MeshStandardMaterial;
+    const above = cameraY > this.ceilingY - 0.4;
+    const target = above ? 0.12 : 1;
+    material.opacity += (target - material.opacity) * 0.15;
+    material.depthWrite = material.opacity > 0.6;
+  }
+
+  /** Height of the dungeon ceiling slab. */
+  ceilingY = 7.2;
+
+  /** A banded chest by the well: the village stash. */
+  private buildStashChest(terrain: Terrain): void {
+    const y = terrain.sampleHeight(this.stashChest.x, this.stashChest.z);
+    const parts: THREE.BufferGeometry[] = [];
+    parts.push(box(1.3, 0.75, 0.9, 0, 0.38, 0, 0x5a4128));
+    parts.push(box(1.36, 0.22, 0.96, 0, 0.82, -0.06, 0x6d5033));
+    parts.push(box(0.14, 0.8, 0.96, -0.5, 0.4, 0, 0x8a8f96));
+    parts.push(box(0.14, 0.8, 0.96, 0.5, 0.4, 0, 0x8a8f96));
+    const merged = mergeGeometries(parts, false);
+    parts.forEach((g) => g.dispose());
+    if (!merged) return;
+    merged.translate(this.stashChest.x, y, this.stashChest.z);
+    const mesh = new THREE.Mesh(merged, PROP_MATERIAL);
+    mesh.name = 'stash_chest';
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+    this.group.add(mesh);
+    this.colliders.push({
+      minX: this.stashChest.x - 0.75,
+      maxX: this.stashChest.x + 0.75,
+      minZ: this.stashChest.z - 0.55,
+      maxZ: this.stashChest.z + 0.55,
+      minY: y - 1,
+      maxY: y + 0.9,
+    });
   }
 
   /** A rune circle under the north cairn, lit only while the ritual runs. */

@@ -5,11 +5,11 @@
 **Status is audited against the code, not against commit messages.** Where a
 shipped feature covers only part of an item, it says what is missing.
 
-Totals: **41 shipped · 14 partial · 30 open** across 84 items (one row added after the list was written).
+Totals: **44 shipped · 14 partial · 27 open** across 84 items (one row added after the list was written).
 
 ---
 
-## A — Combat & feel (12) — 3 shipped, 5 partial, 4 open
+## A — Combat & feel (12) — 4 shipped, 5 partial, 3 open
 
 | ID | Enhancement | Status |
 | --- | --- | --- |
@@ -21,7 +21,7 @@ Totals: **41 shipped · 14 partial · 30 open** across 84 items (one row added a
 | C-06 | Stamina cost curve + exhaustion state at zero | **Partial** — stamina drains and regenerates; no exhausted state |
 | C-07 | Weapon classes with distinct clip timing and reach | **Partial** — 5 weapons differ in damage, stamina and element; timing is shared |
 | C-08 | Impact decals and hit sparks | Shipped — 5 sparks per hit and a scuff that fades over 7 s |
-| C-09 | Enemy stagger meter (poise) | **Partial** — parry staggers; no poise meter for heavy hits |
+| C-09 | Enemy stagger meter (poise) | Shipped — 40 poise, 9 per light hit, 26 per heavy, 0.9 s break |
 | C-10 | Aim-assist cone for the melee query | Open |
 | C-11 | Combat music state on first aggro | Open |
 | C-12 | Slash / blunt resistances | Open — fire and frost resistances shipped on a different axis |
@@ -41,11 +41,11 @@ Totals: **41 shipped · 14 partial · 30 open** across 84 items (one row added a
 | E-09 | Night-only spawns that despawn at dawn | Open |
 | E-10 | Difficulty scaling with a documented curve | Open |
 
-## C — World & level design (10) — 4 shipped, 1 partial, 5 open
+## C — World & level design (10) — 5 shipped, 1 partial, 4 open
 
 | ID | Enhancement | Status |
 | --- | --- | --- |
-| W-01 | Dungeon ceilings with camera-aware fade | Open |
+| W-01 | Dungeon ceilings with camera-aware fade | Shipped — a slab that fades to 0.12 when the camera rises above it |
 | W-02 | Enterable cottages, loading-free | Shipped — eight rooms, one per door |
 | W-03 | Second village across the river | Shipped |
 | W-04 | Weather: rain, snow, wet surfaces, lightning | Shipped |
@@ -69,7 +69,7 @@ Totals: **41 shipped · 14 partial · 30 open** across 84 items (one row added a
 | Q-07 | Cutscene camera on rails | Open |
 | Q-08 | Voice-over hooks per dialogue line | Open |
 
-## E — Inventory & progression (8) — 4 shipped, 2 partial, 2 open
+## E — Inventory & progression (8) — 5 shipped, 2 partial, 1 open
 
 | ID | Enhancement | Status |
 | --- | --- | --- |
@@ -78,7 +78,7 @@ Totals: **41 shipped · 14 partial · 30 open** across 84 items (one row added a
 | I-03 | Skill tree with branches and respec | Shipped — 9 nodes, respec |
 | I-04 | Item rarity tiers with roll variance | Shipped — three tiers, per-drop rolls, tinted slots |
 | I-05 | Drag-and-drop slot rearrangement | Open |
-| I-06 | Weight or slot pressure plus a stash | Open |
+| I-06 | Weight or slot pressure plus a stash | Shipped — a 24-slot village stash, saved with the game |
 | I-07 | Consumable quick-slots with cooldowns | **Partial** — hotbar shows items 1–4; no cooldowns |
 | I-08 | Tooltips comparing against equipped | **Partial** — detail panel only |
 
