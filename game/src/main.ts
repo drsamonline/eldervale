@@ -477,7 +477,7 @@ class Game {
     });
   }
 
-  private weaponDamageType(): 'physical' | 'fire' | 'frost' {
+  private weaponDamageType(): 'physical' | 'slash' | 'blunt' | 'fire' | 'frost' {
     const id = this.inventory.equipped;
     return (id ? this.inventory.getDef(id)?.damageType : undefined) ?? 'physical';
   }
@@ -1135,9 +1135,20 @@ class Game {
     try {
       const { loadSfxManifest } = await import('./audio/SfxLibrary');
       const { files, available } = await loadSfxManifest();
-      if (!available) return;
-      const swapped = this.audio.useRecorded(files);
-      this.hud.toast(`Loaded ${swapped} recorded sounds`, 'info');
+      if (available) {
+        const swapped = this.audio.useRecorded(files);
+        this.hud.toast(`Loaded ${swapped} recorded sounds`, 'info');
+      }
+      // Q-08: recorded dialogue lines, if a voice pack is present.
+      const voice = await fetch('audio/vo.json', { cache: 'no-cache' }).catch(() => null);
+      if (voice?.ok) {
+        const data = (await voice.json()) as { lines?: Array<{ id: string; url: string }> };
+        const map = new Map<string, string>();
+        for (const line of data.lines ?? []) {
+          if (line?.id && line?.url) map.set(line.id, line.url);
+        }
+        if (map.size > 0) this.dialogueUI.setVoiceLines(map);
+      }
     } catch {
       // No pack: keep the synthesis.
     }

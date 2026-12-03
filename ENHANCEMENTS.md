@@ -5,11 +5,11 @@
 **Status is audited against the code, not against commit messages.** Where a
 shipped feature covers only part of an item, it says what is missing.
 
-Totals: **66 shipped · 12 partial · 6 open** across 84 items (one row added after the list was written).
+Totals: **69 shipped · 11 partial · 3 open** across 84 items (one row added after the list was written).
 
 ---
 
-## A — Combat & feel (12) — 10 shipped, 1 partial, 1 open
+## A — Combat & feel (12) — 11 shipped, 0 partial, 1 open
 
 | ID | Enhancement | Status |
 | --- | --- | --- |
@@ -56,7 +56,7 @@ Totals: **66 shipped · 12 partial · 6 open** across 84 items (one row added af
 | W-09 | Grass patches as instanced billboards | Open |
 | W-10 | Seasonal palette swap from one config object | Open |
 
-## D — Quests & narrative (8) — 6 shipped, 0 partial, 2 open
+## D — Quests & narrative (8) — 7 shipped, 0 partial, 1 open
 
 | ID | Enhancement | Status |
 | --- | --- | --- |
@@ -109,7 +109,7 @@ Totals: **66 shipped · 12 partial · 6 open** across 84 items (one row added af
 | A-06 | Recorded CC0 packs instead of synthesised SFX | Shipped as a seam — `public/audio/sfx.json` swaps in CC0 files; synthesis is the default |
 | — | Ambient beds: wind, river, hearth | Shipped (added after this list was written) |
 
-## H — Performance & engineering (10) — 4 shipped, 2 partial, 4 open
+## H — Performance & engineering (10) — 5 shipped, 1 partial, 3 open
 
 | ID | Enhancement | Status |
 | --- | --- | --- |

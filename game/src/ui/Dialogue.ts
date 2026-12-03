@@ -19,6 +19,8 @@ export interface DialogueChoice {
 
 export interface DialogueNode {
   text: string;
+  /** Q-08: id of a recorded line, e.g. "elder_root_01". */
+  vo?: string;
   choices?: DialogueChoice[];
 }
 
@@ -84,6 +86,7 @@ export class Dialogue {
     this.nameEl.textContent = npc.name;
     this.root.classList.remove('hidden');
     this.setText(node.text);
+    this.playVoice();
     this.bus.emit('npc:talked', { id: npcId });
     return true;
   }
@@ -118,6 +121,16 @@ export class Dialogue {
     this.renderChoices();
   }
 
+  /** Q-08: line id -> recorded file. Absent ids simply stay silent. */
+  private voiceLines = new Map<string, string>();
+  private voiceBase = '';
+
+  /** Called by the game once the voice manifest has loaded. */
+  setVoiceLines(lines: Map<string, string>, base = ''): void {
+    this.voiceLines = lines;
+    this.voiceBase = base;
+  }
+
   /** Set by the game: decides whether a conditional choice is offered. */
   private canShow: (choice: DialogueChoice) => boolean = () => true;
 
@@ -129,6 +142,21 @@ export class Dialogue {
   private visibleChoices(): DialogueChoice[] {
     const choices = this.node?.choices ?? [];
     return choices.filter((choice) => !choice.requires || this.canShow(choice));
+  }
+
+  /** Plays a recorded line if one exists for this node; silence otherwise. */
+  private playVoice(): void {
+    const id = this.node?.vo;
+    if (!id) return;
+    const url = this.voiceLines.get(id);
+    if (!url) return;
+    try {
+      const audio = new Audio(`${this.voiceBase}${url}`);
+      audio.volume = 0.9;
+      void audio.play().catch(() => undefined);
+    } catch {
+      // No recorded line, or the browser refused to play it: stay silent.
+    }
   }
 
   private renderChoices(): void {

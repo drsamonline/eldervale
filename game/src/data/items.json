@@ -8,7 +8,7 @@
       "stack": 1,
       "icon": "SW",
       "desc": "A chipped village blade. Damage 12.",
-      "damageType": "physical",
+      "damageType": "slash",
       "rarity": "common",
       "stats": {
         "damage": 12
@@ -23,7 +23,7 @@
       "stack": 1,
       "icon": "IS",
       "desc": "Well-balanced and freshly oiled. Damage 20.",
-      "damageType": "physical",
+      "damageType": "slash",
       "rarity": "common",
       "stats": {
         "damage": 20
@@ -116,7 +116,7 @@
       "name": "Ember Blade",
       "type": "weapon",
       "damage": 16,
-      "damageType": "fire",
+      "damageType": "slash",
       "stack": 1,
       "icon": "EB",
       "desc": "Edge quenched in goblin fire. 16 damage, and it burns for 3 s.",
@@ -131,7 +131,7 @@
       "name": "Frost Edge",
       "type": "weapon",
       "damage": 14,
-      "damageType": "frost",
+      "damageType": "slash",
       "stack": 1,
       "icon": "FE",
       "desc": "Cold enough to bite. 14 damage, and it slows what it cuts.",
@@ -179,7 +179,7 @@
         "damage": 8,
         "stamina": 0.1
       },
-      "damageType": "physical",
+      "damageType": "slash",
       "rarity": "common",
       "weaponClass": "light"
     },
@@ -207,7 +207,7 @@
         "damage": 18,
         "stamina": 0.15
       },
-      "damageType": "physical",
+      "damageType": "blunt",
       "rarity": "uncommon",
       "weaponClass": "heavy"
     },

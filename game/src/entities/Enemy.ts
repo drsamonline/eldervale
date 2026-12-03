@@ -16,7 +16,7 @@ export interface EnemyStats {
   /** Bigger, tougher, worth more. */
   elite?: boolean;
   /** Damage multipliers per element: 1.5 = weak to it, 0.6 = resists it. */
-  resist?: { fire?: number; frost?: number };
+  resist?: { slash?: number; blunt?: number; fire?: number; frost?: number };
   /** Carries a shield: frontal hits are mostly absorbed unless staggered. */
   guard?: boolean;
   /** Fights at range, then closes to melee once bloodied. */
@@ -739,7 +739,8 @@ export class Enemy extends Entity {
   }
 
   /** Element multiplier for this enemy; 1 when it has no opinion. */
-  damageMultiplier(type: 'physical' | 'fire' | 'frost'): number {
+  damageMultiplier(type: 'physical' | 'slash' | 'blunt' | 'fire' | 'frost'): number {
+    // Armour that stops an edge does little against a hook, and the reverse.
     if (type === 'physical') return 1;
     return this.stats.resist?.[type] ?? 1;
   }

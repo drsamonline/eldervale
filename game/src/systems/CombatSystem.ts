@@ -4,7 +4,7 @@ import type { AudioManager } from '../audio/AudioManager';
 import type { Enemy } from '../entities/Enemy';
 import type { Player } from '../entities/Player';
 
-export type DamageType = 'physical' | 'fire' | 'frost';
+export type DamageType = 'physical' | 'slash' | 'blunt' | 'fire' | 'frost';
 
 export interface SwingParams {
   damageType?: DamageType;
@@ -48,6 +48,58 @@ interface Projectile {
  */
 /** Scratch vectors so the hit path allocates nothing. */
 const scratchHit = new THREE.Vector3();
+
+/**
+ * P-06: one glyph atlas for every damage number. Digits and the two signs are
+ * rasterised once at 32x64; a number is then blitted character by character,
+ * which skips font shaping on every hit.
+ */
+const GLYPHS = '0123456789+-';
+const GLYPH_W = 32;
+const GLYPH_H = 64;
+let glyphAtlas: HTMLCanvasElement | null = null;
+
+function buildGlyphAtlas(): HTMLCanvasElement {
+  const canvas = document.createElement('canvas');
+  canvas.width = GLYPH_W * GLYPHS.length;
+  canvas.height = GLYPH_H;
+  const ctx = canvas.getContext('2d');
+  if (ctx) {
+    ctx.font = 'bold 44px ui-sans-serif, system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = '#ffffff';
+    for (const [index, glyph] of [...GLYPHS].entries()) {
+      ctx.fillText(glyph, index * GLYPH_W + GLYPH_W / 2, GLYPH_H / 2);
+    }
+  }
+  return canvas;
+}
+
+/** Draws `text` centred in a 128 px canvas by blitting glyphs from the atlas. */
+function blitNumber(
+  ctx: CanvasRenderingContext2D,
+  atlas: HTMLCanvasElement,
+  text: string,
+  width: number,
+  colour: string,
+): void {
+  const glyphs = [...text];
+  const total = glyphs.length * GLYPH_W;
+  let x = (width - total) / 2;
+  ctx.save();
+  ctx.globalCompositeOperation = 'source-over';
+  // Tint: draw the white glyphs, then multiply the colour through.
+  for (const glyph of glyphs) {
+    const index = GLYPHS.indexOf(glyph);
+    if (index >= 0) ctx.drawImage(atlas, index * GLYPH_W, 0, GLYPH_W, GLYPH_H, x, 0, GLYPH_W, GLYPH_H);
+    x += GLYPH_W;
+  }
+  ctx.globalCompositeOperation = 'source-in';
+  ctx.fillStyle = colour;
+  ctx.fillRect(0, 0, width, GLYPH_H);
+  ctx.restore();
+}
 const scratchAim = new THREE.Vector3();
 
 export class CombatSystem {
@@ -285,7 +337,8 @@ export class CombatSystem {
         if (dot < cosHalf) continue;
       }
 
-      const type = params.damageType ?? 'physical';
+      // 'physical' falls back to slash so older callers keep working.
+      const type = params.damageType === 'physical' || !params.damageType ? 'slash' : params.damageType;
       // Elemental resistance, then the shield: a knight facing you absorbs the
       // hit, so the answer is to parry and strike while it is staggered.
       const guard = enemy.guardMultiplier(params.origin.x, params.origin.z);
@@ -329,15 +382,9 @@ export class CombatSystem {
     if (!entry) return;
     const { ctx, canvas, sprite, texture } = entry;
     if (ctx) {
+      if (!glyphAtlas) glyphAtlas = buildGlyphAtlas();
       ctx.clearRect(0, 0, canvas.width, canvas.height);
-      ctx.font = 'bold 44px ui-sans-serif, system-ui, sans-serif';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.lineWidth = 6;
-      ctx.strokeStyle = 'rgba(0,0,0,0.85)';
-      ctx.strokeText(text, 64, 34);
-      ctx.fillStyle = `#${color.toString(16).padStart(6, '0')}`;
-      ctx.fillText(text, 64, 34);
+      blitNumber(ctx, glyphAtlas, text, canvas.width, `#${color.toString(16).padStart(6, '0')}`);
       texture.needsUpdate = true;
     }
     sprite.position.set(

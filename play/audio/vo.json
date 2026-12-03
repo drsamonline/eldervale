@@ -1,0 +1,4 @@
+{
+  "_note": "Recorded dialogue lines. Keys match the `vo` field on a dialogue node in game/src/data/dialogue.json. Empty by default: every line stays silent rather than blocking.",
+  "lines": []
+}

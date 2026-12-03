@@ -14,7 +14,7 @@ export interface ItemDef {
   name: string;
   type: 'weapon' | 'consumable' | 'material' | 'armor' | 'trinket';
   /** Riders on a weapon: fire burns, frost slows, physical hits hardest. */
-  damageType?: 'physical' | 'fire' | 'frost';
+  damageType?: 'physical' | 'slash' | 'blunt' | 'fire' | 'frost';
   /** Drop tier; decides the roll range and the bag's tint. */
   rarity?: Rarity;
   /** Swing profile: light is fast and short, heavy is slow and long. */

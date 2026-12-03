@@ -98,7 +98,7 @@ export class Player extends Entity {
   private damageReduction = 0;
   private staminaBonus = 0;
   private skill = { ...EMPTY_SKILL };
-  private weaponType: 'physical' | 'fire' | 'frost' = 'physical';
+  private weaponType: 'physical' | 'slash' | 'blunt' | 'fire' | 'frost' = 'slash';
   private readonly baseStamina = 100;
   hp = 100;
   stamina = 100;
@@ -353,7 +353,7 @@ export class Player extends Entity {
     this.root.visible = !this.root.visible;
   }
 
-  setWeaponType(type: 'physical' | 'fire' | 'frost'): void {
+  setWeaponType(type: 'physical' | 'slash' | 'blunt' | 'fire' | 'frost'): void {
     this.weaponType = type;
   }
 

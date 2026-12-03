@@ -42,7 +42,8 @@
               "text": "Farewell.",
               "action": "close"
             }
-          ]
+          ],
+          "vo": "elder_root_01"
         },
         "lore": {
           "text": "Ash fell for three days when the old road opened. The goblins followed it down. We shut the gate and waited for someone like you.",
