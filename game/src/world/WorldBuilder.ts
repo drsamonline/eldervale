@@ -57,6 +57,8 @@ export interface EnemySpawn {
   type: EnemySpawnType;
   position: THREE.Vector3;
   patrolRadius: number;
+  /** Optional authored loop; enemies walk it while idle. */
+  patrolRoute?: Array<{ x: number; z: number }>;
   boss?: boolean;
   /** Bosses sleep until the player walks into this circle. */
   arena?: { x: number; z: number; r: number };
@@ -155,6 +157,27 @@ export class WorldBuilder {
   readonly groundMeshes: THREE.Object3D[] = [];
   readonly herbs: HerbSpawn[] = [];
   readonly enemySpawns: EnemySpawn[] = [];
+  /** Authored patrol loops, referenced by name from the spawn table. */
+  private readonly patrolRoutes: Record<string, Array<{ x: number; z: number }>> = {
+    village_east: [
+      { x: 38, z: 30 },
+      { x: 52, z: 30 },
+      { x: 52, z: 42 },
+      { x: 38, z: 42 },
+    ],
+    bridge_north: [
+      { x: -4, z: 10 },
+      { x: 4, z: 10 },
+      { x: 4, z: -6 },
+      { x: -4, z: -6 },
+    ],
+    dungeon_hall: [
+      { x: 58, z: -50 },
+      { x: 66, z: -50 },
+      { x: 66, z: -60 },
+      { x: 58, z: -60 },
+    ],
+  };
   /** Coarse navigation for the dungeon; null until build() has run. */
   nav: NavGrid | null = null;
   readonly npcSpawns: NpcSpawn[] = [];
@@ -1385,6 +1408,7 @@ export class WorldBuilder {
       z: number;
       radius: number;
       count: number;
+      route?: 'village_east' | 'bridge_north' | 'dungeon_hall';
       type:
         | 'goblin'
         | 'hound'
@@ -1396,7 +1420,7 @@ export class WorldBuilder {
         | 'ferryman'
   | 'debt';
     }> = [
-      { x: 44, z: 34, radius: 9, count: 2, type: 'goblin' },
+      { x: 44, z: 34, radius: 9, count: 2, type: 'goblin', route: 'village_east' },
       { x: -46, z: 30, radius: 10, count: 2, type: 'hound' },
       { x: 20, z: -52, radius: 9, count: 2, type: 'goblin' },
       { x: 52, z: -18, radius: 8, count: 2, type: 'archer' },
@@ -1417,6 +1441,7 @@ export class WorldBuilder {
           type: zone.type,
           position: new THREE.Vector3(x, y, z),
           patrolRadius: zone.radius,
+          ...(zone.route ? { patrolRoute: this.patrolRoutes[zone.route] } : {}),
         });
       }
     }

@@ -249,6 +249,10 @@
       #inventory .panel { width: min(760px, 94vw); }
       .inv-wrap { display: grid; grid-template-columns: 1fr 220px; gap: 16px; }
       #inv-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
+      .set-head { margin: 14px 0 6px; font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink-dim); }
+      .pad-binds { display: grid; grid-template-columns: 1fr auto; gap: 4px 10px; font-size: 12px; }
+      .pad-binds button { font-size: 11px; padding: 3px 8px; }
+      .pad-binds button.armed { border-color: var(--gold); color: var(--gold); }
       .shop-gold { font-size: 11px; letter-spacing: 0.12em; color: var(--gold); margin-bottom: 8px; }
       .shop-row {
         display: flex; align-items: center; gap: 10px; padding: 7px 0;
@@ -659,6 +663,8 @@
             </select>
           </div>
           <div class="set-row"><label data-i18n="settings.resetShort">Reset</label><button id="set-reset" class="small" data-i18n="settings.reset">Restore defaults</button></div>
+          <h4 class="set-head" data-i18n="settings.pad">Controller</h4>
+          <div id="pad-binds" class="pad-binds"></div>
           <div class="set-row">
             <label for="set-quality" data-i18n="settings.quality">Quality preset</label>
             <select id="set-quality">

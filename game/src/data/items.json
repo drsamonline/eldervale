@@ -12,7 +12,8 @@
       "rarity": "common",
       "stats": {
         "damage": 12
-      }
+      },
+      "weaponClass": "medium"
     },
     {
       "id": "iron_sword",
@@ -26,7 +27,8 @@
       "rarity": "common",
       "stats": {
         "damage": 20
-      }
+      },
+      "weaponClass": "medium"
     },
     {
       "id": "health_potion",
@@ -121,7 +123,8 @@
       "rarity": "uncommon",
       "stats": {
         "damage": 16
-      }
+      },
+      "weaponClass": "medium"
     },
     {
       "id": "frost_edge",
@@ -135,7 +138,8 @@
       "rarity": "uncommon",
       "stats": {
         "damage": 14
-      }
+      },
+      "weaponClass": "medium"
     },
     {
       "id": "bog_heart",
@@ -176,7 +180,8 @@
         "stamina": 0.1
       },
       "damageType": "physical",
-      "rarity": "common"
+      "rarity": "common",
+      "weaponClass": "light"
     },
     {
       "id": "hunter_charm",
@@ -203,7 +208,8 @@
         "stamina": 0.15
       },
       "damageType": "physical",
-      "rarity": "uncommon"
+      "rarity": "uncommon",
+      "weaponClass": "heavy"
     },
     {
       "id": "debt_scale",

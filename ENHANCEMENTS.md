@@ -5,11 +5,11 @@
 **Status is audited against the code, not against commit messages.** Where a
 shipped feature covers only part of an item, it says what is missing.
 
-Totals: **53 shipped · 13 partial · 19 open** across 84 items (one row added after the list was written).
+Totals: **56 shipped · 13 partial · 16 open** across 84 items (one row added after the list was written).
 
 ---
 
-## A — Combat & feel (12) — 6 shipped, 4 partial, 2 open
+## A — Combat & feel (12) — 7 shipped, 3 partial, 2 open
 
 | ID | Enhancement | Status |
 | --- | --- | --- |
@@ -19,14 +19,14 @@ Totals: **53 shipped · 13 partial · 19 open** across 84 items (one row added a
 | C-04 | Directional attacks — thrust / left / right from stick input | Open |
 | C-05 | Lock-on target cycling and camera framing | Shipped — `R` locks and cycles; the camera eases onto the target |
 | C-06 | Stamina cost curve + exhaustion state at zero | Shipped — zero stamina winds you for 2.5 s: no sprint, no swing |
-| C-07 | Weapon classes with distinct clip timing and reach | **Partial** — 5 weapons differ in damage, stamina and element; timing is shared |
+| C-07 | Weapon classes with distinct clip timing and reach | Shipped — light 0.34 s / 2.0 m, medium 0.5 s / 2.3 m, heavy 0.72 s / 2.9 m |
 | C-08 | Impact decals and hit sparks | Shipped — 5 sparks per hit and a scuff that fades over 7 s |
 | C-09 | Enemy stagger meter (poise) | Shipped — 40 poise, 9 per light hit, 26 per heavy, 0.9 s break |
 | C-10 | Aim-assist cone for the melee query | Shipped — the arc bends up to ~31° onto a nearby target |
 | C-11 | Combat music state on first aggro | Open |
 | C-12 | Slash / blunt resistances | Open — fire and frost resistances shipped on a different axis |
 
-## B — Enemies & AI (10) — 7 shipped, 0 partial, 3 open
+## B — Enemies & AI (10) — 8 shipped, 0 partial, 2 open
 
 | ID | Enhancement | Status |
 | --- | --- | --- |
@@ -35,7 +35,7 @@ Totals: **53 shipped · 13 partial · 19 open** across 84 items (one row added a
 | E-03 | Pack behaviour: wolves flank, goblins hold a line | Shipped — per-enemy role and offset, plus separation |
 | E-04 | Waypoint navigation instead of straight-line chase | Shipped — BFS flow field over the dungeon grid |
 | E-05 | Alert propagation across a camp | Shipped — a shout wakes the same type within 14 m, once |
-| E-06 | Patrol routes authored in data | Open — patrols pick random points |
+| E-06 | Patrol routes authored in data | Shipped — named loops per spawn, walked corner to corner |
 | E-07 | Death variants chosen by hit direction | Open |
 | E-08 | Enemy vocalisations on state transitions | Shipped — growl, swing, death cry |
 | E-09 | Night-only spawns that despawn at dawn | Shipped — three hounds at dusk, removed at dawn |
@@ -124,11 +124,11 @@ Totals: **53 shipped · 13 partial · 19 open** across 84 items (one row added a
 | P-09 | Deterministic RNG seeded from the save | Open |
 | P-10 | Dispose audit across respawns | Shipped — 3 cycles, zero growth |
 
-## I — Accessibility & platforms (6) — 4 shipped, 1 partial, 1 open
+## I — Accessibility & platforms (6) — 5 shipped, 0 partial, 1 open
 
 | ID | Enhancement | Status |
 | --- | --- | --- |
-| X-01 | Remappable gamepad buttons and deadzone | **Partial** — keyboard remap and glyph detection; buttons not remappable |
+| X-01 | Remappable gamepad buttons and deadzone | Shipped — pad buttons rebind from the settings panel; deadzone is fixed |
 | X-02 | Colour-blind-safe palette toggle | Shipped — two palettes |
 | X-03 | Reduced motion | Shipped |
 | X-04 | Full keyboard-only play | Open — camera needs the mouse |

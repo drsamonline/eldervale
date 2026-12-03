@@ -396,6 +396,7 @@ class Game {
       this.player?.setBonuses(this.inventory.bonuses());
       this.player?.setWeaponType(this.weaponDamageType());
       this.player?.setWeaponDamage(this.inventory.weaponDamage());
+      this.player?.setWeaponProfile(this.inventory.weaponProfile());
       this.player?.setGearVisual(this.inventory.equippedArmourId(), this.inventory.equippedTrinketId());
       this.refreshKnownRecipes();
     });
@@ -642,6 +643,7 @@ class Game {
       if (this.killedEnemyIds.has(spawn.id)) continue;
       this.addEnemy(spawn.id, spawn.type, spawn.position.x, spawn.position.y, spawn.position.z, {
         patrolRadius: spawn.patrolRadius,
+        patrolRoute: spawn.patrolRoute,
         boss: spawn.boss === true,
         arena: spawn.arena,
       });
@@ -660,6 +662,7 @@ class Game {
     z: number,
     options: {
       patrolRadius?: number;
+      patrolRoute?: Array<{ x: number; z: number }>;
       boss?: boolean;
       arena?: { x: number; z: number; r: number };
     } = {},
@@ -708,6 +711,7 @@ class Game {
           resist: def.resist,
         },
         patrolRadius: options.patrolRadius ?? 6,
+        patrolRoute: options.patrolRoute,
         boss: options.boss === true,
         ranged: def.ranged === true,
         elite: def.elite === true,
@@ -830,6 +834,7 @@ class Game {
     this.player.setEquipped(this.inventory.equipped);
     this.player.setBonuses(this.inventory.bonuses());
     this.player.setWeaponDamage(this.inventory.weaponDamage());
+    this.player.setWeaponProfile(this.inventory.weaponProfile());
     this.player.setGearVisual(this.inventory.equippedArmourId(), this.inventory.equippedTrinketId());
     this.player.setSkillModifiers(this.skills.modifiers());
     this.player.setWeaponType(this.weaponDamageType());
@@ -1193,6 +1198,7 @@ class Game {
         if (input.wasPressed(`choice${i + 1}` as ActionName)) this.useHotbarSlot(i);
       }
     }
+    if (!el('settings').classList.contains('hidden')) this.menu.pollPadRebind();
     if (this.photoMode && input.wasPressed('screenshot')) {
       this.captureScreenshot();
     }

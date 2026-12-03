@@ -108,6 +108,8 @@ export class Enemy extends Entity {
   private readonly patrolCenter = new THREE.Vector3();
   private readonly patrolTarget = new THREE.Vector3();
   private readonly patrolRadius: number;
+  private readonly patrolRoute: Array<{ x: number; z: number }> | null;
+  private patrolIndex = 0;
   private stateTimer = 0;
   /** Public so the HUD can read wind-up progress for the telegraph ring. */
   attackTimer = 0;
@@ -128,6 +130,8 @@ export class Enemy extends Entity {
       ranged?: boolean;
       elite?: boolean;
       arena?: { x: number; z: number; r: number };
+      /** Authored patrol loop; when present the enemy walks it instead of wandering. */
+      patrolRoute?: Array<{ x: number; z: number }>;
       guard?: boolean;
       hybrid?: boolean;
     },
@@ -161,6 +165,7 @@ export class Enemy extends Entity {
     if (this.elite) asset.root.scale.multiplyScalar(1.22);
     this.deps = deps;
     this.patrolRadius = opts.patrolRadius;
+    this.patrolRoute = opts.patrolRoute && opts.patrolRoute.length > 1 ? opts.patrolRoute : null;
 
     this.root.add(asset.root);
     this.mixer = new THREE.AnimationMixer(asset.root);
@@ -601,14 +606,22 @@ export class Enemy extends Entity {
       this.velocity.z *= 0.85;
       this.play('idle', 0.2);
       if (this.stateTimer <= 0) {
-        const angle = Math.random() * Math.PI * 2;
-        const radius = Math.random() * this.patrolRadius;
-        this.patrolTarget.set(
-          this.patrolCenter.x + Math.cos(angle) * radius,
-          0,
-          this.patrolCenter.z + Math.sin(angle) * radius,
-        );
-        this.stateTimer = 2.5 + Math.random() * 3;
+        if (this.patrolRoute) {
+          // Authored route: walk the loop, pause briefly at each corner.
+          this.patrolIndex = (this.patrolIndex + 1) % this.patrolRoute.length;
+          const waypoint = this.patrolRoute[this.patrolIndex]!;
+          this.patrolTarget.set(waypoint.x, 0, waypoint.z);
+          this.stateTimer = 0.8 + Math.random() * 1.2;
+        } else {
+          const angle = Math.random() * Math.PI * 2;
+          const radius = Math.random() * this.patrolRadius;
+          this.patrolTarget.set(
+            this.patrolCenter.x + Math.cos(angle) * radius,
+            0,
+            this.patrolCenter.z + Math.sin(angle) * radius,
+          );
+          this.stateTimer = 2.5 + Math.random() * 3;
+        }
       }
       return;
     }

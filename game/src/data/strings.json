@@ -54,7 +54,8 @@
     "stash.chest": "Chest",
     "prompt.stash": "Open the stash",
     "shop.title": "Trader",
-    "prompt.shop": "Trade"
+    "prompt.shop": "Trade",
+    "settings.pad": "Controller"
   },
   "hi": {
     "menu.new": "नया खेल",
@@ -110,6 +111,7 @@
     "stash.chest": "संदूक",
     "prompt.stash": "भंडार खोलें",
     "shop.title": "व्यापारी",
-    "prompt.shop": "व्यापार करें"
+    "prompt.shop": "व्यापार करें",
+    "settings.pad": "कंट्रोलर"
   }
 }

@@ -148,6 +148,7 @@ export class Player extends Entity {
   /** Distance walked since the last footstep, in metres. */
   private stepDistance = 0;
   private weaponDamage = 0;
+  private weaponProfile = { windup: 0.12, total: 0.5, range: 2.3, damageScale: 1 };
   /** Seconds left winded after stamina hits zero. */
   private exhausted = 0;
   private photoMode = false;
@@ -237,6 +238,11 @@ export class Player extends Entity {
   /** Weapon damage from the item data, so a crafted blade is not a downgrade. */
   setWeaponDamage(damage: number): void {
     this.weaponDamage = damage;
+  }
+
+  /** Light weapons swing faster and shorter, heavy ones slower and wider. */
+  setWeaponProfile(profile: { windup: number; total: number; range: number; damageScale: number }): void {
+    this.weaponProfile = profile;
   }
 
   get attackDamage(): number {
@@ -635,18 +641,18 @@ export class Player extends Entity {
 
     if (this.state === 'attack1' || this.state === 'attack2') {
       this.attackTime += dt;
-      if (!this.attackDidHit && this.attackTime >= ATTACK_WINDUP) {
+      if (!this.attackDidHit && this.attackTime >= this.weaponProfile.windup) {
         this.attackDidHit = true;
         this.resolveSwing();
       }
       // Attack buffering: a press any time after the wind-up queues the next
       // swing. The combo window still decides whether it chains cleanly; a late
       // press still lands instead of being eaten.
-      if (this.deps.input.wasPressed('attack') && this.attackTime > ATTACK_WINDUP) {
+      if (this.deps.input.wasPressed('attack') && this.attackTime > this.weaponProfile.windup) {
         if (this.state === 'attack1') this.attackQueued = true;
         else this.attackBuffered = true;
       }
-      if (this.attackTime > ATTACK_TOTAL + 0.12) {
+      if (this.attackTime > this.weaponProfile.total + 0.12) {
         if (this.attackBuffered) {
           this.attackBuffered = false;
           this.attackQueued = false;
@@ -664,9 +670,11 @@ export class Player extends Entity {
     this.deps.combat.playerSwing({
       origin: this.position,
       forward,
-      range: heavy ? 2.6 : 2.3,
+      range: heavy ? this.weaponProfile.range + 0.3 : this.weaponProfile.range,
       halfAngle: heavy ? 1.15 : 0.95,
-      damage: Math.round(this.attackDamage * (heavy ? 1.5 * (1 + this.skill.heavyDamage) : 1)),
+      damage: Math.round(
+        this.attackDamage * this.weaponProfile.damageScale * (heavy ? 1.5 * (1 + this.skill.heavyDamage) : 1),
+      ),
       damageType: this.weaponType,
       heavy,
       knockback: heavy ? 6.5 : 3.2,

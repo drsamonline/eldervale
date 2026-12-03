@@ -17,6 +17,8 @@ export interface ItemDef {
   damageType?: 'physical' | 'fire' | 'frost';
   /** Drop tier; decides the roll range and the bag's tint. */
   rarity?: Rarity;
+  /** Swing profile: light is fast and short, heavy is slow and long. */
+  weaponClass?: 'light' | 'medium' | 'heavy';
   /** Which gear set this piece belongs to. */
   set?: string;
   stats?: ItemStats;
@@ -245,6 +247,14 @@ export class InventorySystem {
     if (eq.armor !== undefined) this.armor = eq.armor && this.defs.has(eq.armor) ? eq.armor : null;
     if (eq.trinket !== undefined) this.trinket = eq.trinket && this.defs.has(eq.trinket) ? eq.trinket : null;
     this.changed();
+  }
+
+  /** Swing profile of the equipped weapon, defaulting to medium. */
+  weaponProfile(): { windup: number; total: number; range: number; damageScale: number } {
+    const cls = this.equipped ? this.defs.get(this.equipped)?.weaponClass : undefined;
+    if (cls === 'light') return { windup: 0.08, total: 0.34, range: 2.0, damageScale: 0.85 };
+    if (cls === 'heavy') return { windup: 0.2, total: 0.72, range: 2.9, damageScale: 1.25 };
+    return { windup: 0.12, total: 0.5, range: 2.3, damageScale: 1 };
   }
 
   /**

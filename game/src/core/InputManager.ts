@@ -96,6 +96,16 @@ export class InputManager {
 
   private readonly canvas: HTMLCanvasElement;
   private bindings: Bindings;
+  /** Pad button index -> action. Defaults match the standard mapping. */
+  private padBindings: Record<number, ActionName> = {
+    0: 'jump',
+    1: 'dodge',
+    2: 'interact',
+    3: 'block',
+    4: 'lockOn',
+    5: 'attack',
+    7: 'heavy',
+  };
   private readonly down = new Set<ActionName>();
   private readonly pressed = new Set<ActionName>();
   private readonly mouseLook = { x: 0, y: 0 };
@@ -163,6 +173,31 @@ export class InputManager {
       return 'xbox';
     }
     return 'keyboard';
+  }
+
+  /** Reassigns one pad button; the previous owner of that action is cleared. */
+  setPadBinding(action: ActionName, button: number): void {
+    for (const [index, bound] of Object.entries(this.padBindings)) {
+      if (bound === action) delete this.padBindings[Number(index)];
+    }
+    this.padBindings[button] = action;
+  }
+
+  /** Current pad map, for the settings panel. */
+  getPadBindings(): Record<number, ActionName> {
+    return { ...this.padBindings };
+  }
+
+  applyPadBindings(map: Record<number, string>): void {
+    const next: Record<number, ActionName> = {};
+    for (const [index, action] of Object.entries(map)) {
+      if (typeof action === 'string') next[Number(index)] = action as ActionName;
+    }
+    if (Object.keys(next).length > 0) this.padBindings = next;
+  }
+
+  resetPadBindings(): void {
+    this.padBindings = { 0: 'jump', 1: 'dodge', 2: 'interact', 3: 'block', 4: 'lockOn', 5: 'attack', 7: 'heavy' };
   }
 
   /** Drops every custom binding and returns to the shipped defaults. */
@@ -341,7 +376,8 @@ export class InputManager {
 
     const nowDown = new Set<ActionName>();
     pad.buttons.forEach((btn, index) => {
-      const action = GAMEPAD_ACTIONS[index];
+      // The player's map wins; the shipped table is the fallback.
+      const action = this.padBindings[index] ?? GAMEPAD_ACTIONS[index];
       if (action && btn.pressed) nowDown.add(action);
       const held = GAMEPAD_HELD[index];
       if (held && btn.pressed) this.down.add(held);

@@ -73,6 +73,8 @@ export class MainMenu {
   private readonly motionCheck = el<HTMLInputElement>('set-motion');
   private readonly resetButton = el<HTMLButtonElement>('set-reset');
   private readonly languageSelect = el<HTMLSelectElement>('set-language');
+  private readonly padBinds = el('pad-binds');
+  private armedAction: ActionName | null = null;
   private readonly fovInput = el<HTMLInputElement>('set-fov');
   private readonly brightnessInput = el<HTMLInputElement>('set-brightness');
   private readonly hudScaleInput = el<HTMLInputElement>('set-hud');
@@ -168,6 +170,7 @@ export class MainMenu {
       this.syncInputs();
       this.opts.onSettingsChanged(this.settings);
       this.renderBinds();
+    this.renderPadBinds();
     });
 
     this.qualitySelect.addEventListener('change', () => {
@@ -178,6 +181,7 @@ export class MainMenu {
 
     this.syncInputs();
     this.renderBinds();
+    this.renderPadBinds();
   }
 
   /** Wire the pause menu's own actions once the game exists. */
@@ -225,6 +229,7 @@ export class MainMenu {
     this.settingsRoot.classList.remove('hidden');
     this.syncInputs();
     this.renderBinds();
+    this.renderPadBinds();
   }
 
   closeSettings(): void {
@@ -232,6 +237,7 @@ export class MainMenu {
     this.listeningAction = null;
     this.opts.input.cancelRebind();
     this.renderBinds();
+    this.renderPadBinds();
   }
 
   get isSettingsOpen(): boolean {
@@ -373,6 +379,42 @@ export class MainMenu {
     }
   }
 
+  /** Pad buttons, rebindable by arming a row and pressing a button. */
+  private renderPadBinds(): void {
+    const actions: ActionName[] = ['attack', 'heavy', 'block', 'dodge', 'interact', 'jump'];
+    this.padBinds.innerHTML = '';
+    for (const action of actions) {
+      const map = this.opts.input.getPadBindings();
+      const button = Object.entries(map).find(([, bound]) => bound === action)?.[0];
+      const label = document.createElement('span');
+      label.textContent = action;
+      const control = document.createElement('button');
+      control.className = this.armedAction === action ? 'small armed' : 'small';
+      control.textContent = this.armedAction === action ? 'press a button…' : button === undefined ? 'unbound' : `Pad ${button}`;
+      control.addEventListener('click', () => {
+        this.armedAction = this.armedAction === action ? null : action;
+        this.renderPadBinds();
+      });
+      this.padBinds.append(label, control);
+    }
+  }
+
+  /** Called from the game loop while the settings panel is open. */
+  pollPadRebind(): void {
+    if (!this.armedAction) return;
+    const pads = typeof navigator.getGamepads === 'function' ? navigator.getGamepads() : [];
+    for (const pad of pads) {
+      if (!pad) continue;
+      const index = pad.buttons.findIndex((b) => b.pressed);
+      if (index < 0) continue;
+      this.opts.input.setPadBinding(this.armedAction, index);
+      this.armedAction = null;
+      this.renderPadBinds();
+      this.opts.onSettingsChanged(this.settings);
+      return;
+    }
+  }
+
   private renderBinds(): void {
     this.bindsRoot.innerHTML = '';
     for (const entry of REBINDABLE) {
@@ -391,8 +433,10 @@ export class MainMenu {
           this.listeningAction = null;
           this.opts.onBindingsChanged();
           this.renderBinds();
+    this.renderPadBinds();
         });
         this.renderBinds();
+    this.renderPadBinds();
       });
       row.append(label, button);
       this.bindsRoot.appendChild(row);
