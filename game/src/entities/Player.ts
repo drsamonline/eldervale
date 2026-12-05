@@ -5,6 +5,7 @@ import type { InputManager } from '../core/InputManager';
 import type { EventBus } from '../core/EventBus';
 import { WATER_LEVEL, type Terrain } from '../world/Terrain';
 import type { WorldBuilder } from '../world/WorldBuilder';
+import { damp, smoothFactor } from '../core/smoothing';
 import type { CombatSystem } from '../systems/CombatSystem';
 import type { AudioManager } from '../audio/AudioManager';
 import type { SkillModifiers } from '../systems/SkillSystem';
@@ -119,6 +120,9 @@ export class Player extends Entity {
   /** When set, the camera and the body turn to keep this point centred. */
   private lockTarget: { x: number; z: number } | null = null;
   camPitch = 0.22;
+  /** Look-ahead: distance the camera leads the player, and the direction it leads. */
+  private leadDistance = 0;
+  private readonly leadDir = new THREE.Vector3(0, 0, 1);
   camDistance = 6;
 
   private readonly deps: PlayerDeps;
@@ -1019,11 +1023,24 @@ export class Player extends Entity {
         ? allowed
         : THREE.MathUtils.lerp(this.smoothedCamDistance, allowed, Math.min(1, 6 * dt));
 
+    // Look-ahead: lead the direction of travel, eased toward its goal so a
+    // direction flip does not snap the camera across the player.
+    const speed = Math.hypot(this.velocity.x, this.velocity.z);
+    const leadTarget = speed > 0.6 ? Math.min(2.2, speed * 0.32) : 0;
+    this.leadDistance = damp(this.leadDistance, leadTarget, 6, dt);
+    if (speed > 0.6) {
+      this.leadDir.set(this.velocity.x / speed, 0, this.velocity.z / speed);
+    }
+    this.camTarget.addScaledVector(this.leadDir, this.leadDistance);
+
     this.camDesired.copy(this.camTarget).addScaledVector(this.camOffset, this.smoothedCamDistance);
     const minY = this.deps.terrain.sampleHeight(this.camDesired.x, this.camDesired.z) + 0.6;
     if (this.camDesired.y < minY) this.camDesired.y = minY;
 
-    camera.position.lerp(this.camDesired, Math.min(1, 14 * dt));
+    // Frame-rate-independent follow: `1 - exp(-rate * dt)` converges the same at
+    // 30 and 144 fps, where a fixed `lerp(a, b, 14 * dt)` is floatier at low fps
+    // and snappier at high. Rate 14 keeps the camera close without lag.
+    camera.position.lerp(this.camDesired, smoothFactor(14, dt));
     camera.lookAt(this.camTarget);
     // The shake rides on this pose; without it the offset compounds.
     this.onCameraPlaced?.(camera);

@@ -386,6 +386,14 @@
       body.reduced-motion #skill-pip { animation: none; }
       body.reduced-motion #save-flash { transition: none; }
       body.reduced-motion #vignette { transition: none; }
+      /* Keyboard and gamepad focus must be visible; a mouse user never sees it. */
+      :focus-visible {
+        outline: 2px solid var(--gold, #e8c07a);
+        outline-offset: 2px;
+        border-radius: 4px;
+      }
+      .modal :focus-visible, #menu :focus-visible { outline-color: var(--gold, #e8c07a); }
+      button:focus:not(:focus-visible) { outline: none; }
 
       #photo-bar {
         position: absolute; left: 50%; bottom: 22px; transform: translateX(-50%);

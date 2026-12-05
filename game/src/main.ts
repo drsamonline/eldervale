@@ -26,6 +26,7 @@ import { QuestLogUI } from './ui/QuestLog';
 import { StashUI } from './ui/Stash';
 import { ShopUI } from './ui/Shop';
 import { chooseStartNode } from './ui/dialogueRouting';
+import { FocusManager } from './ui/FocusManager';
 import { Feel, type FeelTier } from './systems/Feel';
 import { MainMenu, type GameSettings } from './ui/MainMenu';
 import { LoadingScreen } from './ui/LoadingScreen';
@@ -350,9 +351,11 @@ class Game {
       this.player?.setSkillModifiers(this.skills.modifiers());
     });
 
-    this.bus.on('dialogue:closed', () => this.audio.setDucking(1));
+    this.bus.on('dialogue:closed', () => this.audio.setDucking(false));
     this.setupAlertPropagation();
     this.setupHints();
+    // Every panel takes focus when it opens, so a d-pad player is never stranded.
+    new FocusManager().start();
     this.setupTouchControls();
     this.hud = new HUD(this.bus);
     this.minimap = new Minimap(
@@ -1597,7 +1600,7 @@ class Game {
   }
 
   private startDialogue(npc: NPC): void {
-    this.audio.setDucking(0.3);
+    this.audio.setDucking(true);
     const giverQuests = this.questDefs.filter((q) => q.giver === npc.dialogueId);
     const turnIn = this.quests.turnInForGiver(npc.dialogueId);
     const available = this.quests.questForGiver(npc.dialogueId);

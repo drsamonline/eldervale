@@ -95,7 +95,8 @@ Six phases, built in order. A phase is only "done" when its exit criteria are ch
 | **v0.64.0** | Teach the guard | Boss hint on first aggro · under-levelled warning · progression audited |
 | **v0.65.0** | Learn by doing | Practice dummy · block/parry/riposte objectives · three drill quests |
 | **v0.66.0** | Five verbs | Dodge and lock-on drills · three more for Sena · E2E crash fixed |
-| **v0.67.0** (current) | Feel | Trauma shake · tiered hit-stop · shake slider · save no longer blocks |
+| **v0.67.0** | Feel | Trauma shake · tiered hit-stop · shake slider · save no longer blocks |
+| **v0.68.0** (current) | Camera, mix, focus | Frame-rate-independent follow · dB ducking · focus on every screen |
 | **v1.0.0** | Ship | Real-GPU profiling pass, audio mix, mobile pass, E2E smoke in CI |
 | **v1.1.0** | Combat depth | Block/parry, dodge roll, equipment slots, boss arena trigger |
 | **v1.2.0** | World | Second village, fast travel, weather, fishing/mining |

@@ -202,7 +202,13 @@ export class AudioManager {
     const sound = this.sounds.get(name);
     if (!sound) return;
     try {
-      sound.play();
+      // Small random pitch and volume per play: the same sample fired twice in
+      // a second reads as a machine gun without this.
+      const id = sound.play();
+      if (typeof id === 'number') {
+        sound.rate(0.94 + Math.random() * 0.12, id);
+        sound.volume(Math.min(1, 0.88 + Math.random() * 0.24), id);
+      }
     } catch {
       // Autoplay policy before the first user gesture — harmless.
     }
@@ -355,12 +361,21 @@ export class AudioManager {
   }
 
   /**
-   * A-05: pulls music and ambience down while someone is speaking, so dialogue
-   * is not fighting the room. 1 = full, 0.3 = ducked.
+   * A-05: pulls music and ambience down while someone is speaking.
+   *
+   * The duck is its own factor multiplied into the player's volume, never written
+   * over it — restoring to "0 dB" would otherwise discard the slider setting the
+   * player chose. Expressed in decibels because that is how a mix is talked about:
+   * -12 dB is about a quarter of the amplitude and reads as "under", not "gone".
    */
-  setDucking(amount: number): void {
+  private duckGain = 1;
+
+  setDucking(active: boolean, decibels = -12): void {
+    this.duckGain = active ? Math.pow(10, decibels / 20) : 1;
     if (!this.ambienceMaster || !this.ambienceCtx) return;
-    const target = this.muted ? 0 : Math.max(0, Math.min(1, amount)) * this.volume;
+    const target = this.muted ? 0 : this.sliderToGain(this.volume) * this.duckGain;
+    // 250 ms attack and release: fast enough to clear the first word, slow
+    // enough not to pump between lines.
     this.ambienceMaster.gain.setTargetAtTime(target, this.ambienceCtx.currentTime, 0.25);
   }
 
@@ -447,11 +462,24 @@ export class AudioManager {
     }
   }
 
+  /**
+   * The settings slider is 0..1 but gain is not linear in perception: a raw
+   * linear slider spends most of its travel doing nothing and then drops off a
+   * cliff at the bottom. Squaring spreads the audible change across the whole
+   * range, which is the standard fix and what every game does.
+   */
+  private sliderToGain(slider: number): number {
+    const clamped = Math.max(0, Math.min(1, slider));
+    return clamped * clamped;
+  }
+
   setVolume(v: number): void {
     this.volume = Math.max(0, Math.min(1, v));
     this.muted = this.volume <= 0.001;
-    Howler.volume(this.volume);
-    if (this.ambienceMaster) this.ambienceMaster.gain.value = this.muted ? 0 : this.volume;
+    Howler.volume(this.sliderToGain(this.volume));
+    if (this.ambienceMaster) {
+      this.ambienceMaster.gain.value = this.muted ? 0 : this.sliderToGain(this.volume) * this.duckGain;
+    }
   }
 
   getVolume(): number {
