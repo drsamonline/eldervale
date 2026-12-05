@@ -28,6 +28,7 @@ import { ShopUI } from './ui/Shop';
 import { chooseStartNode } from './ui/dialogueRouting';
 import { FocusManager } from './ui/FocusManager';
 import { Feel, type FeelTier } from './systems/Feel';
+import { StuckDetector } from './world/perception';
 import { MainMenu, type GameSettings } from './ui/MainMenu';
 import { LoadingScreen } from './ui/LoadingScreen';
 import { Minimap } from './ui/Minimap';
@@ -181,6 +182,14 @@ class Game {
   private wardenSeen = false;
   /** Screen shake and hit-stop, driven by one tier table. */
   private readonly feel = new Feel();
+  /**
+   * A safety net for the player: if they are trying to move and getting nowhere
+   * for six seconds, they are wedged on geometry and no amount of walking will
+   * help. Teleport them to the last position they stood on safely.
+   */
+  private readonly playerStuck = new StuckDetector();
+  private stuckTimer = 0;
+  private lastSafe = new THREE.Vector3(0, 0.9, 12);
   /** Boss id we have already warned about, so the toast fires once. */
   private warnedBoss = '';
   private lockRing: THREE.Mesh | null = null;
@@ -1353,6 +1362,7 @@ class Game {
       this.updateMusic(player.position);
       this.updateRitual();
       this.quests.update(dt);
+      this.updatePlayerStuck(dt);
       this.updateRegrowth(dt);
       this.updateCutscene(dt);
       this.updateNightSpawns();
@@ -1925,6 +1935,30 @@ class Game {
     this.hotbarCooldown[slot] = 3;
     this.audio.play('pickup');
     this.hud.setHotbar(this.inventory.toSave(), this.inventory.equipped);
+  }
+
+  /**
+   * Wedged-player recovery. The stuck detector fires after 0.9 s of trying to
+   * move without moving; three of those in a row is a real soft-lock, and the
+   * honest fix is to put the player back on the last ground they stood on.
+   */
+  private updatePlayerStuck(dt: number): void {
+    const player = this.player;
+    if (!player) return;
+    const trying = this.input.isDown('forward') || this.input.isDown('back')
+      || this.input.isDown('left') || this.input.isDown('right');
+    const stuck = this.playerStuck.update(player.position.x, player.position.z, dt, trying);
+    if (stuck) this.stuckTimer += 1;
+    if (!trying) this.stuckTimer = 0;
+
+    // Remember somewhere the player is standing cleanly, to come back to.
+    if (player.grounded && !stuck && trying) this.lastSafe.copy(player.position);
+
+    if (this.stuckTimer >= 3) {
+      this.stuckTimer = 0;
+      player.snapTo(this.lastSafe.x, this.lastSafe.y + 0.2, this.lastSafe.z, player.root.rotation.y);
+      this.hud.toast('Wedged — moved you back to solid ground', 'bad');
+    }
   }
 
   /**

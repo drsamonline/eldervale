@@ -343,10 +343,28 @@ export class SaveSystem {
     }
   }
 
+  /** The key a slot's previous good value is kept under. */
+  private static backupKey(slot: number): string {
+    return `${slotKey(slot)}.bak`;
+  }
+
   static writeSlot(slot: number, data: SaveDataV3): boolean {
     try {
+      const key = slotKey(slot);
       const payload: SaveDataV3 = { ...data, version: SAVE_VERSION, timestamp: Date.now() };
-      localStorage.setItem(slotKey(slot), JSON.stringify(payload));
+      const serialised = JSON.stringify(payload);
+      // Keep the previous good value before overwriting. A write that dies
+      // halfway (quota, a tab closed mid-serialise) then costs one save, not the
+      // run, because readSlot falls back to this copy.
+      const existing = localStorage.getItem(key);
+      if (existing && existing !== serialised) {
+        try {
+          localStorage.setItem(this.backupKey(slot), existing);
+        } catch {
+          // Out of room for a backup is not a reason to fail the save itself.
+        }
+      }
+      localStorage.setItem(key, serialised);
       return true;
     } catch (err) {
       console.warn('[SaveSystem] write failed (storage full or blocked)', err);
@@ -359,6 +377,18 @@ export class SaveSystem {
       localStorage.removeItem(slotKey(slot));
     } catch {
       /* storage blocked */
+    }
+  }
+
+  /** Reads a slot's backup, or null when there is none or it is also unreadable. */
+  private static readBackup(slot: number): SaveDataV3 | null {
+    try {
+      const raw = localStorage.getItem(this.backupKey(slot));
+      if (!raw) return null;
+      const migrated = this.migrate(JSON.parse(raw));
+      return migrated ?? null;
+    } catch {
+      return null;
     }
   }
 
@@ -388,6 +418,13 @@ export class SaveSystem {
     try {
       parsed = JSON.parse(raw);
     } catch {
+      // A corrupt slot is not the end of the run: the previous good copy is one
+      // key away, and losing one save beats losing the character.
+      const backup = this.readBackup(slot);
+      if (backup) {
+        console.warn('[SaveSystem] slot is corrupt — restored the previous save');
+        return backup;
+      }
       this.lastLoadFailed = true;
       console.warn('[SaveSystem] save is not valid JSON — ignoring it');
       return null;

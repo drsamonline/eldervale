@@ -3,6 +3,7 @@ import { Entity, scratch } from './Entity';
 import type { CharacterAsset } from '../core/AssetManager';
 import type { Terrain } from '../world/Terrain';
 import type { WorldBuilder } from '../world/WorldBuilder';
+import { StuckDetector, hasLineOfSight } from '../world/perception';
 import type { EventBus } from '../core/EventBus';
 
 export type EnemyState = 'patrol' | 'alert' | 'chase' | 'attack' | 'stagger' | 'dead';
@@ -44,6 +45,8 @@ export interface EnemyDeps {
 
 const ALERT_RANGE = 8;
 const LOSE_RANGE = 22;
+/** Line of sight is re-checked this often, not every frame. */
+const SIGHT_INTERVAL = 0.18;
 
 /**
  * Goblin FSM: PATROL → ALERT → CHASE → ATTACK → STAGGER → DEAD.
@@ -368,6 +371,14 @@ export class Enemy extends Entity {
    * enemy's facing, then tweened so it is not a snap.
    */
   private deathFall = 0;
+  /** Seconds until the next line-of-sight test. */
+  private sightTimer = 0;
+  /** Whether the last test found a clear path; distance alone is not enough. */
+  private seesPlayer = true;
+  private readonly stuckWatch = new StuckDetector();
+  /** A sidestep direction and its remaining time, set when the body gets stuck. */
+  private sidestep = 0;
+  private sidestepTimer = 0;
   private deathFallTarget = 0;
 
   private die(fromX?: number, fromZ?: number): void {
@@ -447,7 +458,8 @@ export class Enemy extends Entity {
     switch (this.state) {
       case 'patrol':
         this.tickPatrol(dt);
-        if (dist < ALERT_RANGE && this.playerAlive) {
+        // Distance is not enough: a wall between you and it means you are hidden.
+        if (dist < ALERT_RANGE && this.playerAlive && this.canSeePlayer(playerPos, dt)) {
           this.state = 'alert';
           this.stateTimer = 0.45;
           this.play('idle', 0.12);
@@ -471,7 +483,13 @@ export class Enemy extends Entity {
         if (this.stateTimer <= 0) this.state = dist < ALERT_RANGE * 1.6 ? 'chase' : 'patrol';
         break;
 
-      case 'chase': {
+      case 'chase':
+        if (!this.canSeePlayer(playerPos, dt) && dist > ALERT_RANGE) {
+          // Out of sight and far: give up rather than track through a wall.
+          this.state = 'patrol';
+          this.shouted = false;
+          break;
+        } {
         if (!this.playerAlive || dist > LOSE_RANGE) {
           this.state = 'patrol';
           this.play('walk', 0.2);
@@ -482,6 +500,16 @@ export class Enemy extends Entity {
         if (this.strafeTimer <= 0) {
           this.strafeTimer = 1.4 + Math.random() * 1.6;
           this.strafeDir = Math.random() < 0.5 ? -1 : 1;
+        }
+        // A body pushing into geometry for most of a second is stuck; step
+        // sideways for a moment instead of grinding against the wall forever.
+        if (this.stuckWatch.update(this.position.x, this.position.z, dt, true)) {
+          this.sidestep = Math.random() < 0.5 ? -1 : 1;
+          this.sidestepTimer = 0.55;
+        }
+        if (this.sidestepTimer > 0) {
+          this.sidestepTimer -= dt;
+          this.strafeDir = this.sidestep;
         }
         if (this.ranged && dist < 3.2) {
           // Cornered: stand and shoot rather than back into a wall forever.
@@ -626,6 +654,27 @@ export class Enemy extends Entity {
     const speed = Math.hypot(this.velocity.x, this.velocity.z);
     const runAction = this.actions.get('run');
     if (runAction) runAction.setEffectiveTimeScale(THREE.MathUtils.clamp(speed / this.stats.speed, 0.7, 1.4));
+  }
+
+  /**
+   * Is there a clear path from the enemy's eye to the player's chest? Tested at
+   * most every 0.18 s: the answer only matters at the edges of the alert range,
+   * and a ray per enemy per frame is wasted work.
+   */
+  private canSeePlayer(playerPos: THREE.Vector3, dt: number): boolean {
+    this.sightTimer -= dt;
+    if (this.sightTimer > 0) return this.seesPlayer;
+    this.sightTimer = SIGHT_INTERVAL;
+    this.seesPlayer = hasLineOfSight(
+      this.position.x,
+      this.position.y + this.height * 0.75,
+      this.position.z,
+      playerPos.x,
+      playerPos.y + 1.2,
+      playerPos.z,
+      this.deps.world.colliders,
+    );
+    return this.seesPlayer;
   }
 
   private tickPatrol(dt: number): void {

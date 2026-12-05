@@ -149,6 +149,33 @@ describe('SaveSystem slots', () => {
     expect(read.quests.reputation).toEqual([]);
   });
 
+  it('recovers the previous save when a slot is corrupt', () => {
+    // A good save, then a second one so a backup exists, then corruption.
+    const first = v3() as Record<string, unknown>;
+    (first.player as Record<string, unknown>).hp = 91;
+    SaveSystem.writeSlot(3, first as never);
+
+    const second = v3() as Record<string, unknown>;
+    (second.player as Record<string, unknown>).hp = 42;
+    SaveSystem.writeSlot(3, second as never);
+
+    expect(SaveSystem.readSlot(3)!.player.hp).toBe(42);
+
+    // Simulate a write that died halfway: the primary is now garbage.
+    localStorage.setItem('eldervale.save.slot3', '{"player":{"hp":');
+    const recovered = SaveSystem.readSlot(3);
+    expect(recovered).not.toBeNull();
+    expect(recovered!.player.hp).toBe(91);
+  });
+
+  it('returns null when both the slot and its backup are unreadable', () => {
+    // Slots clamp to 1..3, so 2 is the second real slot.
+    SaveSystem.writeSlot(2, v3() as never);
+    localStorage.setItem(slotKey(2), 'not json');
+    localStorage.setItem(`${slotKey(2)}.bak`, 'also not json');
+    expect(SaveSystem.readSlot(2)).toBeNull();
+  });
+
   it('exports a slot as JSON that can be imported back', () => {
     SaveSystem.writeSlot(2, v3() as never);
     const json = SaveSystem.exportSlot(2);
