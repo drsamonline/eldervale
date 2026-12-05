@@ -86,6 +86,8 @@ export interface SaveDataV3 {
     bindings: Record<string, string[]>;
     palette?: string;
     reducedMotion?: boolean;
+  /** Screen-shake strength, 0..1. Absent in older saves means full strength. */
+  shake?: number;
     language?: string;
     fov?: number;
     brightness?: number;
@@ -127,6 +129,7 @@ export type Palette = 'default' | 'deuteranopia' | 'protanopia';
 export interface SettingsSnapshot {
   palette: Palette;
   reducedMotion: boolean;
+  shake: number;
   language: string;
   fov: number;
   brightness: number;
@@ -141,6 +144,7 @@ export interface SettingsSnapshot {
 export const DEFAULT_SETTINGS: SettingsSnapshot = {
   palette: 'default',
   reducedMotion: false,
+  shake: 1,
   language: 'en',
   fov: 72,
   brightness: 1,

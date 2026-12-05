@@ -503,6 +503,16 @@ export class Player extends Entity {
     this.cutscene = rail ? { ...rail, t: 0 } : null;
   }
 
+  /**
+   * Called by the game after the camera has been placed each frame, so the shake
+   * offset rides on a known base instead of compounding.
+   */
+  private onCameraPlaced: ((camera: THREE.PerspectiveCamera) => void) | null = null;
+
+  setCameraPlacedHook(hook: (camera: THREE.PerspectiveCamera) => void): void {
+    this.onCameraPlaced = hook;
+  }
+
   /** True while a cutscene owns the camera. */
   get inCutscene(): boolean {
     return this.cutscene !== null;
@@ -967,6 +977,7 @@ export class Player extends Entity {
       const eased = rail.t * rail.t * (3 - 2 * rail.t);
       this.deps.camera.position.lerpVectors(rail.from, rail.to, eased);
       this.deps.camera.lookAt(rail.look);
+      this.onCameraPlaced?.(this.deps.camera);
       if (rail.t >= 1) this.cutscene = null;
       return;
     }
@@ -1014,6 +1025,8 @@ export class Player extends Entity {
 
     camera.position.lerp(this.camDesired, Math.min(1, 14 * dt));
     camera.lookAt(this.camTarget);
+    // The shake rides on this pose; without it the offset compounds.
+    this.onCameraPlaced?.(camera);
   }
 
   /** Teleports without the camera interpolation fighting it (used on load). */

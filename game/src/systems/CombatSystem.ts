@@ -108,7 +108,11 @@ export class CombatSystem {
   /** C-08: sparks and ground decals, both pooled. */
   private readonly sparks: Array<{ mesh: THREE.Mesh; velocity: THREE.Vector3; life: number }> = [];
   private readonly decals: Array<{ mesh: THREE.Mesh; life: number }> = [];
-  private hitstopTimer = 0;
+  /**
+   * Set by the game: the one place that fires shake and hit-stop, so combat does
+   * not keep a second, competing time scale.
+   */
+  onImpact: ((tier: 'small' | 'medium' | 'large') => void) | null = null;
   private readonly scene: THREE.Scene;
   private readonly bus: EventBus;
   private readonly audio: AudioManager;
@@ -363,7 +367,8 @@ export class CombatSystem {
           scratchHit.set(enemy.position.x, enemy.position.y + enemy.height * 0.55, enemy.position.z),
           colour,
         );
-        this.hitstopTimer = HITSTOP_SECONDS;
+        // A heavy blow or a kill is a large impact; anything else is medium.
+        this.onImpact?.(enemy.hp <= 0 || params.heavy ? 'large' : 'medium');
         this.audio.play('hit');
       }
     }
@@ -374,7 +379,7 @@ export class CombatSystem {
 
   /** Short hit-stop when the player is struck. */
   damagePlayer(): void {
-    this.hitstopTimer = HITSTOP_SECONDS * 0.6;
+    this.onImpact?.('medium');
   }
 
   private spawnNumber(text: string, position: THREE.Vector3, color: number): void {
@@ -400,7 +405,6 @@ export class CombatSystem {
 
   update(dt: number): void {
     this.updateImpacts(dt);
-    if (this.hitstopTimer > 0) this.hitstopTimer -= dt;
     this.updateProjectiles(dt);
 
     for (const entry of this.numbers) {
@@ -416,9 +420,9 @@ export class CombatSystem {
     }
   }
 
-  /** 0.06 s of near-frozen time on impact; 1 otherwise. */
+  /** Kept for callers that still ask; the feel layer owns the time scale now. */
   getTimeScale(): number {
-    return this.hitstopTimer > 0 ? 0.08 : 1;
+    return 1;
   }
 
   emitPlayerDamage(amount: number, hp: number, maxHp: number): void {

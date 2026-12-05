@@ -16,6 +16,8 @@ export interface GameSettings {
   fov: number;
   brightness: number;
   hudScale: number;
+  /** Screen-shake strength 0..1; the accessibility slider writes this. */
+  shake: number;
 }
 
 export interface MainMenuOptions {
@@ -71,6 +73,7 @@ export class MainMenu {
   private readonly qualitySelect = el<HTMLSelectElement>('set-quality');
   private readonly paletteSelect = el<HTMLSelectElement>('set-palette');
   private readonly motionCheck = el<HTMLInputElement>('set-motion');
+  private readonly shakeRange = el<HTMLInputElement>('set-shake');
   private readonly resetButton = el<HTMLButtonElement>('set-reset');
   private readonly languageSelect = el<HTMLSelectElement>('set-language');
   private readonly padBinds = el('pad-binds');
@@ -128,6 +131,11 @@ export class MainMenu {
       this.opts.onSettingsChanged(this.settings);
     });
 
+    // Shake strength: 0 turns it off without touching anything else.
+    this.shakeRange.addEventListener('input', () => {
+      this.settings.shake = Number(this.shakeRange.value) / 100;
+      this.opts.onSettingsChanged(this.settings);
+    });
     this.motionCheck.addEventListener('change', () => {
       this.settings.reducedMotion = this.motionCheck.checked;
       this.opts.onSettingsChanged(this.settings);
@@ -196,6 +204,8 @@ export class MainMenu {
     this.sensInput.value = String(Math.round(this.settings.sensitivity * 100));
     this.invertInput.checked = this.settings.invertY;
     this.qualitySelect.value = this.settings.quality;
+    this.motionCheck.checked = this.settings.reducedMotion;
+    this.shakeRange.value = String(Math.round(this.settings.shake * 100));
   }
 
   showMenu(canContinue: boolean): void {

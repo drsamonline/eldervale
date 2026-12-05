@@ -26,6 +26,7 @@ import { QuestLogUI } from './ui/QuestLog';
 import { StashUI } from './ui/Stash';
 import { ShopUI } from './ui/Shop';
 import { chooseStartNode } from './ui/dialogueRouting';
+import { Feel, type FeelTier } from './systems/Feel';
 import { MainMenu, type GameSettings } from './ui/MainMenu';
 import { LoadingScreen } from './ui/LoadingScreen';
 import { Minimap } from './ui/Minimap';
@@ -177,6 +178,8 @@ class Game {
   /** Q-07: seconds left of the current cutscene, 0 when none. */
   private cutsceneTime = 0;
   private wardenSeen = false;
+  /** Screen shake and hit-stop, driven by one tier table. */
+  private readonly feel = new Feel();
   /** Boss id we have already warned about, so the toast fires once. */
   private warnedBoss = '';
   private lockRing: THREE.Mesh | null = null;
@@ -240,6 +243,7 @@ class Game {
     hudScale: DEFAULT_SETTINGS.hudScale,
     palette: DEFAULT_SETTINGS.palette,
     reducedMotion: DEFAULT_SETTINGS.reducedMotion,
+    shake: DEFAULT_SETTINGS.shake,
     language: DEFAULT_SETTINGS.language,
   };
 
@@ -322,6 +326,8 @@ class Game {
 
   private buildSystemsAndUI(): void {
     this.combat = new CombatSystem(this.engine.scene, this.bus, this.audio);
+    // One owner for shake and hit-stop.
+    this.combat.onImpact = (tier) => this.feel.impact(tier);
 
     this.inventory = new InventorySystem(this.bus, itemsJson as unknown as ItemsFile, (heal) => {
       this.player?.heal(heal);
@@ -431,6 +437,7 @@ class Game {
       this.refreshKnownRecipes();
     });
 
+    this.bus.on('player:damaged', () => this.feel.impact('medium'));
     this.bus.on('enemy:killed', (p) => {
       this.killedEnemyIds.add(p.id);
       const record = this.world.enemySpawns.find((spawn) => spawn.id === p.id);
@@ -524,6 +531,10 @@ class Game {
 
     document.body.classList.toggle('reduced-motion', settings.reducedMotion);
     this.reducedMotion = settings.reducedMotion;
+    // Reduced motion drops the camera shake but keeps the hit-stop: the hit
+    // still reads, the picture stops moving.
+    this.feel.setReducedMotion(settings.reducedMotion);
+    this.feel.setShakeStrength(settings.reducedMotion ? 0 : settings.shake);
     this.minimap?.setPalette(settings.palette);
   }
 
@@ -573,6 +584,9 @@ class Game {
       cameraObstacles: [this.terrain.collisionProxy, ...this.world.cameraObstacles],
     });
     this.engine.scene.add(this.player.root);
+    // The shake needs the placed camera pose each frame; without this the
+    // offset compounds on frames that run no fixed step.
+    this.player.setCameraPlacedHook((camera) => this.feel.captureBase(camera));
 
     if (!save) {
       // Fresh run: forget previous progress in this session.
@@ -847,6 +861,7 @@ class Game {
           ? save.settings.palette
           : 'default',
       reducedMotion: save.settings.reducedMotion === true,
+      shake: save.settings.shake ?? DEFAULT_SETTINGS.shake,
       language: save.settings.language === 'hi' ? 'hi' : 'en',
       fov: save.settings.fov ?? DEFAULT_SETTINGS.fov,
       brightness: save.settings.brightness ?? DEFAULT_SETTINGS.brightness,
@@ -927,7 +942,7 @@ class Game {
       this.handleGlobalKeys();
 
       if (this.state === 'playing') {
-        const scaled = rawDt * this.combat.getTimeScale();
+        const scaled = rawDt * this.feel.timeScale;
         this.accumulator = Math.min(this.accumulator + scaled, 0.25);
         let steps = 0;
         while (this.accumulator >= STEP && steps < 5) {
@@ -935,6 +950,9 @@ class Game {
           this.accumulator -= STEP;
           steps++;
         }
+        // Feel advances in real time so shake decays and stops end even while
+        // the world is slowed.
+        this.feel.update(rawDt, this.engine.camera);
         this.renderScene(this.accumulator / STEP, rawDt);
       }
     } else if (this.state === 'menu') {
@@ -1175,6 +1193,9 @@ class Game {
   }
 
   private captureThumb(): string | null {
+    // Low quality means low cost: a forced render plus a canvas readback blocks
+    // the save on software GL, which is exactly what low quality is for.
+    if (this.settings.quality === 'low') return null;
     try {
       this.engine.render();
       const canvas = document.createElement('canvas');
