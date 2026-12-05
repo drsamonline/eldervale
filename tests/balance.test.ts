@@ -84,16 +84,38 @@ describe('balance', () => {
     expect(late).toBeLessThanOrEqual(early);
   });
 
-  it('a boss is a long fight, not a big goblin', () => {
+  it('a boss takes 25-60 hits, and guarding is what wins it', () => {
     const outliers: string[] = [];
-    // Bosses are met around level 4-8; check that band.
     for (let level = 4; level <= 8; level++) {
       for (const type of ['warden', 'bog', 'choir', 'ferryman']) {
         const hits = hitsToKill(type, level);
-        if (hits < 10) outliers.push(`L${level} ${type}: ${hits} hits`);
+        if (hits < 25 || hits > 60) outliers.push(`L${level} ${type}: ${hits} hits`);
       }
     }
     expect(outliers).toEqual([]);
+  });
+
+  it('a boss beats a player who only trades, and loses to one who guards', () => {
+    // This is the shape the boss fights are built on: standing and swinging
+    // loses, guarding and answering wins. A block cuts damage to a fifth.
+    const BLOCK_FACTOR = 0.2;
+    const swingSeconds = 0.62;
+    const failures: string[] = [];
+
+    for (const type of ['warden', 'bog', 'ferryman']) {
+      const level = 5;
+      const player = playerAt(level);
+      const enemy = enemyAt(type, level);
+      const def = enemies[type]!;
+      const ttk = hitsToKill(type, level) * swingSeconds;
+      const dps = enemy.damage / def.attackCooldown;
+      const ttdTrading = player.hp / dps;
+      const ttdGuarding = player.hp / (dps * BLOCK_FACTOR);
+
+      if (ttdTrading > ttk) failures.push(`${type}: trading should lose (${ttdTrading.toFixed(0)}s vs ${ttk.toFixed(0)}s)`);
+      if (ttdGuarding < ttk * 1.5) failures.push(`${type}: guarding should win clearly (${ttdGuarding.toFixed(0)}s vs ${ttk.toFixed(0)}s)`);
+    }
+    expect(failures).toEqual([]);
   });
 
   it('never lets a resist make an enemy immune', () => {

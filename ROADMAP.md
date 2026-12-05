@@ -101,7 +101,8 @@ Six phases, built in order. A phase is only "done" when its exit criteria are ch
 | **v0.70.0** | Walls, voices, a build | Shots stop at walls · barks · itch.io package and page copy |
 | **v0.71.0** | Sticks and bindings | Radial deadzone · lock-on on the pad · a binding audit |
 | **v0.72.0** | Seeds and headroom | Seeded barrow interior · master limiter |
-| **v0.73.0** (current) | The RPG table | Per-level player growth · balance bands as tests · hound and archer retuned |
+| **v0.73.0** | The RPG table | Per-level player growth · balance bands as tests · hound and archer retuned |
+| **v0.74.0** (current) | Bosses that are bosses | HP into the 25–60 band · a test that guarding wins and trading loses |
 | **v1.0.0** | Ship | Real-GPU profiling pass, audio mix, mobile pass, E2E smoke in CI |
 | **v1.1.0** | Combat depth | Block/parry, dodge roll, equipment slots, boss arena trigger |
 | **v1.2.0** | World | Second village, fast travel, weather, fishing/mining |

@@ -29,7 +29,7 @@
   },
   "warden": {
     "name": "The Warden",
-    "hp": 340,
+    "hp": 760,
     "damage": 20,
     "speed": 2.8,
     "xp": 400,
@@ -94,7 +94,7 @@
   },
   "bog": {
     "name": "Marrow, the Drowned",
-    "hp": 420,
+    "hp": 880,
     "damage": 22,
     "speed": 2.6,
     "xp": 520,
@@ -126,7 +126,7 @@
   },
   "choir": {
     "name": "The Pale Choir",
-    "hp": 300,
+    "hp": 700,
     "damage": 12,
     "speed": 2.4,
     "xp": 480,
@@ -159,7 +159,7 @@
   },
   "ferryman": {
     "name": "The Ferryman",
-    "hp": 380,
+    "hp": 780,
     "damage": 18,
     "speed": 2.2,
     "xp": 520,
@@ -176,7 +176,7 @@
   },
   "debt": {
     "name": "The River's Debt",
-    "hp": 460,
+    "hp": 900,
     "damage": 24,
     "speed": 2.4,
     "xp": 700,
