@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { EventBus } from '../core/EventBus';
 import type { AudioManager } from '../audio/AudioManager';
+import { hasLineOfSight, type AnyCollider } from '../world/perception';
 import type { Enemy } from '../entities/Enemy';
 import type { Player } from '../entities/Player';
 
@@ -119,6 +120,8 @@ export class CombatSystem {
   private readonly scratchVec = new THREE.Vector3();
   private readonly projectiles: Projectile[] = [];
   private playerTarget: Player | null = null;
+  /** World colliders, so a shot cannot pass through a wall. */
+  private colliders: readonly AnyCollider[] = [];
   private groundAt: ((x: number, z: number) => number) | null = null;
   private readonly projectileGeometry = new THREE.SphereGeometry(0.09, 6, 5);
   private readonly projectileMaterial = new THREE.MeshStandardMaterial({
@@ -239,6 +242,11 @@ export class CombatSystem {
     projectile.velocity.copy(direction).normalize().multiplyScalar(speed);
   }
 
+  /** Called once by the game: arrows stop at walls, they do not fly through. */
+  setColliders(colliders: readonly AnyCollider[]): void {
+    this.colliders = colliders;
+  }
+
   private updateProjectiles(dt: number): void {
     const player = this.playerTarget;
     for (const projectile of this.projectiles) {
@@ -250,7 +258,17 @@ export class CombatSystem {
         continue;
       }
 
-      projectile.mesh.position.addScaledVector(projectile.velocity, dt);
+      // A swept test, not a point test: at 20 m/s a shot covers a third of a
+      // metre per step and would otherwise pass clean through a wall.
+      const from = this.scratchVec.copy(projectile.mesh.position);
+      const to = from.clone().addScaledVector(projectile.velocity, dt);
+      if (this.colliders.length > 0 && !hasLineOfSight(from.x, from.y, from.z, to.x, to.y, to.z, this.colliders)) {
+        projectile.active = false;
+        projectile.mesh.visible = false;
+        this.spawnImpact(to, 0x9fb3bb);
+        continue;
+      }
+      projectile.mesh.position.copy(to);
       // Slight drop so shots read as physical rather than laser-straight.
       projectile.velocity.y -= 1.2 * dt;
 

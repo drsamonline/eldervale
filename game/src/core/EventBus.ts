@@ -24,6 +24,7 @@ export interface GameEventMap {
   'player:damaged': { amount: number; hp: number; maxHp: number };
   /** Verbs the tutorial hints listen for. */
   'player:attacked': { heavy: boolean };
+  'enemy:bark': { id: string; type: string; text: string };
   'enemy:alerted': { id: string; type: string; x: number; z: number };
   'quest:failed': { id: string; title: string };
   'reputation:changed': { faction: string; value: number };

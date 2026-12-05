@@ -31,6 +31,9 @@ export interface EnemyStats {
   windup: number;
 }
 
+export type BarkSituation = 'spot' | 'hurt' | 'lose' | 'kill';
+export type BarkTable = Record<string, Partial<Record<BarkSituation, string[]>>>;
+
 export interface EnemyDeps {
   audio?: {
     play(name: 'growl' | 'death_cry' | 'swing'): void;
@@ -40,6 +43,7 @@ export interface EnemyDeps {
   world: WorldBuilder;
   bus: EventBus;
   onHitPlayer: (damage: number, fromX: number, fromZ: number, attacker: Enemy) => void;
+  barks?: BarkTable;
   spawnProjectile: (origin: THREE.Vector3, direction: THREE.Vector3, damage: number, speed: number) => void;
 }
 
@@ -83,6 +87,8 @@ export class Enemy extends Entity {
   private slowTime = 0;
   private slowFactor = 1;
   private voiceCooldown = 0;
+  /** Barks are throttled harder than voice: one every few seconds, not one a hit. */
+  private barkCooldown = 0;
   /** Poise pool; bosses take far more to break. */
   private poise = 40;
   private maxPoise = 40;
@@ -346,7 +352,23 @@ export class Enemy extends Entity {
     this.state = 'stagger';
     this.stateTimer = 0.35;
     this.play('hit', 0.08);
+    this.bark('hurt');
     return true;
+  }
+
+  /**
+   * A line for the moment: spotting, taking a hit, losing the trail, or a kill.
+   * Throttled to one every 4 s per enemy and only within earshot, so a fight
+   * with six goblins is a fight, not a choir.
+   */
+  bark(situation: BarkSituation): void {
+    if (this.barkCooldown > 0 || this.state === 'dead') return;
+    const lines = this.deps.barks?.[this.type]?.[situation];
+    if (!lines || lines.length === 0) return;
+    if (this.position.distanceTo(this.playerTarget) > 20) return;
+    this.barkCooldown = 4;
+    const text = lines[Math.floor(Math.random() * lines.length)] ?? lines[0]!;
+    this.deps.bus.emit('enemy:bark', { id: this.id, type: this.type, text });
   }
 
   /** Only enemies near the player make noise, or the mix turns into a chorus. */
@@ -426,6 +448,7 @@ export class Enemy extends Entity {
 
     this.updateBossPhase();
     if (this.voiceCooldown > 0) this.voiceCooldown -= dt;
+    if (this.barkCooldown > 0) this.barkCooldown -= dt;
     if (this.poiseBroken > 0) this.poiseBroken -= dt;
 
     // Damage over time, applied in fixed steps so it is frame-rate independent.
@@ -460,6 +483,7 @@ export class Enemy extends Entity {
         this.tickPatrol(dt);
         // Distance is not enough: a wall between you and it means you are hidden.
         if (dist < ALERT_RANGE && this.playerAlive && this.canSeePlayer(playerPos, dt)) {
+          this.bark('spot');
           this.state = 'alert';
           this.stateTimer = 0.45;
           this.play('idle', 0.12);
@@ -486,6 +510,7 @@ export class Enemy extends Entity {
       case 'chase':
         if (!this.canSeePlayer(playerPos, dt) && dist > ALERT_RANGE) {
           // Out of sight and far: give up rather than track through a wall.
+          this.bark('lose');
           this.state = 'patrol';
           this.shouted = false;
           break;

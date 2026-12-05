@@ -29,6 +29,7 @@ import { chooseStartNode } from './ui/dialogueRouting';
 import { FocusManager } from './ui/FocusManager';
 import { Feel, type FeelTier } from './systems/Feel';
 import { StuckDetector } from './world/perception';
+import type { BarkTable } from './entities/Enemy';
 import { MainMenu, type GameSettings } from './ui/MainMenu';
 import { LoadingScreen } from './ui/LoadingScreen';
 import { Minimap } from './ui/Minimap';
@@ -37,6 +38,7 @@ import itemsJson from './data/items.json';
 import questsJson from './data/quests.json';
 import dialogueJson from './data/dialogue.json';
 import enemiesJson from './data/enemies.json';
+import barksJson from './data/barks.json';
 import recipesJson from './data/recipes.json';
 import skillsJson from './data/skills.json';
 
@@ -338,6 +340,7 @@ class Game {
     this.combat = new CombatSystem(this.engine.scene, this.bus, this.audio);
     // One owner for shake and hit-stop.
     this.combat.onImpact = (tier) => this.feel.impact(tier);
+    this.combat.setColliders(this.world.colliders);
 
     this.inventory = new InventorySystem(this.bus, itemsJson as unknown as ItemsFile, (heal) => {
       this.player?.heal(heal);
@@ -491,6 +494,15 @@ class Game {
       this.audio.play('death');
       this.hud.toast('You have fallen. Loading your last save…', 'bad');
       window.setTimeout(() => void this.continueGame(), 2600);
+    });
+    // Barks: only the nearest enemy gets a subtitle, so a pack does not stack.
+    this.bus.on('enemy:bark', (payload) => {
+      const player = this.player;
+      if (!player) return;
+      const enemy = this.enemies.find((e) => e.id === payload.id);
+      if (!enemy || enemy.isDead) return;
+      if (enemy.position.distanceTo(player.position) > 20) return;
+      this.hud.bark(payload.text);
     });
     this.bus.on('quest:updated', () => this.refreshQuestTracker());
     this.bus.on('quest:accepted', () => this.refreshQuestTracker());
@@ -793,6 +805,7 @@ class Game {
         terrain: this.terrain,
         world: this.world,
         bus: this.bus,
+        barks: barksJson as unknown as BarkTable,
         onHitPlayer: (damage, fromX, fromZ, attacker) => {
           if (!this.player) return;
           const result = this.player.takeDamage(damage, fromX, fromZ, attacker);

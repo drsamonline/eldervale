@@ -386,6 +386,26 @@
       body.reduced-motion #skill-pip { animation: none; }
       body.reduced-motion #save-flash { transition: none; }
       body.reduced-motion #vignette { transition: none; }
+      /* Enemy barks: one line, under the crosshair, replaced not stacked. */
+      #bark-line {
+        position: fixed;
+        left: 50%;
+        bottom: 22%;
+        transform: translateX(-50%);
+        max-width: 60ch;
+        padding: 4px 12px;
+        font-size: 15px;
+        font-style: italic;
+        color: #e8dcc0;
+        text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9);
+        opacity: 0;
+        transition: opacity 0.25s;
+        pointer-events: none;
+        z-index: 25;
+        text-align: center;
+      }
+      #bark-line.show { opacity: 0.92; }
+      body.reduced-motion #bark-line { transition: none; }
       /* Keyboard and gamepad focus must be visible; a mouse user never sees it. */
       :focus-visible {
         outline: 2px solid var(--gold, #e8c07a);
@@ -488,7 +508,7 @@
         #inv-detail { border-left: 0; padding-left: 0; border-top: 1px solid rgba(255,255,255,0.08); padding-top: 10px; }
       }
     </style>
-    <script type="module" crossorigin src="/eldervale/play/assets/index-DbluY_JM.js"></script>
+    <script type="module" crossorigin src="/eldervale/play/assets/index-3aJZfmiy.js"></script>
     <link rel="modulepreload" crossorigin href="/eldervale/play/assets/three-Bv5xWQHg.js">
     <link rel="modulepreload" crossorigin href="/eldervale/play/assets/postfx-DtR371zw.js">
     <link rel="modulepreload" crossorigin href="/eldervale/play/assets/audio-B3uvysex.js">

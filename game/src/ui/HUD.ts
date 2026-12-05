@@ -121,6 +121,25 @@ export class HUD {
     }, 2600);
   }
 
+  /**
+   * A single subtitle line for what the nearest enemy just said. One element,
+   * replaced rather than stacked, so a pack cannot fill the screen.
+   */
+  bark(text: string): void {
+    let node = document.getElementById('bark-line');
+    if (!node) {
+      node = document.createElement('div');
+      node.id = 'bark-line';
+      document.body.appendChild(node);
+    }
+    node.textContent = text;
+    node.classList.add('show');
+    window.clearTimeout(this.barkTimer);
+    this.barkTimer = window.setTimeout(() => node?.classList.remove('show'), 2400);
+  }
+
+  private barkTimer = 0;
+
   flashDamage(): void {
     this.vignetteTimer = 0.45;
     this.vignette.style.opacity = '1';

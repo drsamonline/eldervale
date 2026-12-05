@@ -1,0 +1,131 @@
+{
+  "_note": "Barks: what an enemy says in the moment. One line per situation per type, picked at random and throttled in code so a fight does not turn into a chorus.",
+  "goblin": {
+    "spot": [
+      "There — that one!",
+      "Oi! Oi! It's up!",
+      "Get it, get it!"
+    ],
+    "hurt": [
+      "Ah — my arm!",
+      "It bites back!",
+      "Not the face!"
+    ],
+    "lose": [
+      "Where did it go?",
+      "Gone. Gone where?",
+      "It's not here."
+    ],
+    "kill": [
+      "Ha! Ha!",
+      "One down!",
+      "That's how it's done!"
+    ]
+  },
+  "hound": {
+    "spot": [
+      "(a low growl)",
+      "(snarls)",
+      "(hackles up)"
+    ],
+    "hurt": [
+      "(yelps)",
+      "(a short whine)",
+      "(snaps at air)"
+    ],
+    "lose": [
+      "(sniffs the ground)",
+      "(circles)",
+      "(growls at nothing)"
+    ],
+    "kill": [
+      "(a long howl)"
+    ]
+  },
+  "knight": {
+    "spot": [
+      "Hold there.",
+      "You are not welcome.",
+      "Turn back."
+    ],
+    "hurt": [
+      "You have some skill.",
+      "Enough of that.",
+      "Well struck."
+    ],
+    "lose": [
+      "Running, then.",
+      "Come back when you are ready.",
+      "Coward."
+    ],
+    "kill": [
+      "Rest now.",
+      "It is done.",
+      "Nothing personal."
+    ]
+  },
+  "archer": {
+    "spot": [
+      "I have the shot.",
+      "In my sights.",
+      "Keep still."
+    ],
+    "hurt": [
+      "They're on me!",
+      "Too close — too close!",
+      "Back off!"
+    ],
+    "lose": [
+      "Lost them.",
+      "Out of range.",
+      "Where?"
+    ],
+    "kill": [
+      "Clean shot.",
+      "Told you.",
+      "Next."
+    ]
+  },
+  "cultist": {
+    "spot": [
+      "The water takes you.",
+      "You came to the wrong bank.",
+      "Sing for it."
+    ],
+    "hurt": [
+      "It does not matter!",
+      "The tide is patient!",
+      "More will come!"
+    ],
+    "lose": [
+      "It walks away.",
+      "Let it. The river waits.",
+      "Drown, then."
+    ],
+    "kill": [
+      "The river is fed.",
+      "As it was written.",
+      "Sing."
+    ]
+  },
+  "brute": {
+    "spot": [
+      "Hhhrr.",
+      "Small thing.",
+      "Move."
+    ],
+    "hurt": [
+      "Grrk.",
+      "You hit hard.",
+      "Hhhrr!"
+    ],
+    "lose": [
+      "...",
+      "Hhhrr?",
+      "Gone."
+    ],
+    "kill": [
+      "Hhhrr."
+    ]
+  }
+}
