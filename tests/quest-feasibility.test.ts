@@ -40,6 +40,8 @@ const WORLD_COUNTS: Record<string, number> = {
   bog: 1,
   warden: 1,
   debt: 1,
+  keeper: 3,
+  dummy: 1,
 };
 
 describe('every quest can be finished', () => {

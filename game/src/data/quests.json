@@ -950,7 +950,7 @@
       "objectives": [
         {
           "type": "kill",
-          "targetId": "knight",
+          "targetId": "keeper",
           "count": 1
         }
       ],

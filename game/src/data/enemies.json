@@ -204,5 +204,22 @@
       "fire": 1,
       "frost": 1
     }
+  },
+  "keeper": {
+    "name": "Barrow Keeper",
+    "hp": 420,
+    "damage": 18,
+    "speed": 2.3,
+    "xp": 260,
+    "attackRange": 2.8,
+    "attackCooldown": 1.7,
+    "windup": 0.85,
+    "volley": 1,
+    "resist": {
+      "slash": 0.75,
+      "blunt": 1.1,
+      "fire": 0.9,
+      "frost": 1.1
+    }
   }
 }

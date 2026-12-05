@@ -118,6 +118,18 @@ describe('balance', () => {
     expect(failures).toEqual([]);
   });
 
+  it('keeps the mini-boss tier between normal and boss', () => {
+    // The barrow keeper shows a boss bar but is fought in a small room, so it
+    // sits between the two bands on purpose: longer than a normal enemy, shorter
+    // than a boss. Documented here so it is a decision rather than an accident.
+    const outliers: string[] = [];
+    for (let level = 1; level <= 8; level++) {
+      const hits = hitsToKill('keeper', level);
+      if (hits < 8 || hits > 24) outliers.push(`L${level} keeper: ${hits} hits`);
+    }
+    expect(outliers).toEqual([]);
+  });
+
   it('never lets a resist make an enemy immune', () => {
     // A ratio formula cannot reach zero; a subtractive one can. Guard the data.
     const bad: string[] = [];

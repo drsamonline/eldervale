@@ -52,7 +52,8 @@ export type EnemySpawnType =
   | 'knight'
   | 'ferryman'
   | 'debt'
-  | 'dummy';
+  | 'dummy'
+  | 'keeper';
 
 export interface EnemySpawn {
   id: string;
@@ -1008,7 +1009,7 @@ export class WorldBuilder {
     for (const [index, point] of keepers.entries()) {
       this.enemySpawns.push({
         id: `barrow_keeper_${index}`,
-        type: 'knight',
+        type: 'keeper',
         position: new THREE.Vector3(point.x, 4.9, point.z),
         patrolRadius: 2,
       });
@@ -1672,7 +1673,7 @@ export class WorldBuilder {
     // The barrow above the hamlet: a knight-type keeper, asleep in the hall.
     this.enemySpawns.push({
       id: 'boss_barrow',
-      type: 'knight',
+      type: 'keeper',
       position: new THREE.Vector3(116, 4.9, 34),
       patrolRadius: 5,
       boss: true,
