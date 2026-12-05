@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import questsJson from '../game/src/data/quests.json';
 import enemiesJson from '../game/src/data/enemies.json';
 import spawnsJson from '../game/src/data/spawns.json';
+import worldJson from '../game/src/data/world.json';
 
 /**
  * A quest you cannot finish is worse than no quest.
@@ -24,8 +25,8 @@ interface Quest {
 
 const quests = (questsJson as { quests: Quest[] }).quests;
 
-/** Keep in sync with HERB_SPOTS in WorldBuilder.ts. */
-const HERB_SITES = 8;
+/** Read from the same file the world builder reads, not kept by hand. */
+const HERB_SITES = (worldJson as { herbs: unknown[] }).herbs.length;
 
 /**
  * Counts read from the spawn data, not kept by hand.
@@ -90,6 +91,21 @@ describe('every quest can be finished', () => {
       }
     }
     expect(unknown).toEqual([]);
+  });
+
+  it('places every NPC a quest can ask you to talk to', () => {
+    // A talk objective pointing at someone who is not in the world is the same
+    // class of bug as a kill objective with no target.
+    const placed = new Set((worldJson as { npcs: Array<{ id: string }> }).npcs.map((n) => n.id));
+    const missing: string[] = [];
+    for (const quest of quests) {
+      for (const objective of quest.objectives) {
+        if (objective.type === 'talk' && !placed.has(objective.targetId)) {
+          missing.push(`${quest.id} -> ${objective.targetId}`);
+        }
+      }
+    }
+    expect(missing).toEqual([]);
   });
 
   it('counts every spawn zone the world actually has', () => {

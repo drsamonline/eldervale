@@ -4,6 +4,7 @@ import structuresJson from '../data/structures.json';
 import { NavGrid } from './NavGrid';
 import { hashSeed, scatter } from './seeded';
 import spawnsJson from '../data/spawns.json';
+import worldJson from '../data/world.json';
 
 /** Spawn zones live in data so a test can read what the world actually contains. */
 const SPAWN_ZONES = (spawnsJson as { zones: unknown[] }).zones;
@@ -171,17 +172,7 @@ function mergeChunked(
 }
 
 /** Moonpetal sites. Exported so a test can check the world can supply the quests. */
-export const HERB_SPOTS: Array<[number, number]> = [
-  [-28, 26],
-  [34, 18],
-  [-14, -34],
-  [40, 44],
-  [-46, -18],
-  // Three more so the six-herb quest is a single trip, not a wait.
-  [22, 34],
-  [-38, 44],
-  [58, 22],
-];
+export const HERB_SPOTS: Array<[number, number]> = (worldJson as unknown as { herbs: Array<[number, number]> }).herbs;
 
 /** Deterministic PRNG so the forest is identical across reloads. */
 function mulberry32(seed: number): () => number {
@@ -378,6 +369,7 @@ export class WorldBuilder {
     this.buildDungeonUpper();
     this.buildBarrowSeal();
     this.buildBarrowInterior();
+    this.buildDungeonInterior();
     this.buildDungeonCeiling();
     this.buildBridge();
     this.buildNorthVillage(terrain);
@@ -976,6 +968,58 @@ export class WorldBuilder {
 
   /** Height of the dungeon ceiling slab. */
   ceilingY = 7.2;
+
+  /**
+   * The dungeon's upper room, seeded: broken pillars to break line of sight and
+   * two sleepers. Same rule as the barrow — everything from the run's seed, so a
+   * reload is the same room and a new seed is a new one.
+   */
+  private buildDungeonInterior(): void {
+    const roomX = 62;
+    const roomZ = -52;
+    const pillars = scatter(hashSeed(this.worldSeed + 4211), {
+      cx: roomX,
+      cz: roomZ,
+      halfX: 6,
+      halfZ: 6,
+      spacing: 3.2,
+      count: 3,
+    });
+
+    for (const [index, point] of pillars.entries()) {
+      const height = 2.2;
+      const geometry = box(1.1, height, 1.1, point.x, 2.4 + height / 2, point.z, 0x5c5952);
+      const mesh = new THREE.Mesh(geometry, PROP_MATERIAL);
+      mesh.name = `dungeon_pillar_${index}`;
+      mesh.castShadow = true;
+      this.group.add(mesh);
+      this.colliders.push({
+        minX: point.x - 0.55,
+        maxX: point.x + 0.55,
+        minZ: point.z - 0.55,
+        maxZ: point.z + 0.55,
+        minY: 2.0,
+        maxY: 2.4 + height,
+      });
+    }
+
+    const sleepers = scatter(hashSeed(this.worldSeed + 811), {
+      cx: roomX,
+      cz: roomZ,
+      halfX: 5.5,
+      halfZ: 5.5,
+      spacing: 2.4,
+      count: 2,
+    });
+    for (const [index, point] of sleepers.entries()) {
+      this.enemySpawns.push({
+        id: `dungeon_sleeper_${index}`,
+        type: 'goblin',
+        position: new THREE.Vector3(point.x, 2.6, point.z),
+        patrolRadius: 2,
+      });
+    }
+  }
 
   /**
    * The barrow's deep room, seeded: three pillars to fight around and two
@@ -1619,14 +1663,9 @@ export class WorldBuilder {
 
   // ---------------------------------------------------------------- spawns
   private buildSpawns(terrain: Terrain): void {
-    const npcDefs: Array<{ id: string; name: string; x: number; z: number; yaw: number; questGiver: boolean }> = [
-      { id: 'elder', name: 'Elder Maro', x: 4.5, z: -3.5, yaw: Math.PI, questGiver: true },
-      { id: 'villager_a', name: 'Bram the Smith', x: -8, z: 6, yaw: -1.2, questGiver: false },
-      { id: 'villager_b', name: 'Sena the Herbalist', x: 10, z: 8, yaw: 2.2, questGiver: false },
-      { id: 'villager_c', name: 'Old Tavin', x: -11, z: -9, yaw: 0.6, questGiver: false },
-      { id: 'villager_d', name: 'Odo the Ferryman', x: 3, z: 104, yaw: Math.PI, questGiver: true },
-      { id: 'villager_e', name: 'Wren of the Ridge', x: 104, z: 50, yaw: 0, questGiver: true },
-    ];
+    const npcDefs = (worldJson as {
+      npcs: Array<{ id: string; name: string; x: number; z: number; yaw: number; questGiver: boolean }>;
+    }).npcs;
     for (const def of npcDefs) {
       const y = terrain.sampleHeight(def.x, def.z);
       this.npcSpawns.push({

@@ -1,0 +1,87 @@
+{
+  "_note": "World placements that a test needs to reason about: the moonpetal sites and the people who live here. Read by WorldBuilder and by tests/quest-feasibility.",
+  "herbs": [
+    [
+      -28,
+      26
+    ],
+    [
+      34,
+      18
+    ],
+    [
+      -14,
+      -34
+    ],
+    [
+      40,
+      44
+    ],
+    [
+      -46,
+      -18
+    ],
+    [
+      22,
+      34
+    ],
+    [
+      -38,
+      44
+    ],
+    [
+      58,
+      22
+    ]
+  ],
+  "npcs": [
+    {
+      "id": "elder",
+      "name": "Elder Maro",
+      "x": 4.5,
+      "z": -3.5,
+      "yaw": 3.14159,
+      "questGiver": true
+    },
+    {
+      "id": "villager_a",
+      "name": "Bram the Smith",
+      "x": -8,
+      "z": 6,
+      "yaw": -1.2,
+      "questGiver": false
+    },
+    {
+      "id": "villager_b",
+      "name": "Sena the Herbalist",
+      "x": 10,
+      "z": 8,
+      "yaw": 2.2,
+      "questGiver": false
+    },
+    {
+      "id": "villager_c",
+      "name": "Old Tavin",
+      "x": -11,
+      "z": -9,
+      "yaw": 0.6,
+      "questGiver": false
+    },
+    {
+      "id": "villager_d",
+      "name": "Odo the Ferryman",
+      "x": 3,
+      "z": 104,
+      "yaw": 3.14159,
+      "questGiver": true
+    },
+    {
+      "id": "villager_e",
+      "name": "Wren of the Ridge",
+      "x": 104,
+      "z": 50,
+      "yaw": 0,
+      "questGiver": true
+    }
+  ]
+}
