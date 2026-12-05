@@ -93,6 +93,8 @@ const ROLL_COOLDOWN = 0.6;
 export class Player extends Entity {
   /** Base 100 plus whatever the armour adds. */
   maxHp = 100;
+  /** Last gear HP bonus, so a level-up can recompute the ceiling without gear. */
+  private bonusHpCache = 0;
   /** Base 100 plus the Guard branch. */
   maxStamina = 100;
   private bonusDamage = 0;
@@ -254,9 +256,27 @@ export class Player extends Entity {
     this.weaponProfile = profile;
   }
 
+  /**
+   * Per-level growth. Without it the enemy curve (E-10: +7 % health and +5 %
+   * damage a level) outpaces a player whose stats only move with gear, and the
+   * game gets harder as you level — the exact inversion the RPG reference warns
+   * about. Growth is deliberately smaller than the enemy curve so gear and
+   * skills still matter, and larger than nothing so levelling is felt.
+   */
+  private get levelBonusDamage(): number {
+    return (this.level - 1) * 2;
+  }
+
+  private get levelBonusHp(): number {
+    return (this.level - 1) * 8;
+  }
+
   get attackDamage(): number {
     const fromData = this.weaponDamage > 0 ? this.weaponDamage : 0;
-    const base = (fromData || (WEAPON_DAMAGE[this.equipped ?? 'fists'] ?? WEAPON_DAMAGE.fists!)) + this.bonusDamage;
+    const base =
+      (fromData || (WEAPON_DAMAGE[this.equipped ?? 'fists'] ?? WEAPON_DAMAGE.fists!)) +
+      this.bonusDamage +
+      this.levelBonusDamage;
     return Math.round(base * (1 + this.skill.damage));
   }
 
@@ -366,7 +386,8 @@ export class Player extends Entity {
 
   /** Applies the totals from the equipped armour and trinket. */
   setBonuses(bonuses: { maxHp: number; damage: number; reduction: number; stamina: number }): void {
-    const nextMax = 100 + bonuses.maxHp;
+    this.bonusHpCache = bonuses.maxHp;
+    const nextMax = 100 + bonuses.maxHp + this.levelBonusHp;
     if (nextMax !== this.maxHp) {
       const ratio = this.maxHp > 0 ? this.hp / this.maxHp : 1;
       this.maxHp = nextMax;
@@ -618,6 +639,13 @@ export class Player extends Entity {
       this.xp -= this.xpNext;
       this.level += 1;
       this.xpNext = Math.round(this.xpNext * 1.35);
+      // Levelling raises the ceiling; keep the same HP ratio as a gear swap does,
+      // and heal the difference so the reward is felt immediately.
+      const nextMax = 100 + this.bonusHpCache + this.levelBonusHp;
+      if (nextMax > this.maxHp) {
+        this.hp = Math.min(nextMax, this.hp + (nextMax - this.maxHp));
+        this.maxHp = nextMax;
+      }
       this.deps.bus.emit('level:up', { level: this.level });
       this.deps.bus.emit('toast', { text: `Level ${this.level}!`, kind: 'good' });
     }

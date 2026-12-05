@@ -16,7 +16,7 @@
   "hound": {
     "name": "Vale Hound",
     "hp": 30,
-    "damage": 7,
+    "damage": 11,
     "speed": 5.4,
     "xp": 25,
     "attackRange": 1.8,
@@ -47,7 +47,7 @@
   "archer": {
     "name": "Goblin Archer",
     "hp": 32,
-    "damage": 8,
+    "damage": 10,
     "speed": 2.6,
     "xp": 40,
     "attackRange": 9,
