@@ -3,6 +3,21 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import structuresJson from '../data/structures.json';
 import { NavGrid } from './NavGrid';
 import { hashSeed, scatter } from './seeded';
+import spawnsJson from '../data/spawns.json';
+
+/** Spawn zones live in data so a test can read what the world actually contains. */
+const SPAWN_ZONES = (spawnsJson as { zones: unknown[] }).zones;
+const SPAWN_BOSSES = (spawnsJson as {
+  bosses: Array<{ id: string; type: string; x: number; y: number; z: number; radius: number; arena: { x: number; z: number; r: number } }>;
+}).bosses;
+interface SpawnZone {
+  x: number;
+  z: number;
+  radius: number;
+  count: number;
+  type: EnemySpawnType;
+  route?: 'village_east' | 'bridge_north' | 'dungeon_hall' | 'ridge_road';
+}
 import type { Terrain } from './Terrain';
 import type { DayNight, Lantern } from './DayNight';
 
@@ -1623,36 +1638,7 @@ export class WorldBuilder {
       });
     }
 
-    const zones: Array<{
-      x: number;
-      z: number;
-      radius: number;
-      count: number;
-      route?: 'village_east' | 'bridge_north' | 'dungeon_hall' | 'ridge_road';
-      type:
-        | 'goblin'
-        | 'hound'
-        | 'archer'
-        | 'brute'
-        | 'alpha'
-        | 'cultist'
-        | 'knight'
-        | 'ferryman'
-  | 'debt'
-        | 'dummy';
-    }> = [
-      { x: 44, z: 34, radius: 9, count: 2, type: 'goblin', route: 'village_east' },
-      { x: -46, z: 30, radius: 10, count: 2, type: 'hound' },
-      { x: 20, z: -52, radius: 9, count: 2, type: 'goblin' },
-      { x: 52, z: -18, radius: 8, count: 2, type: 'archer' },
-      { x: -30, z: 96, radius: 7, count: 1, type: 'brute' },
-      { x: 34, z: 84, radius: 8, count: 1, type: 'alpha' },
-      { x: -22, z: 118, radius: 7, count: 3, type: 'cultist' },
-      { x: 56, z: -50, radius: 6, count: 2, type: 'knight' },
-      { x: 106, z: 30, radius: 8, count: 2, type: 'hound', route: 'ridge_road' },
-      // A practice dummy by the east gate: it swings slowly and cannot kill you.
-      { x: 24, z: 24, radius: 1, count: 1, type: 'dummy' },
-    ];
+    const zones = SPAWN_ZONES as SpawnZone[];
     let id = 0;
     for (const zone of zones) {
       for (let i = 0; i < zone.count; i++) {
@@ -1671,57 +1657,18 @@ export class WorldBuilder {
     }
 
     // The barrow above the hamlet: a knight-type keeper, asleep in the hall.
-    this.enemySpawns.push({
-      id: 'boss_barrow',
-      type: 'keeper',
-      position: new THREE.Vector3(116, 4.9, 34),
-      patrolRadius: 5,
-      boss: true,
-      arena: { x: 116, z: 34, r: 7 },
-    });
-
-    // Fourth boss: the Ferryman holds the bridge, and holds it at range.
-    this.enemySpawns.push({
-      id: 'boss_ferryman',
-      type: 'ferryman',
-      // Mid-span on the bridge (deck z 50..94), not on the village approach: he
-      // guards the crossing, and the player can reach him or avoid him.
-      position: new THREE.Vector3(0, 1.1, 72),
-      patrolRadius: 4,
-      boss: true,
-      arena: { x: 0, z: 72, r: 9 },
-    });
-
-    // Third boss: the Pale Choir, on the ridge north of the far-bank village.
-    this.enemySpawns.push({
-      id: 'boss_choir',
-      type: 'choir',
-      position: new THREE.Vector3(-26, 0, 132),
-      patrolRadius: 5,
-      boss: true,
-      arena: { x: -26, z: 132, r: 13 },
-    });
-
-    // Second boss: Marrow, on the north bank past the far-bank village.
-    this.enemySpawns.push({
-      id: 'boss_bog',
-      type: 'bog',
-      position: new THREE.Vector3(0, 0, 126),
-      patrolRadius: 6,
-      boss: true,
-      arena: { x: 0, z: 126, r: 15 },
-    });
-
-    // The Warden waits in room B, behind the lever door (dungeon origin 62,-56;
-    // room B spans z = -68 … -80 on the shelf at y = 2.4).
-    this.enemySpawns.push({
-      id: 'warden_0',
-      type: 'warden',
-      position: new THREE.Vector3(62, 8.4, -74),
-      patrolRadius: 5,
-      boss: true,
-      arena: { x: 62, z: -74, r: 9 },
-    });
+    // Bosses come from the same data file as the zones, so the world and the
+    // feasibility test read one list instead of two.
+    for (const boss of SPAWN_BOSSES) {
+      this.enemySpawns.push({
+        id: boss.id,
+        type: boss.type as EnemySpawnType,
+        position: new THREE.Vector3(boss.x, boss.y, boss.z),
+        patrolRadius: boss.radius,
+        boss: true,
+        arena: boss.arena,
+      });
+    }
   }
 
   // ---------------------------------------------------------------- runtime

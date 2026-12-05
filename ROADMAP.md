@@ -103,7 +103,8 @@ Six phases, built in order. A phase is only "done" when its exit criteria are ch
 | **v0.72.0** | Seeds and headroom | Seeded barrow interior · master limiter |
 | **v0.73.0** | The RPG table | Per-level player growth · balance bands as tests · hound and archer retuned |
 | **v0.74.0** | Bosses that are bosses | HP into the 25–60 band · a test that guarding wins and trading loses |
-| **v0.75.0** (current) | A keeper worth the bar | Its own enemy type at 420 HP · a mini-boss band · the quest retargeted |
+| **v0.75.0** | A keeper worth the bar | Its own enemy type at 420 HP · a mini-boss band · the quest retargeted |
+| **v0.76.0** (current) | Spawns as data | Every enemy spawn in one file · the feasibility table reads it |
 | **v1.0.0** | Ship | Real-GPU profiling pass, audio mix, mobile pass, E2E smoke in CI |
 | **v1.1.0** | Combat depth | Block/parry, dodge roll, equipment slots, boss arena trigger |
 | **v1.2.0** | World | Second village, fast travel, weather, fishing/mining |

@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import questsJson from '../game/src/data/quests.json';
 import enemiesJson from '../game/src/data/enemies.json';
+import spawnsJson from '../game/src/data/spawns.json';
 
 /**
  * A quest you cannot finish is worse than no quest.
@@ -26,23 +27,31 @@ const quests = (questsJson as { quests: Quest[] }).quests;
 /** Keep in sync with HERB_SPOTS in WorldBuilder.ts. */
 const HERB_SITES = 8;
 
-/** Keep in sync with the spawn zones in WorldBuilder.ts. */
-const WORLD_COUNTS: Record<string, number> = {
-  goblin: 4,
-  hound: 4,
-  archer: 2,
-  brute: 1,
-  alpha: 1,
-  cultist: 3,
-  knight: 3,
-  ferryman: 1,
-  choir: 1,
-  bog: 1,
-  warden: 1,
-  debt: 1,
-  keeper: 3,
-  dummy: 1,
+/**
+ * Counts read from the spawn data, not kept by hand.
+ *
+ * The hand-kept version of this table drifted once already — a change to an
+ * enemy's type left a quest targeting something the world no longer spawned, and
+ * the table said otherwise. Reading the same file the builder reads removes the
+ * class of bug rather than this instance of it.
+ */
+const spawns = spawnsJson as {
+  zones: Array<{ type: string; count: number }>;
+  bosses: Array<{ type: string }>;
 };
+
+const WORLD_COUNTS: Record<string, number> = (() => {
+  const counts: Record<string, number> = {};
+  for (const zone of spawns.zones) {
+    counts[zone.type] = (counts[zone.type] ?? 0) + zone.count;
+  }
+  for (const boss of spawns.bosses) {
+    counts[boss.type] = (counts[boss.type] ?? 0) + 1;
+  }
+  // The barrow adds two seeded keepers beside its boss.
+  counts.keeper = (counts.keeper ?? 0) + 2;
+  return counts;
+})();
 
 describe('every quest can be finished', () => {
   it('never asks for more moonpetal than the map grows', () => {
@@ -84,8 +93,16 @@ describe('every quest can be finished', () => {
   });
 
   it('counts every spawn zone the world actually has', () => {
-    // A guard against the table above drifting from WorldBuilder.
     const total = Object.values(WORLD_COUNTS).reduce((sum, n) => sum + n, 0);
     expect(total).toBeGreaterThan(20);
+  });
+
+  it('spawns only enemies that exist in the enemy data', () => {
+    const known = new Set(Object.keys(enemiesJson as Record<string, unknown>));
+    const unknown = [
+      ...spawns.zones.map((z) => z.type),
+      ...spawns.bosses.map((b) => b.type),
+    ].filter((type) => !known.has(type));
+    expect(unknown).toEqual([]);
   });
 });

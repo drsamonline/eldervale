@@ -1,0 +1,144 @@
+{
+  "_note": "Every enemy spawn in the world: zones first, then bosses. tests/quest-feasibility reads this file, so a quest cannot target something the world does not spawn.",
+  "zones": [
+    {
+      "x": 44,
+      "z": 34,
+      "radius": 9,
+      "count": 2,
+      "type": "goblin",
+      "route": "village_east"
+    },
+    {
+      "x": -46,
+      "z": 30,
+      "radius": 10,
+      "count": 2,
+      "type": "hound"
+    },
+    {
+      "x": 20,
+      "z": -52,
+      "radius": 9,
+      "count": 2,
+      "type": "goblin"
+    },
+    {
+      "x": 52,
+      "z": -18,
+      "radius": 8,
+      "count": 2,
+      "type": "archer"
+    },
+    {
+      "x": -30,
+      "z": 96,
+      "radius": 7,
+      "count": 1,
+      "type": "brute"
+    },
+    {
+      "x": 34,
+      "z": 84,
+      "radius": 8,
+      "count": 1,
+      "type": "alpha"
+    },
+    {
+      "x": -22,
+      "z": 118,
+      "radius": 7,
+      "count": 3,
+      "type": "cultist"
+    },
+    {
+      "x": 56,
+      "z": -50,
+      "radius": 6,
+      "count": 2,
+      "type": "knight"
+    },
+    {
+      "x": 106,
+      "z": 30,
+      "radius": 8,
+      "count": 2,
+      "type": "hound",
+      "route": "ridge_road"
+    },
+    {
+      "x": 24,
+      "z": 24,
+      "radius": 1,
+      "count": 1,
+      "type": "dummy"
+    }
+  ],
+  "bosses": [
+    {
+      "id": "boss_barrow",
+      "type": "keeper",
+      "x": 116,
+      "z": 34,
+      "y": 4.9,
+      "radius": 5,
+      "arena": {
+        "x": 116,
+        "z": 34,
+        "r": 7
+      }
+    },
+    {
+      "id": "boss_ferryman",
+      "type": "ferryman",
+      "x": 0,
+      "z": 72,
+      "y": 1.1,
+      "radius": 4,
+      "arena": {
+        "x": 0,
+        "z": 72,
+        "r": 9
+      }
+    },
+    {
+      "id": "boss_choir",
+      "type": "choir",
+      "x": -26,
+      "z": 132,
+      "y": 0,
+      "radius": 5,
+      "arena": {
+        "x": -26,
+        "z": 132,
+        "r": 13
+      }
+    },
+    {
+      "id": "boss_bog",
+      "type": "bog",
+      "x": 0,
+      "z": 126,
+      "y": 0,
+      "radius": 6,
+      "arena": {
+        "x": 0,
+        "z": 126,
+        "r": 15
+      }
+    },
+    {
+      "id": "warden_0",
+      "type": "warden",
+      "x": 62,
+      "z": -74,
+      "y": 8.4,
+      "radius": 5,
+      "arena": {
+        "x": 62,
+        "z": -74,
+        "r": 9
+      }
+    }
+  ]
+}
