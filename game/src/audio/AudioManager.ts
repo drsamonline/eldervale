@@ -151,6 +151,8 @@ export class AudioManager {
   /** Ambience runs on its own context so Howler's pooling stays untouched. */
   private ambienceCtx: AudioContext | null = null;
   private ambienceMaster: GainNode | null = null;
+  /** Master limiter, so summed layers cannot clip the output. */
+  private limiter: DynamicsCompressorNode | null = null;
   private ambience: { wind: GainNode; river: GainNode; fire: GainNode } | null = null;
   /** A-04: the listener transform, updated from the camera each frame. */
   private listener: { x: number; y: number; z: number; yaw: number } = { x: 0, y: 0, z: 0, yaw: 0 };
@@ -231,8 +233,21 @@ export class AudioManager {
     this.ambienceCtx = ctx;
     const master = ctx.createGain();
     master.gain.value = this.muted ? 0 : this.volume;
-    master.connect(ctx.destination);
+
+    // A limiter on the master is a safety net, not the mix: the beds, the music
+    // and up to four one-shots can sum past full scale in a fight, and clipping
+    // is audible as a tear rather than a loud noise. Threshold -6 dB with a hard
+    // ratio only engages on the peaks that would have clipped.
+    const limiter = ctx.createDynamicsCompressor();
+    limiter.threshold.value = -6;
+    limiter.knee.value = 0;
+    limiter.ratio.value = 20;
+    limiter.attack.value = 0.003;
+    limiter.release.value = 0.25;
+
+    master.connect(limiter).connect(ctx.destination);
     this.ambienceMaster = master;
+    this.limiter = limiter;
     return ctx;
   }
 
@@ -247,8 +262,21 @@ export class AudioManager {
     this.ambienceCtx = ctx;
     const master = ctx.createGain();
     master.gain.value = this.muted ? 0 : this.volume;
-    master.connect(ctx.destination);
+
+    // A limiter on the master is a safety net, not the mix: the beds, the music
+    // and up to four one-shots can sum past full scale in a fight, and clipping
+    // is audible as a tear rather than a loud noise. Threshold -6 dB with a hard
+    // ratio only engages on the peaks that would have clipped.
+    const limiter = ctx.createDynamicsCompressor();
+    limiter.threshold.value = -6;
+    limiter.knee.value = 0;
+    limiter.ratio.value = 20;
+    limiter.attack.value = 0.003;
+    limiter.release.value = 0.25;
+
+    master.connect(limiter).connect(ctx.destination);
     this.ambienceMaster = master;
+    this.limiter = limiter;
 
     const seconds = 4;
     const buffer = ctx.createBuffer(1, ctx.sampleRate * seconds, ctx.sampleRate);

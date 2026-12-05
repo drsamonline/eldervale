@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import structuresJson from '../data/structures.json';
 import { NavGrid } from './NavGrid';
+import { hashSeed, scatter } from './seeded';
 import type { Terrain } from './Terrain';
 import type { DayNight, Lantern } from './DayNight';
 
@@ -341,6 +342,12 @@ export class WorldBuilder {
   private readonly upAxis = new THREE.Vector3(0, 1, 0);
   private readonly rng = mulberry32(0x5eed1234);
 
+  /**
+   * Seed for the barrow's interior layout. Set before build(); the same seed
+   * produces the same room, which is what makes the save mean anything.
+   */
+  worldSeed = 1;
+
   build(terrain: Terrain, dayNight: DayNight): void {
     this.buildVillage(terrain, dayNight);
     this.buildShrine(terrain);
@@ -354,6 +361,7 @@ export class WorldBuilder {
     this.nav = new NavGrid({ minX: 48, maxX: 76, minZ: -86, maxZ: -44 }, this.colliders);
     this.buildDungeonUpper();
     this.buildBarrowSeal();
+    this.buildBarrowInterior();
     this.buildDungeonCeiling();
     this.buildBridge();
     this.buildNorthVillage(terrain);
@@ -952,6 +960,60 @@ export class WorldBuilder {
 
   /** Height of the dungeon ceiling slab. */
   ceilingY = 7.2;
+
+  /**
+   * The barrow's deep room, seeded: three pillars to fight around and two
+   * keepers, both placed from the run's seed so a second visit is not the same
+   * room, and a reload is.
+   */
+  private buildBarrowInterior(): void {
+    const roomX = 116;
+    const roomZ = 20;
+    const half = 4.4;
+    const pillars = scatter(hashSeed(this.worldSeed), {
+      cx: roomX,
+      cz: roomZ,
+      halfX: half,
+      halfZ: half,
+      spacing: 2.6,
+      count: 3,
+    });
+
+    for (const [index, point] of pillars.entries()) {
+      const height = 2.6;
+      const geometry = box(0.9, height, 0.9, point.x, 4.6 + height / 2, point.z, 0x4a4a48);
+      const mesh = new THREE.Mesh(geometry, PROP_MATERIAL);
+      mesh.name = `barrow_pillar_${index}`;
+      mesh.castShadow = true;
+      this.group.add(mesh);
+      this.colliders.push({
+        minX: point.x - 0.45,
+        maxX: point.x + 0.45,
+        minZ: point.z - 0.45,
+        maxZ: point.z + 0.45,
+        minY: 4.2,
+        maxY: 4.6 + height,
+      });
+    }
+
+    // Two keepers, at seeded points away from the pillars.
+    const keepers = scatter(hashSeed(this.worldSeed + 977), {
+      cx: roomX,
+      cz: roomZ,
+      halfX: half,
+      halfZ: half,
+      spacing: 2.2,
+      count: 2,
+    });
+    for (const [index, point] of keepers.entries()) {
+      this.enemySpawns.push({
+        id: `barrow_keeper_${index}`,
+        type: 'knight',
+        position: new THREE.Vector3(point.x, 4.9, point.z),
+        patrolRadius: 2,
+      });
+    }
+  }
 
   /** A slab between the barrow hall and its deep room. */
   private buildBarrowSeal(): void {

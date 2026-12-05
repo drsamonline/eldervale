@@ -30,6 +30,7 @@ import { FocusManager } from './ui/FocusManager';
 import { Feel, type FeelTier } from './systems/Feel';
 import { StuckDetector } from './world/perception';
 import type { BarkTable } from './entities/Enemy';
+import { hashSeed } from './world/seeded';
 import { MainMenu, type GameSettings } from './ui/MainMenu';
 import { LoadingScreen } from './ui/LoadingScreen';
 import { Minimap } from './ui/Minimap';
@@ -313,6 +314,9 @@ class Game {
     await nextFrame();
 
     this.world = new WorldBuilder();
+    // A run's seed: from the URL when given (?seed=...), else stable per save.
+    const seedParam = new URLSearchParams(window.location.search).get('seed');
+    this.world.worldSeed = seedParam ? hashSeed(seedParam) : hashSeed('eldervale');
     this.world.build(this.terrain, this.dayNight);
     this.buildWaypoint();
     this.buildTelegraph();

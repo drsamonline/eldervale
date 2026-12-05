@@ -99,7 +99,8 @@ Six phases, built in order. A phase is only "done" when its exit criteria are ch
 | **v0.68.0** | Camera, mix, focus | Frame-rate-independent follow · dB ducking · focus on every screen |
 | **v0.69.0** | Sight, saves, stuck | Line-of-sight perception · corrupt-save recovery · wedged-player recovery |
 | **v0.70.0** | Walls, voices, a build | Shots stop at walls · barks · itch.io package and page copy |
-| **v0.71.0** (current) | Sticks and bindings | Radial deadzone · lock-on on the pad · a binding audit |
+| **v0.71.0** | Sticks and bindings | Radial deadzone · lock-on on the pad · a binding audit |
+| **v0.72.0** (current) | Seeds and headroom | Seeded barrow interior · master limiter |
 | **v1.0.0** | Ship | Real-GPU profiling pass, audio mix, mobile pass, E2E smoke in CI |
 | **v1.1.0** | Combat depth | Block/parry, dodge roll, equipment slots, boss arena trigger |
 | **v1.2.0** | World | Second village, fast travel, weather, fishing/mining |
