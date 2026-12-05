@@ -6,6 +6,8 @@
  * frame cannot lose motion.
  */
 
+import { applyStickDeadzone, type StickOptions } from './stick';
+
 export type ActionName =
   | 'forward'
   | 'back'
@@ -70,7 +72,7 @@ export const DEFAULT_BINDINGS: Bindings = {
   choice4: ['Digit4'],
 };
 
-const GAMEPAD_ACTIONS: Record<number, ActionName> = {
+export const GAMEPAD_ACTIONS: Record<number, ActionName> = {
   0: 'jump',
   2: 'attack',
   1: 'heavy',
@@ -79,12 +81,15 @@ const GAMEPAD_ACTIONS: Record<number, ActionName> = {
 };
 
 /** Held buttons (not edge-triggered): right trigger blocks. */
-const GAMEPAD_HELD: Record<number, ActionName> = {
+export const GAMEPAD_HELD: Record<number, ActionName> = {
   7: 'block',
 };
 
 /** Dodge on the left bumper. */
 GAMEPAD_ACTIONS[4] = 'dodge';
+/** Lock-on on the right bumper: it was keyboard-only, which left pad players
+ *  unable to use one of the five combat verbs. */
+GAMEPAD_ACTIONS[5] = 'lockOn';
 
 export class InputManager {
   readonly moveAxis = { x: 0, y: 0 };
@@ -350,6 +355,8 @@ export class InputManager {
     this.moveAxis.y = this.frozen ? 0 : y;
   }
 
+  /** Deadzone and curve for both sticks; the settings panel writes this. */
+  stickOptions: StickOptions = { deadzone: 0.18, curve: 1.2 };
   private padAxisX = 0;
   private padAxisY = 0;
 
@@ -362,17 +369,16 @@ export class InputManager {
       if (this.gamepadDown.size) this.gamepadDown.clear();
       return;
     }
-    const dead = 0.18;
-    const ax = pad.axes[0] ?? 0;
-    const ay = pad.axes[1] ?? 0;
-    this.padAxisX = Math.abs(ax) > dead ? ax : 0;
-    this.padAxisY = Math.abs(ay) > dead ? -ay : 0;
+    // Radial deadzone with a rescale and a response curve: a per-axis check
+    // clips diagonals and snaps movement to the eight directions.
+    const left = applyStickDeadzone(pad.axes[0] ?? 0, pad.axes[1] ?? 0, this.stickOptions);
+    this.padAxisX = left.x;
+    this.padAxisY = -left.y;
 
     // Right stick drives the camera at roughly mouse-like speed.
-    const rx = pad.axes[2] ?? 0;
-    const ry = pad.axes[3] ?? 0;
-    if (Math.abs(rx) > dead) this.mouseLook.x += rx * 0.045 * this.sensitivity;
-    if (Math.abs(ry) > dead) this.mouseLook.y += ry * 0.045 * this.sensitivity * (this.invertY ? -1 : 1);
+    const right = applyStickDeadzone(pad.axes[2] ?? 0, pad.axes[3] ?? 0, this.stickOptions);
+    if (right.x !== 0) this.mouseLook.x += right.x * 0.045 * this.sensitivity;
+    if (right.y !== 0) this.mouseLook.y += right.y * 0.045 * this.sensitivity * (this.invertY ? -1 : 1);
 
     const nowDown = new Set<ActionName>();
     pad.buttons.forEach((btn, index) => {
