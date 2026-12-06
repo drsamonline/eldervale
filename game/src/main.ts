@@ -347,6 +347,7 @@ class Game {
 
     this.state = 'menu';
     this.menu.showMenu(SaveSystem.hasSave());
+    this.showLayoutPreview();
     this.setupMenuCamera();
 
     this.lastTime = performance.now();
@@ -577,6 +578,24 @@ class Game {
     this.feel.setReducedMotion(settings.reducedMotion);
     this.feel.setShakeStrength(settings.reducedMotion ? 0 : settings.shake);
     this.minimap?.setPalette(settings.palette);
+  }
+
+  /**
+   * Hands the menu the current room's pillar positions so the run's layout is
+   * visible before you commit to it.
+   */
+  private showLayoutPreview(): void {
+    const pillars: Array<{ x: number; z: number }> = [];
+    for (const collider of this.world.colliders) {
+      if (!('minX' in collider)) continue;
+      const width = collider.maxX - collider.minX;
+      const height = collider.maxY - collider.minY;
+      if (width > 1.3 || height < 1.5) continue;
+      const cx = (collider.minX + collider.maxX) / 2;
+      const cz = (collider.minZ + collider.maxZ) / 2;
+      if (Math.abs(cx - 62) < 8 && Math.abs(cz + 52) < 8) pillars.push({ x: cx, z: cz });
+    }
+    this.menu.setLayout(this.seedKey, pillars, { x: 62, z: -52 }, 8);
   }
 
   private applySettings(settings: GameSettings): void {
@@ -2376,6 +2395,7 @@ class Game {
     this.releasePointer();
     this.clearEntities();
     this.menu.showMenu(SaveSystem.hasSave());
+    this.showLayoutPreview();
     this.setupMenuCamera();
   }
 

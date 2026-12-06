@@ -386,6 +386,23 @@
       body.reduced-motion #skill-pip { animation: none; }
       body.reduced-motion #save-flash { transition: none; }
       body.reduced-motion #vignette { transition: none; }
+      /* The run's layout, small enough to read at a glance. */
+      .menu-layout {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        margin: 14px 0 0;
+        justify-content: center;
+        opacity: 0.85;
+      }
+      #layout-preview {
+        width: 44px;
+        height: 44px;
+        border: 1px solid rgba(232, 192, 122, 0.35);
+        border-radius: 4px;
+        background: rgba(0, 0, 0, 0.35);
+      }
+      #layout-seed { font-size: 12px; letter-spacing: 0.04em; opacity: 0.75; }
       /* Enemy barks: one line, under the crosshair, replaced not stacked. */
       #bark-line {
         position: fixed;
@@ -720,6 +737,10 @@
             <button id="btn-continue" disabled data-i18n="menu.continue">Continue</button>
             <button id="btn-reseed" data-i18n="menu.reseed" title="Generate a new barrow and dungeon layout">New Layout</button>
             <button id="btn-settings-menu" data-i18n="menu.settings">Settings</button>
+          </div>
+          <div class="menu-layout" title="The pillar layout of this run">
+            <canvas id="layout-preview" width="88" height="88" role="img" aria-label="This run's dungeon layout"></canvas>
+            <span id="layout-seed">layout —</span>
           </div>
           <div class="menu-foot">
             Click to capture the mouse &middot; Esc releases it<br />

@@ -60,6 +60,8 @@ export class MainMenu {
 
   private readonly newButton = el<HTMLButtonElement>('btn-new');
   private readonly reseedButton = el<HTMLButtonElement>('btn-reseed');
+  private readonly layoutPreview = el<HTMLCanvasElement>('layout-preview');
+  private readonly layoutSeed = el<HTMLElement>('layout-seed');
   private readonly continueButton = el<HTMLButtonElement>('btn-continue');
   private readonly menuSettingsButton = el<HTMLButtonElement>('btn-settings-menu');
 
@@ -242,6 +244,29 @@ export class MainMenu {
 
   get isPauseOpen(): boolean {
     return !this.pauseRoot.classList.contains('hidden');
+  }
+
+  /**
+   * Draws this run's pillar layout, so the seed is something you can see rather
+   * than a string in the URL. Called once when the menu is shown.
+   */
+  setLayout(seed: string, pillars: Array<{ x: number; z: number }>, centre: { x: number; z: number }, half: number): void {
+    this.layoutSeed.textContent = `layout ${seed}`;
+    const ctx = this.layoutPreview.getContext('2d');
+    if (!ctx) return;
+    const size = this.layoutPreview.width;
+    ctx.clearRect(0, 0, size, size);
+    // The room, then a dot per pillar, mapped from world space to the square.
+    ctx.strokeStyle = 'rgba(232, 192, 122, 0.25)';
+    ctx.strokeRect(4, 4, size - 8, size - 8);
+    ctx.fillStyle = 'rgba(232, 192, 122, 0.9)';
+    for (const pillar of pillars) {
+      const px = 4 + ((pillar.x - (centre.x - half)) / (half * 2)) * (size - 8);
+      const pz = 4 + ((pillar.z - (centre.z - half)) / (half * 2)) * (size - 8);
+      ctx.beginPath();
+      ctx.arc(px, pz, 3, 0, Math.PI * 2);
+      ctx.fill();
+    }
   }
 
   openSettings(): void {
