@@ -107,7 +107,8 @@ Six phases, built in order. A phase is only "done" when its exit criteria are ch
 | **v0.76.0** | Spawns as data | Every enemy spawn in one file · the feasibility table reads it |
 | **v0.77.0** | Both dungeons vary | Seeded dungeon interior · herbs and NPCs as data · a talk-target test |
 | **v0.78.0** | Everything placed is data | Pads and patrol routes in world.json · a New Layout button |
-| **v0.79.0** (current) | The seed travels with the run | Seed saved, stored and restored · reload once on a mismatched save |
+| **v0.79.0** | The seed travels with the run | Seed saved, stored and restored · reload once on a mismatched save |
+| **v0.80.0** (current) | The seed is always persisted | Boot writes the effective seed · the E2E checks a seeded save |
 | **v1.0.0** | Ship | Real-GPU profiling pass, audio mix, mobile pass, E2E smoke in CI |
 | **v1.1.0** | Combat depth | Block/parry, dodge roll, equipment slots, boss arena trigger |
 | **v1.2.0** | World | Second village, fast travel, weather, fishing/mining |

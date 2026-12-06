@@ -326,7 +326,9 @@ class Game {
     const seedParam = new URLSearchParams(window.location.search).get('seed');
     const storedSeed = readStoredSeed();
     this.seedKey = seedParam ?? storedSeed ?? 'eldervale';
-    if (seedParam) writeStoredSeed(seedParam);
+    // Always persist the effective seed, so a later reload with no parameter
+    // rebuilds this layout rather than falling back to the default.
+    if (seedParam || !storedSeed) writeStoredSeed(this.seedKey);
     this.world.worldSeed = hashSeed(this.seedKey);
     this.world.build(this.terrain, this.dayNight);
     this.buildWaypoint();

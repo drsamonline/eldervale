@@ -217,6 +217,24 @@ try {
   if (!restored) fail('save survives a reload', `${JSON.stringify(before)} vs ${JSON.stringify(after)}`);
   else pass('save survives a reload', `hp ${after.hp}, ears ${after.ears}`);
 
+  // The run's seed has to survive the same round trip, or Continue rebuilds a
+  // different dungeon: pillars and keepers move, and can land inside a wall.
+  const layoutAfterLoad = await page.evaluate(() => {
+    const g = window.__eldervale.game;
+    const sleeper = g.world.enemySpawns.find((s) => s.id === 'dungeon_sleeper_0');
+    return {
+      seed: g['seedKey'],
+      sleeper: sleeper ? [Math.round(sleeper.position.x * 100) / 100, Math.round(sleeper.position.z * 100) / 100] : null,
+      stored: localStorage.getItem('eldervale.seed'),
+    };
+  });
+  const seedKept =
+    Boolean(layoutAfterLoad.seed) &&
+    layoutAfterLoad.stored === layoutAfterLoad.seed &&
+    layoutAfterLoad.sleeper !== null;
+  if (!seedKept) fail('the run seed survives a save', JSON.stringify(layoutAfterLoad));
+  else pass('the run seed survives a save', `seed ${layoutAfterLoad.seed}`);
+
   // The save is genuinely on disk, not just in memory: read the slot straight
   // out of localStorage and check the numbers are the ones that were written.
   const onDisk = await page.evaluate(() => {
