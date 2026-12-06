@@ -117,6 +117,23 @@ function nextFrame(): Promise<void> {
  * dispatch and save/load wiring. Systems stay unaware of each other; everything
  * meets here or on the event bus.
  */
+/** The seed this browser last played, so a reload rebuilds the same world. */
+function readStoredSeed(): string | null {
+  try {
+    return localStorage.getItem('eldervale.seed');
+  } catch {
+    return null;
+  }
+}
+
+function writeStoredSeed(seed: string): void {
+  try {
+    localStorage.setItem('eldervale.seed', seed);
+  } catch {
+    // Private mode: the URL seed still applies for this session.
+  }
+}
+
 class Game {
   private readonly bus = new EventBus();
   private readonly canvas: HTMLCanvasElement;
@@ -177,6 +194,10 @@ class Game {
   private readonly playerStuck = new StuckDetector();
   private stuckTimer = 0;
   private lastSafe = new THREE.Vector3(0, 0.9, 12);
+  /** The seed this run is playing, so it can be saved and restored. */
+  private seedKey = 'eldervale';
+  /** Set once a load has triggered a seed reload, so it cannot loop. */
+  private seedReloaded = false;
   /** Boss id we have already warned about, so the toast fires once. */
   private warnedBoss = '';
   private lockRing: THREE.Mesh | null = null;
@@ -298,9 +319,15 @@ class Game {
     await nextFrame();
 
     this.world = new WorldBuilder();
-    // A run's seed: from the URL when given (?seed=...), else stable per save.
+    // A run's seed, in order of authority: the URL, the seed this browser last
+    // played, then a stable default. Without the middle step a save made on one
+    // layout rebuilt a different world when you pressed Continue — pillars and
+    // keepers would move, and could land inside a wall.
     const seedParam = new URLSearchParams(window.location.search).get('seed');
-    this.world.worldSeed = seedParam ? hashSeed(seedParam) : hashSeed('eldervale');
+    const storedSeed = readStoredSeed();
+    this.seedKey = seedParam ?? storedSeed ?? 'eldervale';
+    if (seedParam) writeStoredSeed(seedParam);
+    this.world.worldSeed = hashSeed(this.seedKey);
     this.world.build(this.terrain, this.dayNight);
     this.buildWaypoint();
     this.buildTelegraph();
@@ -657,6 +684,18 @@ class Game {
   /** Loads a specific slot; used by the slot picker and the death handler. */
   private async loadSlot(slot: number): Promise<void> {
     const save = SaveSystem.readSlot(slot);
+
+    // A save from another layout: the world was built before this save was read,
+    // so the pillars and keepers are wrong for it. Reload once with that seed —
+    // guarded, or a save whose seed cannot be honoured would loop forever.
+    if (save?.world.seed && save.world.seed !== this.seedKey && !this.seedReloaded) {
+      this.seedReloaded = true;
+      writeStoredSeed(save.world.seed);
+      const url = new URL(window.location.href);
+      url.searchParams.set('seed', save.world.seed);
+      window.location.replace(url.toString());
+      return;
+    }
     if (SaveSystem.lastLoadFailed) {
       this.hud.toast('Save unreadable — starting a fresh game', 'bad');
       SaveSystem.clearSlot(slot);
@@ -846,6 +885,7 @@ class Game {
       stash: this.stashUI.toSave(),
       hints: [...this.seenHints],
       world: {
+        seed: this.seedKey,
         timeOfDay: this.dayNight.timeOfDay,
         enemiesKilled: [...this.killedEnemyIds],
         herbsCollected: [...this.collectedHerbIds],

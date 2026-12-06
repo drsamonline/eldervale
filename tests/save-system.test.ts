@@ -149,6 +149,21 @@ describe('SaveSystem slots', () => {
     expect(read.quests.reputation).toEqual([]);
   });
 
+  it('carries the run seed, so a load rebuilds the same layout', () => {
+    const save = v3() as Record<string, unknown>;
+    (save.world as Record<string, unknown>).seed = 'zeta';
+    SaveSystem.writeSlot(2, save as never);
+    expect(SaveSystem.readSlot(2)!.world.seed).toBe('zeta');
+  });
+
+  it('leaves the seed undefined for a save written before seeding', () => {
+    // The field is additive: an older save must still load, with no seed.
+    const legacy = v3() as Record<string, unknown>;
+    delete (legacy.world as Record<string, unknown>).seed;
+    SaveSystem.writeSlot(2, legacy as never);
+    expect(SaveSystem.readSlot(2)!.world.seed).toBeUndefined();
+  });
+
   it('recovers the previous save when a slot is corrupt', () => {
     // A good save, then a second one so a backup exists, then corruption.
     const first = v3() as Record<string, unknown>;

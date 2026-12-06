@@ -74,6 +74,8 @@ export interface SaveDataV3 {
   /** Village stash contents. */
   stash?: Array<{ id: string; count: number; roll?: number }>;
   world: {
+    /** Which layout the run is on. Absent in saves written before seeding. */
+    seed?: string;
     timeOfDay: number;
     enemiesKilled: string[];
     herbsCollected: string[];
@@ -239,6 +241,8 @@ function asSettings(v: unknown): SaveDataV3['settings'] {
 function asWorld(v: unknown): SaveDataV3['world'] {
   const rec = (v ?? {}) as Record<string, unknown>;
   return {
+    // Additive: a save written before seeding has no seed, and must still load.
+    ...(typeof rec.seed === 'string' ? { seed: rec.seed } : {}),
     timeOfDay: isFiniteNumber(rec.timeOfDay) ? rec.timeOfDay : 0.3,
     enemiesKilled: asStringArray(rec.enemiesKilled),
     herbsCollected: asStringArray(rec.herbsCollected),
@@ -488,6 +492,9 @@ export class SaveSystem {
         completed: asStringArray(quests.completed),
       },
       world: {
+        seed: typeof (old as Record<string, unknown>).world === 'object'
+          ? (((old as Record<string, unknown>).world as Record<string, unknown>).seed as string | undefined)
+          : undefined,
         timeOfDay: isFiniteNumber(old.timeOfDay) ? old.timeOfDay : 0.3,
         enemiesKilled: [],
         herbsCollected: [],
