@@ -1,5 +1,5 @@
 {
-  "_note": "World placements that a test needs to reason about: the moonpetal sites and the people who live here. Read by WorldBuilder and by tests/quest-feasibility.",
+  "_note": "World placements a test needs to reason about: moonpetal sites, the people who live here, the flattened ground and the patrol loops. Read by Terrain, WorldBuilder and tests/quest-feasibility.",
   "herbs": [
     [
       -28,
@@ -83,5 +83,179 @@
       "yaw": 0,
       "questGiver": true
     }
-  ]
+  ],
+  "pads": [
+    {
+      "x": 0,
+      "z": 0,
+      "r": 46,
+      "h": 0.9,
+      "note": "village plateau"
+    },
+    {
+      "x": 62,
+      "z": -56,
+      "r": 26,
+      "h": 2.4,
+      "note": "dungeon shelf"
+    },
+    {
+      "x": 0,
+      "z": 108,
+      "r": 30,
+      "h": 1.6,
+      "note": "far bank village"
+    },
+    {
+      "x": 104,
+      "z": 46,
+      "r": 26,
+      "h": 4.2,
+      "note": "eastern hamlet"
+    },
+    {
+      "x": 116,
+      "z": 36,
+      "r": 16,
+      "h": 4.6,
+      "note": "barrow"
+    },
+    {
+      "x": 116,
+      "z": 20,
+      "r": 12,
+      "h": 4.6,
+      "note": "barrow deep room"
+    },
+    {
+      "x": -148,
+      "z": 112,
+      "r": 12,
+      "h": 3.6,
+      "note": "cottage interior"
+    },
+    {
+      "x": -128,
+      "z": 112,
+      "r": 12,
+      "h": 3.6,
+      "note": "cottage interior"
+    },
+    {
+      "x": -148,
+      "z": 126,
+      "r": 12,
+      "h": 3.6,
+      "note": "cottage interior"
+    },
+    {
+      "x": -128,
+      "z": 126,
+      "r": 12,
+      "h": 3.6,
+      "note": "cottage interior"
+    },
+    {
+      "x": -148,
+      "z": 140,
+      "r": 12,
+      "h": 3.6,
+      "note": "cottage interior"
+    },
+    {
+      "x": -128,
+      "z": 140,
+      "r": 12,
+      "h": 3.6,
+      "note": "cottage interior"
+    },
+    {
+      "x": -148,
+      "z": 154,
+      "r": 12,
+      "h": 3.6,
+      "note": "cottage interior"
+    },
+    {
+      "x": -128,
+      "z": 154,
+      "r": 12,
+      "h": 3.6,
+      "note": "cottage interior"
+    }
+  ],
+  "patrolRoutes": {
+    "village_east": [
+      {
+        "x": 38,
+        "z": 30
+      },
+      {
+        "x": 52,
+        "z": 30
+      },
+      {
+        "x": 52,
+        "z": 42
+      },
+      {
+        "x": 38,
+        "z": 42
+      }
+    ],
+    "bridge_north": [
+      {
+        "x": -4,
+        "z": 10
+      },
+      {
+        "x": 4,
+        "z": 10
+      },
+      {
+        "x": 4,
+        "z": -6
+      },
+      {
+        "x": -4,
+        "z": -6
+      }
+    ],
+    "ridge_road": [
+      {
+        "x": 100,
+        "z": 26
+      },
+      {
+        "x": 112,
+        "z": 26
+      },
+      {
+        "x": 112,
+        "z": 38
+      },
+      {
+        "x": 100,
+        "z": 38
+      }
+    ],
+    "dungeon_hall": [
+      {
+        "x": 58,
+        "z": -50
+      },
+      {
+        "x": 66,
+        "z": -50
+      },
+      {
+        "x": 66,
+        "z": -60
+      },
+      {
+        "x": 58,
+        "z": -60
+      }
+    ]
+  }
 }

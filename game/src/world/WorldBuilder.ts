@@ -237,32 +237,9 @@ export class WorldBuilder {
   readonly herbs: HerbSpawn[] = [];
   readonly enemySpawns: EnemySpawn[] = [];
   /** Authored patrol loops, referenced by name from the spawn table. */
-  private readonly patrolRoutes: Record<string, Array<{ x: number; z: number }>> = {
-    village_east: [
-      { x: 38, z: 30 },
-      { x: 52, z: 30 },
-      { x: 52, z: 42 },
-      { x: 38, z: 42 },
-    ],
-    bridge_north: [
-      { x: -4, z: 10 },
-      { x: 4, z: 10 },
-      { x: 4, z: -6 },
-      { x: -4, z: -6 },
-    ],
-    ridge_road: [
-      { x: 100, z: 26 },
-      { x: 112, z: 26 },
-      { x: 112, z: 38 },
-      { x: 100, z: 38 },
-    ],
-    dungeon_hall: [
-      { x: 58, z: -50 },
-      { x: 66, z: -50 },
-      { x: 66, z: -60 },
-      { x: 58, z: -60 },
-    ],
-  };
+  private readonly patrolRoutes: Record<string, Array<{ x: number; z: number }>> = (
+    worldJson as { patrolRoutes: Record<string, Array<{ x: number; z: number }>> }
+  ).patrolRoutes;
   /** Wind phase driving the foliage sway, exposed for tests and debug. */
   get windPhase(): number {
     return windUniform.value;

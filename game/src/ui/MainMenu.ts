@@ -59,6 +59,7 @@ export class MainMenu {
   private readonly settingsRoot = el('settings');
 
   private readonly newButton = el<HTMLButtonElement>('btn-new');
+  private readonly reseedButton = el<HTMLButtonElement>('btn-reseed');
   private readonly continueButton = el<HTMLButtonElement>('btn-continue');
   private readonly menuSettingsButton = el<HTMLButtonElement>('btn-settings-menu');
 
@@ -107,6 +108,14 @@ export class MainMenu {
       this.openSlots('load');
     });
     this.slotsClose.addEventListener('click', () => this.closeSlots());
+    // A new layout: the seed drives both dungeon interiors, so this is the
+    // difference between a second run and the same run again.
+    this.reseedButton.addEventListener('click', () => {
+      const seed = Math.random().toString(36).slice(2, 8);
+      const url = new URL(window.location.href);
+      url.searchParams.set('seed', seed);
+      window.location.replace(url.toString());
+    });
     this.menuSettingsButton.addEventListener('click', () => this.openSettings());
     this.settingsClose.addEventListener('click', () => this.closeSettings());
     this.pauseSettingsButton.addEventListener('click', () => this.openSettings());
