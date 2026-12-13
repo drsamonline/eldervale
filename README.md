@@ -6,7 +6,7 @@
 
 <!-- visual:start -->
 <p align="center">
-  <img src="assets/readme/card.svg" alt="eldervale — A third-person low-poly action RPG that runs in a browser tab. Sword, sprint, quest, save — Three.js r160 + TypeScript + Vite, and every tree, bone and sound effect generated in code." width="100%">
+  <img src="assets/readme/card.svg" alt="eldervale: A third-person low-poly action RPG that runs in a browser tab. Sword, sprint, quest, save - Three.js r160 + TypeScript + Vite, and every tree, bone and sound effect generated in code." width="100%">
 </p>
 <!-- visual:end -->
 
