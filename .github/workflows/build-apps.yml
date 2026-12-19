@@ -22,6 +22,8 @@ permissions:
   contents: write
   pages: write
   id-token: write
+  actions: write    # the kit's screenshot job dispatches a run; a callee cannot
+                    # exceed the caller, so without this every run fails at startup
 
 concurrency:
   group: build
