@@ -30,41 +30,6 @@
       "note": "an icon, badge, card or screenshot drawn for this project"
     },
     {
-      "path": "game/public/icon-192.png",
-      "source": "own",
-      "licence": "own",
-      "author": "Dr Sohil Momin",
-      "note": "an icon, badge, card or screenshot drawn for this project"
-    },
-    {
-      "path": "game/public/icon-512.png",
-      "source": "own",
-      "licence": "own",
-      "author": "Dr Sohil Momin",
-      "note": "an icon, badge, card or screenshot drawn for this project"
-    },
-    {
-      "path": "play/icon-192.png",
-      "source": "own",
-      "licence": "own",
-      "author": "Dr Sohil Momin",
-      "note": "an icon, badge, card or screenshot drawn for this project"
-    },
-    {
-      "path": "play/icon-512.png",
-      "source": "own",
-      "licence": "own",
-      "author": "Dr Sohil Momin",
-      "note": "an icon, badge, card or screenshot drawn for this project"
-    },
-    {
-      "path": "eldervale-itch.zip",
-      "source": "own",
-      "licence": "own",
-      "author": "Dr Sohil Momin",
-      "note": "the itch.io build of this game, produced from this repository"
-    },
-    {
       "path": "docs/play/assets/hero.png",
       "source": "own",
       "licence": "own",
@@ -93,11 +58,53 @@
       "note": "an icon, screenshot or card drawn for this project"
     },
     {
+      "path": "docs/shot.png",
+      "source": "own",
+      "licence": "own",
+      "author": "Dr Sohil Momin",
+      "note": "an icon or image this project ships"
+    },
+    {
+      "path": "eldervale-itch.zip",
+      "source": "own",
+      "licence": "own",
+      "author": "Dr Sohil Momin",
+      "note": "the itch.io build of this game, produced from this repository"
+    },
+    {
       "path": "game/icon-192.png",
       "source": "own",
       "licence": "own",
       "author": "Dr Sohil Momin",
       "note": "an icon, screenshot or card drawn for this project"
+    },
+    {
+      "path": "game/public/icon-192.png",
+      "source": "own",
+      "licence": "own",
+      "author": "Dr Sohil Momin",
+      "note": "an icon, badge, card or screenshot drawn for this project"
+    },
+    {
+      "path": "game/public/icon-512.png",
+      "source": "own",
+      "licence": "own",
+      "author": "Dr Sohil Momin",
+      "note": "an icon, badge, card or screenshot drawn for this project"
+    },
+    {
+      "path": "play/icon-192.png",
+      "source": "own",
+      "licence": "own",
+      "author": "Dr Sohil Momin",
+      "note": "an icon, badge, card or screenshot drawn for this project"
+    },
+    {
+      "path": "play/icon-512.png",
+      "source": "own",
+      "licence": "own",
+      "author": "Dr Sohil Momin",
+      "note": "an icon, badge, card or screenshot drawn for this project"
     }
   ]
 }

@@ -162,6 +162,14 @@ Measured with the in-game `F3` overlay on the production build.
 npm test
 ```
 
+`node test-node.js` runs the vitest suite and prints the total, which is the number this
+section states:
+
+```
+node test-node.js
+148 passed, 0 failed
+```
+
 50 unit tests over the systems that carry state: `SaveSystem` (v1/v2/v3 migration, slot read/write/summary/delete, corrupt-blob recovery), `QuestSystem` (bus-driven objectives, single payout, progress round-trip, counter clamping) and `InventorySystem` (stacking, slot cap, equip, potion use, save round-trip). CI runs them before every build.
 
 ## Assets
