@@ -15,7 +15,10 @@ import { fileURLToPath } from "node:url";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const bin = path.join(HERE, "node_modules", ".bin", process.platform === "win32" ? "vitest.cmd" : "vitest");
-const run = spawnSync(bin, ["run", "--reporter=basic"], { cwd: HERE, encoding: "utf8", timeout: 300000 });
+/* No `--reporter=basic`: it exists in vitest 1.x and is gone in 5.x, so naming it made the run fail
+ * before a single test on a runner that installed a newer vitest than this lockfile names. The default
+ * reporter prints the same "Tests  N passed" line. */
+const run = spawnSync(bin, ["run"], { cwd: HERE, encoding: "utf8", timeout: 300000 });
 const out = String(run.stdout || "") + String(run.stderr || "");
 const passed = /Tests\s+(\d+) passed/.exec(out);
 const failed = /Tests\s+.*?(\d+) failed/.exec(out);
