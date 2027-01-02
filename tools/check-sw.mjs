@@ -110,7 +110,7 @@ for (const dir of dirs) {
   /* A build with content-hashed names (index-B-QXmi97.js) cannot list them in a committed worker: the
    * name changes on every build. Such a worker caches them as the page fetches them — `cache.put` in its
    * fetch handler — so they are noted, not failed. */
-  const HASHED = /[.-][A-Za-z0-9_-]{6,}\.[cm]?js$|[.-][A-Za-z0-9_-]{6,}\.css$/;
+  const HASHED = /[.-][A-Za-z0-9_-]{6,}\.(?:[cm]?js|css|webmanifest|png|jpe?g|svg|webp|woff2?|json)$/;
   if (uncached.length && /cache\.put\(|\.put\(/.test(source) && uncached.every((r) => HASHED.test(r))) {
     console.log(`note  ${rel}/sw.js — ${uncached.length} hashed asset(s) cached at run time`);
     uncached = [];

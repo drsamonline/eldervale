@@ -460,7 +460,10 @@ export class WorldBuilder {
       const lz = Math.sin(a) * 9;
       const ly = terrain.sampleHeight(lx, lz);
       parts.push(box(0.16, 2.6, 0.16, lx, ly + 1.3, lz, 0x3d3428));
-      parts.push(box(0.44, 0.44, 0.44, lx, ly + 2.72, lz, 0x2c2620));
+      // A roof plate and a collar frame the globe. The old 0.44 cube enclosed the
+      // 0.19-radius globe completely, so every lantern post read as a black box.
+      parts.push(box(0.5, 0.06, 0.5, lx, ly + 2.95, lz, 0x2c2620));
+      parts.push(box(0.5, 0.06, 0.5, lx, ly + 2.5, lz, 0x2c2620));
       lanternGlobes.push(new THREE.SphereGeometry(0.19, 8, 6).translate(lx, ly + 2.72, lz));
 
       // Only three of the six cast real light — point lights are expensive.
