@@ -2,386 +2,790 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Ashes of Eldervale — a low-poly action RPG in your browser</title>
-    <meta name="description" content="A third-person low-poly action RPG that runs in a browser tab. Three.js, TypeScript, zero external assets — about 270 KB gzipped." />
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
     <meta name="theme-color" content="#0a1014" />
-    <meta property="og:title" content="Ashes of Eldervale" />
-    <meta property="og:description" content="Third-person low-poly action RPG in the browser. Zero external assets, ~270 KB gzipped." />
-    <meta property="og:image" content="assets/hero.png" />
-    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230a1014'/%3E%3Cpath d='M9 23 16 8l7 15z' fill='%23e8c479'/%3E%3C/svg%3E" />
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="./icon-192.png" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <title>Ashes of Eldervale</title>
     <style>
       :root {
-        --bg: #0a1014;
-        --bg2: #0d161c;
         --ink: #e8f0f2;
-        --dim: #93a7b0;
+        --ink-dim: #9fb3bb;
         --gold: #e8c479;
         --teal: #4fd1c5;
         --blood: #d9534f;
-        --line: rgba(232, 196, 121, 0.18);
+        --panel: rgba(10, 18, 24, 0.82);
+        --panel-solid: #0d1720;
+        --edge: rgba(232, 196, 121, 0.28);
         --font: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-        --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
       }
-      * { box-sizing: border-box; }
-      html { scroll-behavior: smooth; }
-      body {
-        margin: 0; background: var(--bg); color: var(--ink); font-family: var(--font);
-        line-height: 1.65; -webkit-font-smoothing: antialiased;
-        background-image: radial-gradient(80% 50% at 50% 0%, rgba(79, 209, 197, 0.10), transparent 70%),
-                          radial-gradient(60% 40% at 80% 10%, rgba(232, 196, 121, 0.08), transparent 70%);
-      }
-      a { color: var(--teal); text-decoration: none; }
-      a:hover { text-decoration: underline; }
-      .wrap { max-width: 1060px; margin: 0 auto; padding: 0 22px; }
 
-      nav {
-        position: sticky; top: 0; z-index: 20;
-        backdrop-filter: blur(10px);
-        background: rgba(10, 16, 20, 0.82);
+      * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+      html, body {
+        margin: 0; padding: 0; height: 100%; width: 100%;
+        background: #05080b; color: var(--ink);
+        font-family: var(--font);
+        overflow: hidden;
+        overscroll-behavior: none;
+        user-select: none;
+      }
+
+      #app { position: fixed; inset: 0; }
+      #canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; outline: none; }
+
+      .hidden { display: none !important; }
+
+      .screen {
+        position: absolute; inset: 0;
+        display: flex; align-items: center; justify-content: center;
+        z-index: 40;
+      }
+
+      /* ---------- Loading ---------- */
+      #loading .scene { position: absolute; inset: 0; overflow: hidden; }
+      #loading .sky {
+        position: absolute; inset: 0;
+        background: linear-gradient(180deg, #0d1b2a 0%, #23384a 42%, #6b5a4a 72%, #2a2a24 100%);
+      }
+      #loading .sun {
+        position: absolute; left: 62%; top: 34%; width: 90px; height: 90px; border-radius: 50%;
+        background: radial-gradient(circle, rgba(255, 200, 130, 0.55), rgba(255, 160, 90, 0) 70%);
+      }
+      #loading .ridge {
+        position: absolute; left: -5%; right: -5%; bottom: 26%; height: 34%;
+        background: #1b2733;
+        clip-path: polygon(0 62%, 12% 38%, 24% 55%, 38% 28%, 52% 52%, 66% 34%, 80% 58%, 92% 42%, 100% 60%, 100% 100%, 0 100%);
+      }
+      #loading .ridge.near { bottom: 16%; height: 30%; background: #141d26; opacity: 0.95; }
+      #loading .river {
+        position: absolute; left: 0; right: 0; bottom: 0; height: 18%;
+        background: linear-gradient(180deg, #2b3f52, #16222c);
+      }
+      #loading .tree {
+        position: absolute; bottom: 18%; width: 0; height: 0;
+        border-left: 9px solid transparent; border-right: 9px solid transparent;
+        border-bottom: 46px solid #0f1a14;
+      }
+      #loading .tree.t1 { left: 14%; transform: scale(1.2); }
+      #loading .tree.t2 { left: 22%; bottom: 20%; transform: scale(0.8); }
+      #loading .tree.t3 { right: 16%; bottom: 19%; transform: scale(1.05); }
+      #loading .cottage {
+        position: absolute; right: 24%; bottom: 17.5%; width: 42px; height: 26px;
+        background: #2a2118; border-radius: 2px;
+      }
+      #loading .cottage::after {
+        content: ''; position: absolute; left: -6px; top: -14px; width: 0; height: 0;
+        border-left: 27px solid transparent; border-right: 27px solid transparent;
+        border-bottom: 16px solid #1c1610;
+      }
+      #loading .loading-ui {
+        position: absolute; inset: 0; display: flex; flex-direction: column;
+        align-items: center; justify-content: center; gap: 10px; text-align: center;
+        background: radial-gradient(ellipse at center, rgba(6, 10, 13, 0.15), rgba(6, 10, 13, 0.75));
+      }
+      #loading {
+        background: radial-gradient(120% 90% at 50% 40%, #14232e 0%, #070b0f 70%);
+        flex-direction: column; gap: 18px; z-index: 60;
+      }
+      #loading .brand {
+        font-size: 30px; letter-spacing: 0.32em; text-transform: uppercase;
+        color: var(--gold); font-weight: 600; text-shadow: 0 0 24px rgba(232, 196, 121, 0.35);
+      }
+      #loading .sub { color: var(--ink-dim); font-size: 12px; letter-spacing: 0.22em; text-transform: uppercase; }
+      .bar-track {
+        width: min(420px, 70vw); height: 8px; border-radius: 99px;
+        background: rgba(255, 255, 255, 0.08); overflow: hidden;
+        box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.06);
+      }
+      .bar-fill {
+        height: 100%; width: 0%; border-radius: 99px;
+        background: linear-gradient(90deg, #2f7d76, var(--teal), var(--gold));
+        transition: width 0.18s ease-out;
+      }
+      #loading-tip { color: var(--ink-dim); font-size: 13px; max-width: 460px; text-align: center; line-height: 1.5; padding: 0 20px; }
+      #loading-pct { color: var(--gold); font-size: 12px; letter-spacing: 0.18em; }
+
+      /* ---------- Menu ---------- */
+      #menu { background: radial-gradient(120% 90% at 50% 35%, rgba(20, 35, 46, 0.86) 0%, rgba(5, 8, 11, 0.96) 70%); z-index: 50; }
+      .menu-card { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 24px; }
+      .menu-title {
+        font-size: clamp(30px, 6vw, 58px); letter-spacing: 0.14em; margin: 0;
+        color: #f3e4c2; font-weight: 700; text-transform: uppercase;
+        text-shadow: 0 4px 40px rgba(232, 196, 121, 0.28);
+      }
+      .menu-tag { color: var(--ink-dim); letter-spacing: 0.28em; text-transform: uppercase; font-size: 11px; margin-bottom: 18px; }
+      .menu-buttons { display: flex; flex-direction: column; gap: 10px; width: min(320px, 78vw); }
+      button {
+        font-family: var(--font); font-size: 14px; letter-spacing: 0.12em; text-transform: uppercase;
+        color: var(--ink); background: rgba(18, 30, 38, 0.9);
+        border: 1px solid var(--edge); border-radius: 6px;
+        padding: 12px 18px; cursor: pointer; transition: background 0.14s, transform 0.14s, border-color 0.14s;
+      }
+      button:hover:not(:disabled) { background: rgba(36, 60, 68, 0.95); border-color: var(--gold); transform: translateY(-1px); }
+      button:active:not(:disabled) { transform: translateY(0); }
+      button:disabled { opacity: 0.38; cursor: default; }
+      button.primary { background: linear-gradient(180deg, rgba(232, 196, 121, 0.22), rgba(232, 196, 121, 0.08)); border-color: rgba(232, 196, 121, 0.6); color: #ffeccb; }
+      button.small { padding: 8px 12px; font-size: 12px; letter-spacing: 0.08em; }
+      .menu-foot { margin-top: 22px; color: #5d7078; font-size: 11px; letter-spacing: 0.1em; text-align: center; line-height: 1.7; }
+
+      /* ---------- HUD ---------- */
+      #hud {
+        --hud-scale: 1;
+        position: absolute; inset: 0; pointer-events: none; z-index: 20;
+        /* Scales the HUD chrome without touching the canvas or the modals. */
+        transform: scale(var(--hud-scale));
+        transform-origin: top left;
+        width: calc(100% / var(--hud-scale));
+        height: calc(100% / var(--hud-scale));
+      }
+      #hud .vitals { position: absolute; top: 18px; left: 18px; width: min(320px, 44vw); display: flex; flex-direction: column; gap: 6px; }
+      .vital-row { display: flex; align-items: center; gap: 8px; }
+      .vital-label { font-size: 10px; letter-spacing: 0.16em; color: var(--ink-dim); width: 26px; text-transform: uppercase; }
+      .vital-track { flex: 1; height: 10px; background: rgba(0, 0, 0, 0.55); border-radius: 99px; overflow: hidden; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.09); }
+      .vital-fill { height: 100%; width: 100%; border-radius: 99px; transition: width 0.16s linear; }
+      .vital-fill.exhausted { background: linear-gradient(90deg, #7a2b26, #e0574f); animation: exhausted-pulse 0.5s ease-in-out 5; }
+      @keyframes exhausted-pulse { 50% { opacity: 0.45; } }
+      #hp-fill { background: linear-gradient(90deg, #8c2f2f, #e0574f); }
+      #stam-fill { background: linear-gradient(90deg, #2f6b8c, #59c6d8); }
+      #xp-fill { background: linear-gradient(90deg, #6b5a1f, var(--gold)); height: 6px; }
+      #level-badge {
+        /* Inline above the bars: absolutely positioned it collided with the HP
+           bar as soon as the vitals column got narrow. */
+        align-self: flex-start;
+        font-size: 11px; color: var(--gold); letter-spacing: 0.12em; margin-bottom: 2px;
+      }
+      .xp-wrap { margin-top: 2px; }
+
+      #minimap {
+        position: absolute; top: 18px; right: 18px; width: 176px; height: 176px;
+        border-radius: 50%; background: rgba(6, 12, 16, 0.72);
+        box-shadow: 0 6px 24px rgba(0, 0, 0, 0.5);
+      }
+      #compass-wrap { position: absolute; top: 16px; left: 50%; transform: translateX(-50%); }
+      #compass { display: block; width: 360px; height: 30px; opacity: 0.92; border-radius: 4px; }
+
+      #quest-tracker {
+        position: absolute; top: 206px; right: 18px; width: min(280px, 40vw);
+        background: var(--panel); border: 1px solid rgba(255, 255, 255, 0.07);
+        border-left: 2px solid var(--gold); border-radius: 6px; padding: 10px 12px;
+        font-size: 12px; line-height: 1.5; backdrop-filter: blur(6px);
+      }
+      #quest-tracker h4 { margin: 0 0 6px; font-size: 10px; letter-spacing: 0.2em; color: var(--gold); text-transform: uppercase; font-weight: 600; }
+      #quest-tracker-list { list-style: none; margin: 0; padding: 0; }
+      #quest-tracker-list li { color: var(--ink-dim); margin: 2px 0; }
+      #quest-tracker-list li b { color: var(--ink); font-weight: 500; }
+      #quest-tracker-list li.done { color: #6f8a7a; text-decoration: line-through; }
+
+      #hotbar { position: absolute; bottom: 18px; left: 50%; transform: translateX(-50%); display: flex; gap: 8px; }
+      .slot {
+        width: 48px; height: 48px; border-radius: 6px;
+        background: rgba(8, 14, 18, 0.78); border: 1px solid rgba(255, 255, 255, 0.12);
+        display: flex; align-items: center; justify-content: center; position: relative;
+        font-size: 10px; color: var(--ink-dim); letter-spacing: 0.04em; text-align: center; padding: 3px;
+      }
+      .slot.equipped { border-color: var(--gold); box-shadow: 0 0 0 1px rgba(232, 196, 121, 0.5), 0 0 18px rgba(232, 196, 121, 0.25); }
+      .slot .count { position: absolute; right: 3px; bottom: 1px; font-size: 10px; color: var(--gold); }
+      .slot .key { position: absolute; left: 4px; top: 2px; font-size: 9px; color: #5d7078; }
+
+      #prompt {
+        position: absolute; bottom: 84px; left: 50%; transform: translateX(-50%);
+        background: rgba(8, 14, 18, 0.82); border: 1px solid var(--edge); border-radius: 99px;
+        padding: 7px 16px; font-size: 12px; letter-spacing: 0.08em; color: var(--ink);
+        white-space: nowrap;
+      }
+      #prompt kbd {
+        background: rgba(232, 196, 121, 0.18); border: 1px solid var(--edge); border-radius: 3px;
+        padding: 1px 5px; font-family: inherit; font-size: 11px; color: var(--gold); margin-right: 4px;
+      }
+
+      #toasts { position: absolute; top: 84px; left: 50%; transform: translateX(-50%); display: flex; flex-direction: column; gap: 6px; align-items: center; }
+      .toast {
+        background: rgba(10, 20, 26, 0.9); border: 1px solid var(--edge); border-radius: 5px;
+        padding: 8px 14px; font-size: 12px; letter-spacing: 0.06em; color: #ffeccb;
+        animation: toastIn 0.22s ease-out; max-width: 80vw; text-align: center;
+      }
+      .toast.good { border-color: rgba(79, 209, 197, 0.5); color: #b9f2ec; }
+      .toast.bad { border-color: rgba(217, 83, 79, 0.5); color: #ffc9c6; }
+      @keyframes toastIn { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
+
+      #vignette {
+        position: absolute; inset: 0; pointer-events: none; opacity: 0;
+        background: radial-gradient(90% 70% at 50% 50%, transparent 40%, rgba(150, 20, 20, 0.65) 100%);
+        transition: opacity 0.28s ease-out; z-index: 15;
+      }
+
+      #crosshair {
+        position: absolute; left: 50%; top: 50%; width: 4px; height: 4px; margin: -2px 0 0 -2px;
+        border-radius: 50%; background: rgba(255, 255, 255, 0.45); z-index: 16;
+      }
+
+      #stats {
+        position: absolute; bottom: 18px; left: 18px; font-family: ui-monospace, "SF Mono", Menlo, monospace;
+        font-size: 11px; line-height: 1.55; color: #9fe6d8; background: rgba(4, 8, 10, 0.8);
+        border: 1px solid rgba(79, 209, 197, 0.25); border-radius: 5px; padding: 8px 10px; white-space: pre;
+      }
+      #hint-keys { position: absolute; bottom: 18px; right: 18px; font-size: 10px; color: #5d7078; letter-spacing: 0.08em; text-align: right; line-height: 1.7; }
+
+      /* ---------- Modal panels ---------- */
+      .modal {
+        /* Above #menu (50) and #loading (60): the slot picker and settings panel
+           are opened *from* the main menu, so they must win the stack. */
+        position: absolute; inset: 0; z-index: 70;
+        display: flex; align-items: center; justify-content: center;
+        background: rgba(3, 6, 9, 0.62); backdrop-filter: blur(3px);
+      }
+      .panel {
+        background: var(--panel-solid); border: 1px solid var(--edge); border-radius: 10px;
+        padding: 18px 20px; width: min(720px, 92vw); max-height: 84vh; overflow: auto;
+        box-shadow: 0 30px 80px rgba(0, 0, 0, 0.6);
+      }
+      .panel h3 { margin: 0 0 12px; font-size: 13px; letter-spacing: 0.22em; text-transform: uppercase; color: var(--gold); font-weight: 600; }
+      .panel .close-row { display: flex; justify-content: flex-end; margin-top: 14px; gap: 8px; }
+
+      /* inventory */
+      #inventory .panel { width: min(760px, 94vw); }
+      .inv-wrap { display: grid; grid-template-columns: 1fr 220px; gap: 16px; }
+      #inv-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
+      .set-head { margin: 14px 0 6px; font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink-dim); }
+      .pad-binds { display: grid; grid-template-columns: 1fr auto; gap: 4px 10px; font-size: 12px; }
+      .pad-binds button { font-size: 11px; padding: 3px 8px; }
+      .pad-binds button.armed { border-color: var(--gold); color: var(--gold); }
+      .shop-gold { font-size: 11px; letter-spacing: 0.12em; color: var(--gold); margin-bottom: 8px; }
+      .shop-row {
+        display: flex; align-items: center; gap: 10px; padding: 7px 0;
         border-bottom: 1px solid rgba(255, 255, 255, 0.06);
       }
-      nav .wrap { display: flex; align-items: center; gap: 18px; height: 58px; }
-      .mark { display: flex; align-items: center; gap: 10px; font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase; font-size: 13px; color: var(--ink); }
-      .mark svg { width: 20px; height: 20px; }
-      nav .spacer { flex: 1; }
-      nav a.link { font-size: 12px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--dim); }
-      nav a.link:hover { color: var(--gold); text-decoration: none; }
-      .btn {
-        display: inline-flex; align-items: center; gap: 8px;
-        padding: 10px 18px; border-radius: 6px; font-size: 12px; font-weight: 600;
-        letter-spacing: 0.14em; text-transform: uppercase; border: 1px solid var(--line);
-        background: rgba(232, 196, 121, 0.08); color: #ffeccb; transition: transform 0.14s, background 0.14s;
+      .shop-row b { flex: 1; font-size: 13px; }
+      .shop-row .price { font-size: 12px; color: var(--ink-dim); }
+      .shop-row .price.discounted { color: #7ee0a4; }
+      .shop-row .price s { opacity: 0.5; }
+      .stash-wrap { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+      .stash-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 6px; }
+      .stash-grid .inv-slot { min-height: 46px; }
+      .inv-slot.dragging { opacity: 0.5; cursor: grabbing; }
+      .inv-slot { cursor: grab; }
+      #inv-detail .compare { font-size: 11px; margin-top: 4px; color: #9fb3bb; }
+      #inv-detail .compare .up { color: #7ee0a4; }
+      #inv-detail .compare .down { color: #e0574f; }
+      .inv-slot[data-rarity="uncommon"] { box-shadow: inset 0 0 0 1px rgba(126, 224, 164, 0.55); }
+      .inv-slot[data-rarity="rare"] { box-shadow: inset 0 0 0 1px rgba(232, 196, 121, 0.75); }
+      .inv-slot {
+        aspect-ratio: 1; border-radius: 6px; background: rgba(255, 255, 255, 0.03);
+        border: 1px solid rgba(255, 255, 255, 0.1); display: flex; flex-direction: column;
+        align-items: center; justify-content: center; gap: 2px; cursor: pointer; position: relative;
+        font-size: 10px; color: var(--ink-dim); text-align: center; padding: 4px; transition: border-color 0.12s, background 0.12s;
       }
-      .btn:hover { text-decoration: none; transform: translateY(-1px); background: rgba(232, 196, 121, 0.16); }
-      .btn.primary { background: linear-gradient(180deg, rgba(232, 196, 121, 0.3), rgba(232, 196, 121, 0.1)); border-color: rgba(232, 196, 121, 0.6); }
-      .btn.ghost { background: transparent; color: var(--dim); }
-
-      header.hero { padding: 64px 0 28px; text-align: center; }
-      h1 {
-        margin: 0 0 12px; font-size: clamp(38px, 7vw, 74px); line-height: 1.02;
-        letter-spacing: 0.02em; font-weight: 800;
-        background: linear-gradient(180deg, #fff6e2 20%, var(--gold) 65%, #b98b3c 100%);
-        -webkit-background-clip: text; background-clip: text; color: transparent;
-      }
-      .tagline { font-size: clamp(15px, 2.2vw, 19px); color: var(--dim); max-width: 660px; margin: 0 auto 26px; }
-      .cta { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; margin-bottom: 34px; }
-
-      .shot {
-        position: relative; border-radius: 12px; overflow: hidden;
-        border: 1px solid rgba(255, 255, 255, 0.09);
-        box-shadow: 0 40px 90px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(232, 196, 121, 0.08) inset;
-      }
-      .shot img { display: block; width: 100%; height: auto; }
-      .shot .caption {
-        position: absolute; left: 0; right: 0; bottom: 0; padding: 26px 18px 12px;
-        font-size: 11px; letter-spacing: 0.16em; text-transform: uppercase; color: #cfe0e4;
-        background: linear-gradient(180deg, transparent, rgba(4, 8, 10, 0.85));
-      }
-
-      .gallery {
-        display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-        gap: 14px; max-width: 1120px; margin: 26px auto 0; padding: 0 20px;
-      }
-      .gallery figure { margin: 0; }
-      .gallery img {
-        width: 100%; display: block; border-radius: 10px;
-        border: 1px solid rgba(232, 196, 121, 0.18);
-        box-shadow: 0 14px 40px rgba(0, 0, 0, 0.45);
-      }
-      .gallery figcaption {
-        font-size: 11px; color: #5d7078; letter-spacing: 0.06em; margin-top: 8px; text-align: center;
-      }
-
-      .strip { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin: 34px 0 0; }
-      .pill {
-        font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase;
-        border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 99px; padding: 6px 12px; color: var(--dim);
-      }
-      .pill b { color: var(--ink); font-weight: 600; }
-
-      section { padding: 62px 0 10px; }
-      h2 { font-size: 13px; letter-spacing: 0.26em; text-transform: uppercase; color: var(--gold); margin: 0 0 6px; font-weight: 700; }
-      .lede { color: var(--dim); margin: 0 0 26px; max-width: 700px; font-size: 15px; }
-
-      .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(248px, 1fr)); gap: 14px; }
-      .card {
-        background: linear-gradient(180deg, rgba(255, 255, 255, 0.035), rgba(255, 255, 255, 0.012));
-        border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 10px; padding: 18px;
-      }
-      .card h3 { margin: 0 0 6px; font-size: 14px; letter-spacing: 0.04em; }
-      .card p { margin: 0; font-size: 13px; color: var(--dim); line-height: 1.6; }
-      .card .ico { font-family: var(--mono); color: var(--teal); font-size: 11px; letter-spacing: 0.2em; text-transform: uppercase; display: block; margin-bottom: 8px; }
-
-      table { width: 100%; border-collapse: collapse; font-size: 13px; }
-      th, td { text-align: left; padding: 9px 10px; border-bottom: 1px solid rgba(255, 255, 255, 0.07); }
-      th { font-size: 10px; letter-spacing: 0.18em; text-transform: uppercase; color: var(--dim); font-weight: 600; }
-      td.num { font-family: var(--mono); color: var(--teal); }
-      tr:last-child td { border-bottom: 0; }
-
-      .road { display: grid; gap: 8px; }
-      .phase {
-        display: grid; grid-template-columns: 66px 1fr auto; gap: 14px; align-items: center;
-        border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 8px; padding: 12px 14px;
+      .inv-slot:hover { border-color: var(--gold); background: rgba(232, 196, 121, 0.08); }
+      .inv-slot.selected { border-color: var(--gold); box-shadow: inset 0 0 0 1px var(--gold); }
+      .inv-slot.equipped::after { content: "EQUIPPED"; position: absolute; bottom: 2px; font-size: 7px; letter-spacing: 0.1em; color: var(--gold); }
+      .inv-slot .nm { color: var(--ink); font-size: 10px; line-height: 1.2; }
+      .inv-slot .ct { position: absolute; right: 3px; top: 2px; font-size: 9px; color: var(--gold); }
+      #inv-equipment { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+      #inv-equipment .eq {
+        flex: 1 1 150px; border: 1px solid rgba(255, 255, 255, 0.09); border-radius: 6px;
+        padding: 7px 10px; font-size: 11px; color: var(--ink-dim); letter-spacing: 0.06em;
         background: rgba(255, 255, 255, 0.02);
       }
-      .phase .n { font-family: var(--mono); font-size: 12px; color: var(--gold); letter-spacing: 0.1em; }
-      .phase .t { font-size: 13px; }
-      .phase .t small { display: block; color: var(--dim); font-size: 12px; }
-      .tag { font-size: 10px; letter-spacing: 0.14em; text-transform: uppercase; padding: 4px 9px; border-radius: 99px; border: 1px solid; white-space: nowrap; }
-      .tag.done { color: #7ee0a4; border-color: rgba(126, 224, 164, 0.4); background: rgba(126, 224, 164, 0.08); }
-      .tag.part { color: var(--gold); border-color: rgba(232, 196, 121, 0.4); background: rgba(232, 196, 121, 0.08); }
-      .tag.next { color: var(--dim); border-color: rgba(255, 255, 255, 0.16); }
+      #inv-equipment .eq b { display: block; color: var(--gold); font-size: 9px; letter-spacing: 0.18em; text-transform: uppercase; margin-bottom: 2px; }
+      #inv-equipment .eq span { color: var(--ink); font-size: 12px; }
+      #inv-equipment .eq.empty span { color: #5d7078; }
+      #inv-equipment .eq.set { border-color: rgba(232, 196, 121, 0.35); }
+      #inv-equipment .eq.set.complete { border-color: rgba(126, 224, 164, 0.55); background: rgba(126, 224, 164, 0.07); }
+      #inv-equipment .eq.set.complete span { color: #7ee0a4; }
 
-      footer { margin-top: 70px; border-top: 1px solid rgba(255, 255, 255, 0.07); padding: 26px 0 40px; font-size: 12px; color: #5d7078; }
-      footer .wrap { display: flex; flex-wrap: wrap; gap: 14px; justify-content: space-between; }
-      code { font-family: var(--mono); font-size: 12px; background: rgba(255, 255, 255, 0.06); padding: 1px 5px; border-radius: 4px; }
-      @media (max-width: 640px) {
-        .phase { grid-template-columns: 52px 1fr; }
-        .phase .tag { grid-column: 2; justify-self: start; }
+      #inv-detail { font-size: 12px; color: var(--ink-dim); line-height: 1.6; border-left: 1px solid rgba(255, 255, 255, 0.08); padding-left: 14px; }
+      #inv-detail h4 { margin: 0 0 4px; color: var(--ink); font-size: 14px; font-weight: 600; }
+      #inv-detail .stat { color: var(--teal); }
+
+      /* quest log */
+      #quest-list { display: flex; flex-direction: column; gap: 10px; }
+      .quest-card { border: 1px solid rgba(255, 255, 255, 0.09); border-left: 2px solid var(--gold); border-radius: 6px; padding: 10px 12px; }
+      .quest-card.completed { border-left-color: #4a7c5c; opacity: 0.72; }
+      .quest-card h4 { margin: 0 0 4px; font-size: 14px; color: #ffeccb; font-weight: 600; }
+      .quest-card p { margin: 0 0 8px; font-size: 12px; color: var(--ink-dim); line-height: 1.5; }
+      .quest-card ul { margin: 0; padding-left: 16px; font-size: 12px; color: var(--ink-dim); }
+      .quest-card li.done { color: #6f8a7a; text-decoration: line-through; }
+      .quest-reward { margin-top: 6px; font-size: 11px; color: var(--gold); letter-spacing: 0.06em; }
+
+      /* dialogue */
+      #dialogue { position: absolute; left: 50%; bottom: 84px; transform: translateX(-50%); width: min(720px, 92vw); z-index: 42; }
+      #dialogue .box {
+        background: rgba(8, 14, 19, 0.94); border: 1px solid var(--edge); border-radius: 10px;
+        padding: 14px 18px 16px; box-shadow: 0 20px 60px rgba(0, 0, 0, 0.55);
+      }
+      #dlg-name { color: var(--gold); font-size: 11px; letter-spacing: 0.22em; text-transform: uppercase; margin-bottom: 6px; }
+      #dlg-text { font-size: 14px; line-height: 1.62; color: #dfe9ec; min-height: 3.2em; }
+      #dlg-choices { display: flex; flex-direction: column; gap: 6px; margin-top: 12px; }
+      #dlg-choices button { text-align: left; text-transform: none; letter-spacing: 0.02em; font-size: 13px; padding: 8px 12px; }
+      #dlg-choices button.selected { border-color: var(--gold); background: rgba(232, 196, 121, 0.14); color: #ffeccb; }
+      #dlg-hint { margin-top: 10px; font-size: 10px; letter-spacing: 0.14em; color: #5d7078; text-transform: uppercase; }
+
+      /* settings */
+      .set-row { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 8px 0; border-bottom: 1px solid rgba(255, 255, 255, 0.06); font-size: 13px; }
+      .set-row:last-child { border-bottom: 0; }
+      .set-row label { color: var(--ink-dim); }
+      input[type="range"] { width: 180px; accent-color: #4fd1c5; }
+      input[type="checkbox"] { width: 16px; height: 16px; accent-color: #4fd1c5; }
+      select {
+        background: #101c24; color: var(--ink); border: 1px solid var(--edge); border-radius: 5px;
+        padding: 6px 10px; font-family: var(--font); font-size: 13px;
+      }
+      .bind-btn { min-width: 108px; padding: 6px 10px; font-size: 11px; letter-spacing: 0.06em; text-transform: none; }
+      .bind-btn.listening { border-color: var(--teal); color: var(--teal); }
+
+      /* ---------- Skills ---------- */
+      #skill-branches { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+      .skill-branch { display: flex; flex-direction: column; gap: 8px; }
+      .skill-branch h4 { margin: 0 0 2px; font-size: 11px; letter-spacing: 0.2em; text-transform: uppercase; font-weight: 700; }
+      .skill-node {
+        display: flex; flex-direction: column; gap: 3px; text-align: left; text-transform: none;
+        letter-spacing: 0.01em; padding: 9px 10px; border-radius: 8px; font-size: 12px;
+        border: 1px solid rgba(255, 255, 255, 0.1); background: rgba(255, 255, 255, 0.02); color: var(--ink-dim);
+      }
+      .skill-node b { color: var(--ink); font-size: 12px; }
+      .skill-node small { color: #5d7078; font-size: 11px; line-height: 1.4; }
+      .skill-node em { font-style: normal; font-size: 9px; letter-spacing: 0.14em; text-transform: uppercase; color: #5d7078; }
+      .skill-node.available { border-color: rgba(232, 196, 121, 0.55); background: rgba(232, 196, 121, 0.08); color: var(--ink); }
+      .skill-node.available em { color: var(--gold); }
+      .skill-node.unlocked { border-color: rgba(126, 224, 164, 0.5); background: rgba(126, 224, 164, 0.08); }
+      .skill-node.unlocked em { color: #7ee0a4; }
+      .skill-node.locked { opacity: 0.45; }
+      .skill-node:disabled { cursor: default; }
+
+      #save-flash {
+        position: absolute; right: 18px; bottom: 92px; font-size: 10px; letter-spacing: 0.22em;
+        text-transform: uppercase; color: #9fb3bb; background: rgba(8, 14, 18, 0.72);
+        border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 4px; padding: 5px 10px;
+        transition: opacity 0.5s ease-out; opacity: 1;
+      }
+      #save-flash.hidden { opacity: 0; }
+
+      #boss-bar {
+        position: absolute; top: 54px; left: 50%; transform: translateX(-50%);
+        width: min(420px, 60vw); text-align: center;
+      }
+      #boss-bar.hidden { display: none; }
+      #boss-name {
+        font-size: 11px; letter-spacing: 0.24em; text-transform: uppercase;
+        color: #ffb9a8; margin-bottom: 4px; text-shadow: 0 1px 6px rgba(0, 0, 0, 0.8);
+      }
+      #boss-track {
+        height: 7px; border-radius: 4px; background: rgba(10, 6, 6, 0.75);
+        border: 1px solid rgba(224, 87, 79, 0.45); overflow: hidden;
+      }
+      #boss-fill {
+        height: 100%; width: 100%;
+        background: linear-gradient(90deg, #8a2b26, #e0574f 60%, #ff9a4a);
+        transition: width 0.15s linear;
+      }
+
+      /* Reduced motion: kill the decorative loops, keep the state changes. */
+      body.reduced-motion #skill-pip { animation: none; }
+      body.reduced-motion #save-flash { transition: none; }
+      body.reduced-motion #vignette { transition: none; }
+      /* The run's layout, small enough to read at a glance. */
+      .menu-layout {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        margin: 14px 0 0;
+        justify-content: center;
+        opacity: 0.85;
+      }
+      #layout-preview {
+        width: 44px;
+        height: 44px;
+        border: 1px solid rgba(232, 192, 122, 0.35);
+        border-radius: 4px;
+        background: rgba(0, 0, 0, 0.35);
+      }
+      #layout-seed { font-size: 12px; letter-spacing: 0.04em; opacity: 0.75; }
+      /* Enemy barks: one line, under the crosshair, replaced not stacked. */
+      #bark-line {
+        position: fixed;
+        left: 50%;
+        bottom: 22%;
+        transform: translateX(-50%);
+        max-width: 60ch;
+        padding: 4px 12px;
+        font-size: 15px;
+        font-style: italic;
+        color: #e8dcc0;
+        text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9);
+        opacity: 0;
+        transition: opacity 0.25s;
+        pointer-events: none;
+        z-index: 25;
+        text-align: center;
+      }
+      #bark-line.show { opacity: 0.92; }
+      body.reduced-motion #bark-line { transition: none; }
+      /* Keyboard and gamepad focus must be visible; a mouse user never sees it. */
+      :focus-visible {
+        outline: 2px solid var(--gold, #e8c07a);
+        outline-offset: 2px;
+        border-radius: 4px;
+      }
+      .modal :focus-visible, #menu :focus-visible { outline-color: var(--gold, #e8c07a); }
+      button:focus:not(:focus-visible) { outline: none; }
+
+      #photo-bar {
+        position: absolute; left: 50%; bottom: 22px; transform: translateX(-50%);
+        font-size: 11px; letter-spacing: 0.18em; text-transform: uppercase; color: #cfe0e4;
+        background: rgba(8, 14, 18, 0.75); border: 1px solid rgba(255, 255, 255, 0.12);
+        border-radius: 99px; padding: 8px 18px;
+      }
+      #photo-bar b { color: var(--gold); }
+
+      /* ---------- Crafting ---------- */
+      #crafting-list { display: flex; flex-direction: column; gap: 8px; }
+      .recipe {
+        display: grid; grid-template-columns: 1fr auto; gap: 12px; align-items: center;
+        border: 1px solid rgba(255, 255, 255, 0.09); border-left: 2px solid var(--gold);
+        border-radius: 8px; padding: 10px 12px; background: rgba(255, 255, 255, 0.02);
+      }
+      .recipe .meta { display: flex; flex-direction: column; gap: 3px; font-size: 12px; }
+      .recipe .meta b { color: var(--ink); font-size: 13px; }
+      .recipe .meta small { color: #5d7078; font-size: 11px; }
+      .recipe .flow { color: var(--ink-dim); }
+      .recipe .ok { color: #7ee0a4; }
+      .recipe .short { color: #e0574f; }
+      .recipe .meta.locked b { color: #5d7078; }
+      .quest-card.tracked { border-left: 2px solid var(--gold); }
+      .slot-thumb {
+        float: left; width: 76px; height: 43px; margin: 0 10px 4px 0;
+        border-radius: 4px; border: 1px solid rgba(255, 255, 255, 0.12); object-fit: cover;
+      }
+      .quest-card.done { opacity: 0.82; border-left: 2px solid rgba(79, 209, 197, 0.4); }
+      .journal-branch { font-size: 11px; color: #e0574f; margin-top: 4px; }
+      .tracked-tag { display: block; margin-top: 8px; font-size: 10px; letter-spacing: 0.14em; color: var(--gold); }
+
+      /* ---------- Save slots ---------- */
+      #slots-list { display: flex; flex-direction: column; gap: 8px; }
+      .slot-row {
+        display: grid; grid-template-columns: 1fr auto; gap: 10px; align-items: center;
+        border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 8px; padding: 10px 12px;
+        background: rgba(255, 255, 255, 0.02);
+      }
+      .slot-row .meta { font-size: 12px; color: var(--ink-dim); line-height: 1.5; }
+      .slot-row .meta b { display: block; color: var(--ink); font-size: 13px; letter-spacing: 0.06em; }
+      .slot-row.empty .meta { color: #5d7078; }
+      .slot-row button { min-width: 96px; }
+
+      /* ---------- Touch controls ---------- */
+      #touch {
+        position: absolute; inset: 0; z-index: 30; pointer-events: none;
+        /* Keep the controls off the notch and the home indicator. */
+        padding: env(safe-area-inset-top) env(safe-area-inset-right)
+                 env(safe-area-inset-bottom) env(safe-area-inset-left);
+      }
+      /* Coarse-pointer tuning. Scoped under #touch so it beats the base rules
+         that are declared further down the sheet. */
+      @media (pointer: coarse) {
+        #touch #stick-base { width: 132px; height: 132px; }
+        #touch #stick-zone { bottom: calc(104px + env(safe-area-inset-bottom)); }
+        #touch .touch-btn { min-width: 78px; min-height: 78px; font-size: 12px; }
+        #touch #btn-attack { right: calc(18px + env(safe-area-inset-right)); bottom: calc(28px + env(safe-area-inset-bottom)); }
+        #touch #btn-heavy { right: calc(104px + env(safe-area-inset-right)); bottom: calc(28px + env(safe-area-inset-bottom)); }
+        #touch #btn-jump { right: calc(18px + env(safe-area-inset-right)); bottom: calc(116px + env(safe-area-inset-bottom)); }
+        #touch #btn-interact { right: calc(104px + env(safe-area-inset-right)); bottom: calc(116px + env(safe-area-inset-bottom)); }
+        #hud #hotbar { bottom: calc(14px + env(safe-area-inset-bottom)); }
+      }
+      #stick-zone { position: absolute; left: 0; bottom: 0; width: 45%; height: 55%; pointer-events: auto; }
+      #stick-base {
+        position: absolute; left: 74px; bottom: 74px; width: 118px; height: 118px; margin: -59px 0 0 -59px;
+        border-radius: 50%; border: 1px solid rgba(255, 255, 255, 0.18); background: rgba(255, 255, 255, 0.05);
+        opacity: 0.55;
+      }
+      #stick-knob {
+        position: absolute; left: 50%; top: 50%; width: 52px; height: 52px; margin: -26px 0 0 -26px;
+        border-radius: 50%; background: rgba(232, 196, 121, 0.32); border: 1px solid rgba(232, 196, 121, 0.55);
+      }
+      .touch-btn {
+        position: absolute; pointer-events: auto; border-radius: 50%;
+        background: rgba(12, 22, 28, 0.72); border: 1px solid rgba(232, 196, 121, 0.35);
+        color: var(--ink); display: flex; align-items: center; justify-content: center;
+        font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase;
+      }
+      .touch-btn:active { background: rgba(232, 196, 121, 0.28); }
+      #btn-attack { right: 34px; bottom: 96px; width: 78px; height: 78px; }
+      #btn-heavy { right: 122px; bottom: 58px; width: 60px; height: 60px; font-size: 10px; }
+      #btn-jump { right: 36px; bottom: 190px; width: 60px; height: 60px; font-size: 10px; }
+      #btn-interact { right: 122px; bottom: 176px; width: 60px; height: 60px; font-size: 10px; }
+
+      @media (max-width: 720px) {
+        #minimap { width: 118px; height: 118px; top: 12px; right: 12px; }
+        #compass { width: 220px; height: 24px; }
+        #quest-tracker { top: 140px; width: 46vw; font-size: 11px; }
+        #hint-keys { display: none; }
+        .inv-wrap { grid-template-columns: 1fr; }
+        #inv-detail { border-left: 0; padding-left: 0; border-top: 1px solid rgba(255,255,255,0.08); padding-top: 10px; }
       }
     </style>
-  <meta name="description" content="A third-person low-poly action RPG that runs in a browser tab. Three.js, TypeScript, zero external assets — about 270 KB gzipped.">
-<link rel="canonical" href="https://drsamonline.github.io/eldervale/play/">
-<meta property="og:type" content="website">
-<meta property="og:title" content="Ashes of Eldervale — live demo">
-<meta property="og:description" content="A third-person low-poly action RPG that runs in a browser tab. Three.js, TypeScript, zero external assets — about 270 KB gzipped.">
-<meta property="og:url" content="https://drsamonline.github.io/eldervale/play/">
-<meta name="twitter:card" content="summary">
-<meta name="robots" content="index, follow">
-</head>
+    <script type="module" crossorigin src="/eldervale/play/assets/index-B-QXmi97.js"></script>
+    <link rel="modulepreload" crossorigin href="/eldervale/play/assets/three-Bv5xWQHg.js">
+    <link rel="modulepreload" crossorigin href="/eldervale/play/assets/postfx-DtR371zw.js">
+    <link rel="modulepreload" crossorigin href="/eldervale/play/assets/audio-B3uvysex.js">
+  </head>
   <body>
-    <nav>
-      <div class="wrap">
-        <span class="mark">
-          <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M9 24 16 7l7 17z" fill="#e8c479" /></svg>
-          Eldervale
-        </span>
-        <span class="spacer"></span>
-        <a class="link" href="#features">Features</a>
-        <a class="link" href="#budget">Budget</a>
-        <a class="link" href="#roadmap">Roadmap</a>
-        <a class="btn primary" href="./">▶ Play</a>
-      </div>
-    </nav>
+    <div id="app">
+      <canvas id="canvas" aria-label="Game view" role="img"></canvas>
 
-    <header class="hero wrap">
-      <h1>Ashes of Eldervale</h1>
-      <p class="tagline">
-        A third-person low-poly action RPG that runs in a browser tab. Sword, sprint, quest, save —
-        and every tree, bone and sound effect is generated in code.
-      </p>
-      <div class="cta">
-        <a class="btn primary" href="./">▶ Play in browser</a>
-        <a class="btn" href="https://github.com/drsamonline/eldervale">Source on GitHub</a>
-        <a class="btn" href="https://github.com/drsamonline/eldervale/blob/main/editor/">Structure editor</a>
-        <a class="btn" href="https://github.com/drsamonline/eldervale/blob/main/documentation/site/">Documentation</a>
-      </div>
+      <!-- ================= HUD ================= -->
+      <div id="hud" class="hidden">
+        <div class="vitals" role="group" aria-label="Vitals">
+          <div id="level-badge">LV 1</div>
+          <div class="vital-row">
+            <span class="vital-label">HP</span>
+            <div class="vital-track"><div class="vital-fill" id="hp-fill"></div></div>
+          </div>
+          <div class="vital-row">
+            <span class="vital-label">STA</span>
+            <div class="vital-track"><div class="vital-fill" id="stam-fill"></div></div>
+          </div>
+          <div class="vital-row xp-wrap">
+            <span class="vital-label">XP</span>
+            <div class="vital-track"><div class="vital-fill" id="xp-fill" style="width: 0%"></div></div>
+          </div>
+          <div id="skill-pip" class="hidden">SKILL POINT · [K]</div>
+        </div>
 
-      <div class="shot">
-        <img src="assets/hero.png" alt="The player character standing in the village of Eldervale, sword drawn, forest and river beyond" width="960" height="540" />
-        <div class="caption">Village of Eldervale · software-rendered capture, no post-processing</div>
-      </div>
+        <canvas id="minimap" width="176" height="176" role="img" aria-label="Minimap"></canvas>
+        <div id="compass-wrap"><canvas id="compass" width="360" height="30" role="img" aria-label="Compass"></canvas></div>
 
-      <div class="strip">
-        <span class="pill"><b>~303 KB</b> gzipped</span>
-        <span class="pill"><b>0</b> external assets</span>
-        <span class="pill"><b>~60</b> draw calls</span>
-        <span class="pill"><b>2</b> languages</span>
-        <span class="pill"><b>3</b> save slots</span>
-        <span class="pill"><b>65</b> unit + <b>8</b> e2e</span>
-        <span class="pill"><b>46</b> quests</span>
-        <span class="pill"><b>60 Hz</b> fixed step</span>
-        <span class="pill"><b>three.js</b> r160</span>
-      </div>
+        <div id="quest-tracker" class="hidden">
+          <h4>Quest Tracker</h4>
+          <ul id="quest-tracker-list"></ul>
+        </div>
 
-      <div class="gallery">
-        <figure>
-          <img src="assets/shot-menu.png" alt="Main menu with the save-slot picker open" loading="lazy" />
-          <figcaption>Main menu · three slots with level, HP, quest count and timestamp</figcaption>
-        </figure>
-        <figure>
-          <img src="assets/shot-hud.png" alt="Gameplay HUD: vitals, compass, fog-of-war minimap and hotbar" loading="lazy" />
-          <figcaption>In game · vitals, compass, fog-of-war minimap, hotbar, skill pip</figcaption>
-        </figure>
-      </div>
-    </header>
-
-    <section id="features" class="wrap">
-      <h2>What's in the vale</h2>
-      <p class="lede">A vertical slice of an action RPG: one village, one dungeon, a forest, and the systems that make them worth walking through.</p>
-      <div class="grid">
-        <div class="card">
-          <span class="ico">world</span>
-          <h3>Village, dungeon, forest</h3>
-          <p>Eight cottages around a well, a walled dungeon with a lever door and torchlight, and ~460 instanced trees in three LOD tiers. A river cuts the northern meadow.</p>
+        <div id="prompt" class="hidden" role="status" aria-live="polite"></div>
+        <div id="toasts" role="status" aria-live="polite"></div>
+        <div id="hotbar"></div>
+        <div id="crosshair"></div>
+        <div id="stats" class="hidden"></div>
+        <div id="save-flash" class="hidden">Saved</div>
+        <div id="boss-bar" class="hidden">
+          <div id="boss-name">The Warden</div>
+          <div id="boss-track"><div id="boss-fill"></div></div>
         </div>
-        <div class="card">
-          <span class="ico">combat</span>
-          <h3>Combo, block, parry, roll</h3>
-          <p>Two-hit light combo plus a heavy. Hold right mouse to guard, time it inside 0.25 s to parry and stagger the attacker, or roll through the swing with 0.35 s of i-frames.</p>
-        </div>
-        <div class="card">
-          <span class="ico">enemies</span>
-          <h3>Six kinds of trouble</h3>
-          <p>Goblins, hounds and archers, plus a 140 HP goblin brute and a 95 HP hound alpha. The Warden sleeps behind the lever door — wake it and it unlocks a sweep, then a slam, as its health drops.</p>
-        </div>
-        <div class="card">
-          <span class="ico">quests</span>
-          <h3>Data-driven objectives</h3>
-          <p>Four quests — kill, collect, talk and a boss hunt — read from JSON. The quest system never imports an enemy; it listens on the event bus.</p>
-        </div>
-        <div class="card">
-          <span class="ico">dialogue</span>
-          <h3>Typewriter + branches</h3>
-          <p>Four villagers, branching choices, floating quest markers and rewards granted the moment an objective lands.</p>
-        </div>
-        <div class="card">
-          <span class="ico">persistence</span>
-          <h3>Gear that matters</h3>
-          <p>Three equipment slots — weapon, armour, trinket — that move max HP, damage, damage reduction and stamina regen. Craft a vest from petals, or take the plate off the Warden.</p>
-        </div>
-        <div class="card">
-          <span class="ico">weather</span>
-          <h3>Rain, then thunder</h3>
-          <p>A weather cycle rolls over the vale: 1,400 falling drops, wet ground, a dimmer sun, fog that closes in — and lightning every so often, with the thunder trailing behind it.</p>
-        </div>
-        <div class="card">
-          <span class="ico">persistence</span>
-          <h3>Three save slots</h3>
-          <p>Pick a slot from the menu and see its level, HP, quest count and timestamp — or delete it. v3 schema keeps quest counters; v1 and v2 saves migrate; corrupt ones fall back to a fresh game instead of throwing.</p>
-        </div>
-        <div class="card">
-          <span class="ico">light</span>
-          <h3>Six-minute day cycle</h3>
-          <p>Sun orbit, shader sky, fog and light colours lerped by elevation, lanterns waking at dusk.</p>
-        </div>
-        <div class="card">
-          <span class="ico">input</span>
-          <h3>Keyboard, pad, touch</h3>
-          <p>Rebindable action map, pointer-lock mouse look, gamepad polling and a virtual stick with attack/jump buttons on touch devices.</p>
-        </div>
-        <div class="card">
-          <span class="ico">assets</span>
-          <h3>Nothing to download</h3>
-          <p>Twelve-bone skinned rigs, eight animation clips and every sound are generated at runtime. Drop real CC0 GLBs in through the manifest when you have them.</p>
-        </div>
-        <div class="card">
-          <span class="ico">offline</span>
-          <h3>Install it</h3>
-          <p>A web manifest and service worker mean the game installs to your home screen and boots offline after the first visit.</p>
+        <div id="photo-bar" class="hidden">PHOTO MODE · <b>WASD</b> fly · <b>Space</b> up · <b>RMB</b> down · <b>H</b> hide · <b>F9</b> screenshot · <b>P</b> exit</div>
+        <div id="hint-keys">
+          WASD move &middot; Shift sprint &middot; Space jump<br />
+          LMB attack &middot; Q heavy &middot; RMB block / parry &middot; E interact<br />
+          I inventory &middot; Tab quests &middot; F5 save &middot; F3 stats
         </div>
       </div>
-    </section>
+      <div id="vignette"></div>
 
-    <section id="budget" class="wrap">
-      <h2>Budget, and where it landed</h2>
-      <p class="lede">Measured with the in-game F3 overlay on the production build.</p>
-      <table>
-        <thead>
-          <tr><th>Budget</th><th>Target</th><th>Measured</th></tr>
-        </thead>
-        <tbody>
-          <tr><td>Bundle (gzipped)</td><td class="num">&lt; 25 MB</td><td class="num">303 KB</td></tr>
-          <tr><td>Draw calls</td><td class="num">≤ 150</td><td class="num">~60</td></tr>
-          <tr><td>Visible triangles</td><td class="num">≤ 300k</td><td class="num">~62k</td></tr>
-          <tr><td>Terrain</td><td class="num">≤ 65k tris</td><td class="num">32,768 tris</td></tr>
-          <tr><td>Player character</td><td class="num">≤ 15k tris / ≤ 24 bones</td><td class="num">~600 tris / 12 bones</td></tr>
-          <tr><td>NPCs &amp; enemies</td><td class="num">≤ 6k / ≤ 8k tris</td><td class="num">~600 tris each</td></tr>
-        </tbody>
-      </table>
-    </section>
-
-    <section id="roadmap" class="wrap">
-      <h2>Roadmap</h2>
-      <p class="lede">Six phases, built in order. The full list of what is done and what is left lives in <a href="https://github.com/drsamonline/eldervale/blob/main/ROADMAP.md">ROADMAP.md</a>.</p>
-      <div class="road">
-        <div class="phase"><span class="n">01</span><span class="t">Engine, input, terrain, player controller<small>Fixed step, orbit camera, capsule + ground snap</small></span><span class="tag done">Done</span></div>
-        <div class="phase"><span class="n">02</span><span class="t">Asset pipeline, day/night, village<small>Manifest loader + procedural fallback, sky, props</small></span><span class="tag done">Done</span></div>
-        <div class="phase"><span class="n">03</span><span class="t">Combat, enemies, damage, death<small>Combo, hit-stop, goblin FSM</small></span><span class="tag done">Done</span></div>
-        <div class="phase"><span class="n">04</span><span class="t">NPCs, dialogue, quests, inventory<small>Three quests, four villagers, 20 slots</small></span><span class="tag done">Done</span></div>
-        <div class="phase"><span class="n">05</span><span class="t">UI polish, save/load, audio, touch<small>Menus, settings, rebinding, virtual stick</small></span><span class="tag done">Done</span></div>
-        <div class="phase"><span class="n">06</span><span class="t">Performance pass &amp; dispose audit<small>Budgets verified; real-GPU frame time pending</small></span><span class="tag part">In progress</span></div>
-        <div class="phase"><span class="n">07</span><span class="t">Depth pass<small>Save v3 with quest progress · step-up · hounds + the Warden</small></span><span class="tag done">Shipped</span></div>
-        <div class="phase"><span class="n">08</span><span class="t">Combat depth<small>Archers + projectiles · Warden phases · 3 save slots</small></span><span class="tag done">Shipped</span></div>
-        <div class="phase"><span class="n">09</span><span class="t">Boss &amp; polish<small>Shot leading · arena wake · sweep + slam variants · slot delete</small></span><span class="tag done">Shipped</span></div>
-        <div class="phase"><span class="n">10</span><span class="t">Ship hardening<small>27 unit tests in CI · PWA install + offline · footsteps by surface</small></span><span class="tag done">Shipped</span></div>
-        <div class="phase"><span class="n">11</span><span class="t">Combat &amp; orientation<small>Block / parry / guard break · minimap + compass · adaptive quality</small></span><span class="tag done">Shipped</span></div>
-        <div class="phase"><span class="n">12</span><span class="t">Verbs &amp; world<small>Dodge roll · crafting + loot drops · rain with wet surfaces</small></span><span class="tag done">Shipped</span></div>
-        <div class="phase"><span class="n">13</span><span class="t">Progression<small>Equipment slots · quest chains · lightning + thunder</small></span><span class="tag done">Shipped</span></div>
-        <div class="phase"><span class="n">14</span><span class="t">Depth<small>Skill tree · far-bank village + bridge · photo mode</small></span><span class="tag done">Shipped</span></div>
-        <div class="phase"><span class="n">15</span><span class="t">Polish<small>Respec + skill pip · fog-of-war minimap · archer volleys</small></span><span class="tag done">Shipped</span></div>
-        <div class="phase"><span class="n">16</span><span class="t">Content<small>Cottage interiors · fire + frost weapons · elites</small></span><span class="tag done">Shipped</span></div>
-        <div class="phase"><span class="n">17</span><span class="t">Breadth<small>Second boss · elemental resistances · touch controls</small></span><span class="tag done">Shipped</span></div>
-        <div class="phase"><span class="n">18</span><span class="t">Fit and finish<small>Adaptive render scale · boss bar · recipe discovery</small></span><span class="tag done">Shipped</span></div>
-        <div class="phase"><span class="n">19</span><span class="t">Navigation<small>Autosave flash · slot rename · quest tracking + map pin</small></span><span class="tag done">Shipped</span></div>
-        <div class="phase"><span class="n">20</span><span class="t">Direction and mood<small>Waypoint chevron · snow · enemy voices</small></span><span class="tag done">Shipped</span></div>
-        <div class="phase"><span class="n">21</span><span class="t">Tools and space<small>Frame-log harness · save export/import · dungeon upper floor</small></span><span class="tag done">Shipped</span></div>
-        <div class="phase"><span class="n">22</span><span class="t">Consequences<small>Arena portcullis · gear sets · branching quest pair</small></span><span class="tag done">Shipped</span></div>
-        <div class="phase"><span class="n">23</span><span class="t">Readability<small>Attack telegraphs · hearth crafting · free photo camera</small></span><span class="tag done">Shipped</span></div>
-        <div class="phase"><span class="n">24</span><span class="t">Payoff<small>Telegraph shapes · arena chest · photo shutter</small></span><span class="tag done">Shipped</span></div>
-        <div class="phase"><span class="n">25</span><span class="t">Reach<small>World-changing quest · archer strafe · accessibility</small></span><span class="tag done">Shipped</span></div>
-        <div class="phase"><span class="n">26</span><span class="t">Assurance<small>Dispose audit · E2E smoke in CI · frost cultist</small></span><span class="tag done">Shipped</span></div>
-        <div class="phase"><span class="n">27</span><span class="t">Authoring<small>Third boss · JSON structures · mobile tuning</small></span><span class="tag done">Shipped</span></div>
-        <div class="phase"><span class="n">28</span><span class="t">Home and air<small>Eight interiors · ambient beds · structure editor</small></span><span class="tag done">Shipped</span></div>
-        <div class="phase"><span class="n">29</span><span class="t">Visible and recorded<small>Gear on the model · quest journal · data docs</small></span><span class="tag done">Shipped</span></div>
-        <div class="phase"><span class="n">30</span><span class="t">Guardrails<small>Coverage gate · split chunks · snow ritual</small></span><span class="tag done">Shipped</span></div>
-        <div class="phase"><span class="n">31</span><span class="t">Resistance<small>Shield knight · settings reset · save thumbnails</small></span><span class="tag done">Shipped</span></div>
-        <div class="phase"><span class="n">32</span><span class="t">Depth<small>Far-bank chain · editor undo · documentation site</small></span><span class="tag done">Shipped</span></div>
-        <div class="phase"><span class="n">33</span><span class="t">Range and options<small>Hybrid boss · six more recipes · hardware handoff</small></span><span class="tag done">Shipped</span></div>
-        <div class="phase"><span class="n">34</span><span class="t">Payoff and reach<small>Gated fifth boss · River set · localisation scaffold</small></span><span class="tag done">Shipped</span></div>
-        <div class="phase"><span class="n">35</span><span class="t">Two languages<small>Menus and settings localised · full Hindi bundle</small></span><span class="tag done">Shipped</span></div>
-        <div class="phase"><span class="n">36</span><span class="t">Feel and onboarding<small>Attack buffering · conditional dialogue · first-run hints</small></span><span class="tag done">Shipped</span></div>
-        <div class="phase"><span class="n">37</span><span class="t">Targeting and display<small>Lock-on · alert propagation · FOV / brightness / HUD scale</small></span><span class="tag done">Shipped</span></div>
-        <div class="phase"><span class="n">38</span><span class="t">Contact and company<small>Hit sparks and decals · pack behaviour · adaptive music</small></span><span class="tag done">Shipped</span></div>
-        <div class="phase"><span class="n">39</span><span class="t">Paths and pressure<small>Dungeon navigation · positional audio · timed quests</small></span><span class="tag done">Shipped</span></div>
-        <div class="phase"><span class="n">40</span><span class="t">Loot and rooms<small>Rarity rolls · reverb zones · controller glyphs</small></span><span class="tag done">Shipped</span></div>
-        <div class="phase"><span class="n">41</span><span class="t">Space and stance<small>Village stash · dungeon ceiling · poise meter</small></span><span class="tag done">Shipped</span></div>
-        <div class="phase"><span class="n">42</span><span class="t">Breath and first impressions<small>Exhaustion · quick-slots · painted loading scene</small></span><span class="tag done">Shipped</span></div>
-        <div class="phase"><span class="n">43</span><span class="t">Night and standing<small>Night spawns · faction reputation · ground broad phase</small></span><span class="tag done">Shipped</span></div>
-        <div class="phase"><span class="n">44</span><span class="t">Trade and aim<small>Trader with standing prices · aim assist · comparison tooltips</small></span><span class="tag done">Shipped</span></div>
-        <div class="phase"><span class="n">45</span><span class="t">Routes and feel<small>Authored patrols · pad rebinding · weapon classes</small></span><span class="tag done">Shipped</span></div>
-        <div class="phase"><span class="n">46</span><span class="t">Riposte and reach<small>Riposte · attack-cancel · ducking · screen-reader labels</small></span><span class="tag done">Shipped</span></div>
-        <div class="phase"><span class="n">47</span><span class="t">Weather, curve, audio seam<small>Foliage wind · difficulty curve · recorded-SFX pipeline</small></span><span class="tag done">Shipped</span></div>
-        <div class="phase"><span class="n">48</span><span class="t">Falls, stings and chunks<small>Directional deaths · aggro stinger · chunked props</small></span><span class="tag done">Shipped</span></div>
-        <div class="phase"><span class="n">49</span><span class="t">Kinds, glyphs, voices<small>Slash/blunt resistances · glyph atlas · voice-over seam</small></span><span class="tag done">Shipped</span></div>
-        <div class="phase"><span class="n">50</span><span class="t">Rails, drags, rooms<small>Cutscene camera · drag-and-drop · dungeon zone culling</small></span><span class="tag done">Shipped</span></div>
-        <div class="phase"><span class="n">51</span><span class="t">Off the main thread<small>Nav BFS in a worker · decisions recorded for every partial</small></span><span class="tag done">Shipped</span></div>
-        <div class="phase"><span class="n">52</span><span class="t">Content pass<small>Three quests for Bram and Tavin · 18 total</small></span><span class="tag done">Shipped</span></div>
-        <div class="phase"><span class="n">53</span><span class="t">Sena and Odo<small>Six more quests and a branch · 24 total · turn-in node fix</small></span><span class="tag done">Shipped</span></div>
-        <div class="phase"><span class="n">54</span><span class="t">Maro, and a test with teeth<small>Five elder quests · 29 total · E2E proves every giver turns in</small></span><span class="tag done">Shipped</span></div>
-        <div class="phase"><span class="n">55</span><span class="t">Rules with a home<small>Dialogue routing extracted and unit-tested · cross-giver chains</small></span><span class="tag done">Shipped</span></div>
-        <div class="phase"><span class="n">56</span><span class="t">The ridge<small>Fourth settlement, trader and giver · save tests for the new fields</small></span><span class="tag done">Shipped</span></div>
-        <div class="phase"><span class="n">57</span><span class="t">The barrow<small>A data-authored dungeon above the hamlet · its keeper · a quest</small></span><span class="tag done">Shipped</span></div>
-        <div class="phase"><span class="n">58</span><span class="t">Behind the seal<small>Deep barrow room · keeper-gated door · three more for Odo</small></span><span class="tag done">Shipped</span></div>
-        <div class="phase"><span class="n">59</span><span class="t">Playtest fixes<small>No spawns in town · ranged enemies closable · exhaustion fixed</small></span><span class="tag done">Shipped</span></div>
-        <div class="phase"><span class="n">60</span><span class="t">Nothing starves<small>Herbs regrow · enemies return · two impossible quests fixed</small></span><span class="tag done">Shipped</span></div>
-        <div class="phase"><span class="n">61</span><span class="t">Teach the guard<small>Boss hint on first aggro · under-levelled warning · progression audited</small></span><span class="tag done">Shipped</span></div>
-        <div class="phase"><span class="n">62</span><span class="t">Learn by doing<small>Practice dummy · block/parry/riposte objectives · three drill quests</small></span><span class="tag done">Shipped</span></div>
-        <div class="phase"><span class="n">63</span><span class="t">Five verbs<small>Dodge and lock-on drills · three more for Sena · E2E crash fixed</small></span><span class="tag done">Shipped</span></div>
-        <div class="phase"><span class="n">64</span><span class="t">Feel<small>Trauma shake · tiered hit-stop · shake slider · save no longer blocks</small></span><span class="tag done">Shipped</span></div>
-        <div class="phase"><span class="n">65</span><span class="t">Camera, mix, focus<small>Frame-rate-independent follow · dB ducking · focus on every screen</small></span><span class="tag done">Shipped</span></div>
-        <div class="phase"><span class="n">66</span><span class="t">Sight, saves, stuck<small>Line-of-sight perception · corrupt-save recovery · wedged-player recovery</small></span><span class="tag done">Shipped</span></div>
-        <div class="phase"><span class="n">67</span><span class="t">Walls, voices, a build<small>Shots stop at walls · barks · itch.io package and page copy</small></span><span class="tag done">Shipped</span></div>
-        <div class="phase"><span class="n">68</span><span class="t">Sticks and bindings<small>Radial deadzone · lock-on on the pad · a binding audit</small></span><span class="tag done">Shipped</span></div>
-        <div class="phase"><span class="n">69</span><span class="t">Seeds and headroom<small>Seeded barrow interior · master limiter</small></span><span class="tag done">Shipped</span></div>
-        <div class="phase"><span class="n">70</span><span class="t">The RPG table<small>Per-level player growth · balance bands as tests · hound and archer retuned</small></span><span class="tag done">Shipped</span></div>
-        <div class="phase"><span class="n">71</span><span class="t">Bosses that are bosses<small>HP into the 25-60 band · guarding wins, trading loses</small></span><span class="tag done">Shipped</span></div>
-        <div class="phase"><span class="n">72</span><span class="t">A keeper worth the bar<small>Its own enemy type at 420 HP · a mini-boss band · the quest retargeted</small></span><span class="tag done">Shipped</span></div>
-        <div class="phase"><span class="n">73</span><span class="t">Spawns as data<small>Every enemy spawn in one file · the feasibility table reads it</small></span><span class="tag done">Shipped</span></div>
-        <div class="phase"><span class="n">74</span><span class="t">Both dungeons vary<small>Seeded dungeon interior · herbs and NPCs as data · a talk-target test</small></span><span class="tag done">Shipped</span></div>
-        <div class="phase"><span class="n">75</span><span class="t">Everything placed is data<small>Pads and patrol routes in world.json · a New Layout button</small></span><span class="tag done">Shipped</span></div>
-        <div class="phase"><span class="n">76</span><span class="t">The seed travels with the run<small>Seed saved, stored and restored · reload once on a mismatched save</small></span><span class="tag done">Shipped</span></div>
-        <div class="phase"><span class="n">77</span><span class="t">The seed is always persisted<small>Boot writes the effective seed · the E2E checks a seeded save</small></span><span class="tag done">Shipped</span></div>
-        <div class="phase"><span class="n">78</span><span class="t">Written down, and visible<small>AGENTS.md · the menu draws the run layout</small></span><span class="tag done">Shipped</span></div>
+      <!-- ================= Dialogue ================= -->
+      <div id="dialogue" class="hidden">
+        <div class="box">
+          <div id="dlg-name"></div>
+          <div id="dlg-text"></div>
+          <div id="dlg-choices" role="group" aria-label="Dialogue choices"></div>
+          <div id="dlg-hint">[E] continue</div>
+        </div>
       </div>
-    </section>
 
-    <footer>
-      <div class="wrap">
-        <span>Ashes of Eldervale · v0.81.0 · PolyForm Noncommercial 1.0.0</span>
-        <span><a href="https://github.com/drsamonline/eldervale">GitHub</a> · <a href="https://drsamonline.github.io/">All projects</a></span>
+      <!-- ================= Inventory ================= -->
+      <div id="inventory" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="inv-title">
+        <div class="panel">
+          <h3 id="inv-title" data-i18n="inv.title">Inventory</h3>
+          <div id="inv-equipment"></div>
+          <div class="inv-wrap">
+            <div id="inv-grid"></div>
+            <div id="inv-detail"><h4>Nothing selected</h4><p>Click an item to inspect it. Weapons can be equipped, potions used.</p></div>
+          </div>
+          <div class="close-row">
+            <button id="inv-craft" class="small" data-i18n="inv.craft">Craft…</button>
+            <button id="inv-use" class="small" disabled data-i18n="inv.use">Use / Equip</button>
+            <button id="inv-close" class="small" data-i18n="ui.closeKey" data-i18n-key="I">Close [I]</button>
+          </div>
+        </div>
       </div>
-    </footer>
+
+      <!-- ================= Skills ================= -->
+      <div id="skills" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="skills-title">
+        <div class="panel" style="width: min(760px, 94vw)">
+          <h3 id="skills-title">Skills <span id="skill-points" style="color: var(--ink-dim); font-size: 11px; letter-spacing: 0.08em; text-transform: none;"></span></h3>
+          <div id="skill-branches"></div>
+          <div class="close-row">
+            <button id="skills-respec" class="small" data-i18n="skills.respec">Respec</button>
+            <button id="skills-close" class="small" data-i18n="ui.closeKey" data-i18n-key="K">Close [K]</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- ================= Crafting ================= -->
+      <div id="crafting" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="craft-title">
+        <div class="panel" style="width: min(560px, 92vw)">
+          <h3 id="craft-title" data-i18n="craft.title">Crafting</h3>
+          <div id="crafting-list"></div>
+          <div class="close-row"><button id="crafting-close" class="small" data-i18n="ui.close">Close</button></div>
+        </div>
+      </div>
+
+      <!-- ================= Quest log ================= -->
+      <div id="questlog" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="quest-title">
+        <div class="panel">
+          <h3 id="quest-title" data-i18n="quest.title">Quest Log</h3>
+          <div id="quest-list"></div>
+          <div class="close-row"><button id="quest-close" class="small" data-i18n="ui.closeKey" data-i18n-key="Tab">Close [Tab]</button></div>
+        </div>
+      </div>
+
+      <!-- ================= Shop ================= -->
+      <div id="shop" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="shop-title">
+        <div class="panel" style="width: min(480px, 92vw)">
+          <h3 id="shop-title" data-i18n="shop.title">Trader</h3>
+          <div id="shop-gold" class="shop-gold"></div>
+          <div id="shop-list"></div>
+          <div class="close-row"><button id="shop-close" class="small" data-i18n="ui.close">Close</button></div>
+        </div>
+      </div>
+
+      <!-- ================= Stash ================= -->
+      <div id="stash" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="stash-title">
+        <div class="panel" style="width: min(680px, 94vw)">
+          <h3 id="stash-title" data-i18n="stash.title">Stash</h3>
+          <div class="stash-wrap">
+            <div>
+              <h4 data-i18n="stash.bag">Bag</h4>
+              <div id="stash-bag" class="stash-grid"></div>
+            </div>
+            <div>
+              <h4 data-i18n="stash.chest">Chest</h4>
+              <div id="stash-chest" class="stash-grid"></div>
+            </div>
+          </div>
+          <div class="close-row"><button id="stash-close" class="small" data-i18n="ui.close">Close</button></div>
+        </div>
+      </div>
+
+      <!-- ================= Save slots ================= -->
+      <div id="slots" class="modal hidden">
+        <div class="panel" style="width: min(440px, 92vw)">
+          <h3 id="slots-title">Load game</h3>
+          <div id="slots-list"></div>
+          <div class="close-row"><button id="slots-close" class="small">Cancel</button></div>
+        </div>
+      </div>
+
+      <!-- ================= Pause ================= -->
+      <div id="pause" class="modal hidden">
+        <div class="panel" style="width: min(360px, 90vw)">
+          <h3 data-i18n="pause.title">Paused</h3>
+          <div class="menu-buttons">
+            <button id="pause-resume" class="primary">Resume</button>
+            <button id="pause-save">Save Game</button>
+            <button id="pause-settings">Settings</button>
+            <button id="pause-quit">Quit to Menu</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- ================= Settings ================= -->
+      <div id="settings" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="settings-title">
+        <div class="panel" style="width: min(520px, 92vw)">
+          <h3 id="settings-title" data-i18n="settings.title">Settings</h3>
+          <div class="set-row"><label for="set-volume" data-i18n="settings.volume">Master volume</label><input id="set-volume" type="range" min="0" max="100" value="70" /></div>
+          <div class="set-row"><label for="set-sens" data-i18n="settings.sensitivity">Mouse sensitivity</label><input id="set-sens" type="range" min="10" max="300" value="100" /></div>
+          <div class="set-row"><label for="set-invert" data-i18n="settings.invert">Invert Y axis</label><input id="set-invert" type="checkbox" /></div>
+          <div class="set-row">
+            <label for="set-palette" data-i18n="settings.palette">Colour palette</label>
+            <select id="set-palette">
+              <option value="default" selected>Default</option>
+              <option value="deuteranopia">Deuteranopia (red-green)</option>
+              <option value="protanopia">Protanopia (red-blind)</option>
+            </select>
+          </div>
+          <div class="set-row"><label for="set-motion" data-i18n="settings.motion">Reduce motion</label><input id="set-motion" type="checkbox" /></div>
+          <div class="set-row"><label for="set-shake" data-i18n="settings.shake">Screen shake</label><input id="set-shake" type="range" min="0" max="100" step="10" value="100" /></div>
+          <div class="set-row"><label for="set-fov" data-i18n="settings.fov">Field of view</label><input id="set-fov" type="range" min="60" max="100" value="72" /></div>
+          <div class="set-row"><label for="set-brightness" data-i18n="settings.brightness">Brightness</label><input id="set-brightness" type="range" min="60" max="140" value="100" /></div>
+          <div class="set-row"><label for="set-hud" data-i18n="settings.hudScale">HUD scale</label><input id="set-hud" type="range" min="80" max="130" value="100" /></div>
+          <div class="set-row">
+            <label for="set-language" data-i18n="settings.language">Language</label>
+            <select id="set-language">
+              <option value="en">English</option>
+              <option value="hi">हिन्दी</option>
+            </select>
+          </div>
+          <div class="set-row"><label data-i18n="settings.resetShort">Reset</label><button id="set-reset" class="small" data-i18n="settings.reset">Restore defaults</button></div>
+          <h4 class="set-head" data-i18n="settings.pad">Controller</h4>
+          <div id="pad-binds" class="pad-binds"></div>
+          <div class="set-row">
+            <label for="set-quality" data-i18n="settings.quality">Quality preset</label>
+            <select id="set-quality">
+              <option value="low">Low</option>
+              <option value="medium" selected>Medium</option>
+              <option value="high">High</option>
+            </select>
+          </div>
+          <h3 style="margin-top:18px">Key bindings</h3>
+          <div id="binds"></div>
+          <div class="close-row"><button id="settings-close" class="small">Done</button></div>
+        </div>
+      </div>
+
+      <!-- ================= Main menu ================= -->
+      <div id="menu" class="screen hidden">
+        <div class="menu-card">
+          <h1 class="menu-title">Ashes of Eldervale</h1>
+          <div class="menu-tag" data-i18n="menu.tag">A low-poly action RPG</div>
+          <div class="menu-buttons">
+            <button id="btn-new" class="primary" data-i18n="menu.new">New Game</button>
+            <button id="btn-continue" disabled data-i18n="menu.continue">Continue</button>
+            <button id="btn-reseed" data-i18n="menu.reseed" title="Generate a new barrow and dungeon layout">New Layout</button>
+            <button id="btn-settings-menu" data-i18n="menu.settings">Settings</button>
+          </div>
+          <div class="menu-layout" title="The pillar layout of this run">
+            <canvas id="layout-preview" width="88" height="88" role="img" aria-label="This run's dungeon layout"></canvas>
+            <span id="layout-seed">layout —</span>
+          </div>
+          <div class="menu-foot">
+            Click to capture the mouse &middot; Esc releases it<br />
+            <span id="menu-version">v0.15.0 &middot; build 2026-12-02</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- ================= Loading ================= -->
+      <div id="loading" class="screen">
+        <!-- A painted vale: sky, hills, the river, and the village. All CSS. -->
+        <div class="scene" aria-hidden="true">
+          <div class="sky"></div>
+          <div class="sun"></div>
+          <div class="ridge far"></div>
+          <div class="ridge near"></div>
+          <div class="river"></div>
+          <div class="tree t1"></div>
+          <div class="tree t2"></div>
+          <div class="tree t3"></div>
+          <div class="cottage"></div>
+        </div>
+        <div class="loading-ui">
+          <div class="brand">Eldervale</div>
+          <div class="sub">Loading the vale</div>
+          <div class="bar-track"><div class="bar-fill" id="loading-bar"></div></div>
+          <div id="loading-pct">0%</div>
+          <div id="loading-tip">Tip: sprinting drains stamina — it regenerates one second after you stop.</div>
+        </div>
+      </div>
+      </div>
+
+      <!-- ================= Touch controls ================= -->
+      <div id="touch" class="hidden">
+        <div id="stick-zone"><div id="stick-base"><div id="stick-knob"></div></div></div>
+        <div class="touch-btn" id="btn-attack" role="button" aria-label="Attack">Attack</div>
+        <div class="touch-btn" id="btn-heavy" role="button" aria-label="Heavy attack">Heavy</div>
+        <div class="touch-btn" id="btn-jump" role="button" aria-label="Jump">Jump</div>
+        <div class="touch-btn" id="btn-interact" role="button" aria-label="Interact">E</div>
+      </div>
+    </div>
+
   </body>
 </html>

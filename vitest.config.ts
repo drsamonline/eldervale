@@ -18,7 +18,7 @@ export default defineConfig({
       // The gate covers the logic that carries state — not the render layer,
       // which the E2E smoke test exercises instead.
       include: ['game/src/systems/**/*.ts', 'game/src/core/SaveSystem.ts'],
-      exclude: ['**/*.test.ts', 'play/**', 'node_modules/**'],
+      exclude: ['**/*.test.ts', 'docs/play/**', 'node_modules/**'],
       reporter: ['text-summary', 'text'],
       // Measured at 67 / 63 / 71.7 / 67 (stmts / funcs / branches / lines) when
       // the gate was set. InputManager is left out on purpose: it is a DOM event

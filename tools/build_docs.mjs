@@ -129,7 +129,7 @@ const page = `<!DOCTYPE html>
   <h1>Eldervale</h1>
   <p>documentation</p>
   ${nav}
-  <p style="margin-top:18px"><a href="../..">← back to the game</a></p>
+  <p style="margin-top:18px"><a href="../../docs/">← back to the game</a></p>
 </nav>
 <main>
 ${body}

@@ -27,16 +27,16 @@ jobs:
         run: npx tsc --noEmit
       - name: Unit tests with coverage gate
         run: npm run test:coverage
-      - name: Build game into play/
+      - name: Build game into docs/play
         run: npx vite build
       - name: Assert gzipped budget
         run: |
-          SIZE=$(cat play/assets/*.js play/index.html | gzip -c | wc -c)
+          SIZE=$(cat docs/play/assets/*.js docs/play/index.html | gzip -c | wc -c)
           echo "bundle gzipped: $SIZE bytes"
           test "$SIZE" -lt 2500000
-      - name: play/ matches source
+      - name: docs/play/ matches source
         run: |
-          git diff --exit-code --stat play/ || (echo "::error::play/ is stale — run npm run build and commit" && exit 1)
+          git diff --exit-code --stat docs/play/ || (echo "::error::docs/play/ is stale — run npm run build and commit" && exit 1)
       - name: documentation site matches markdown
         run: |
           npm run docs:build

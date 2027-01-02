@@ -15,12 +15,12 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const built = path.join(root, 'play');
+const built = path.join(root, 'docs', 'play');
 const stage = path.join(root, '.itch-stage');
 const out = path.join(root, 'eldervale-itch.zip');
 
 if (!fs.existsSync(path.join(built, 'index.html'))) {
-  console.error('play/index.html is missing — run `npm run build` first.');
+  console.error('docs/play/index.html is missing — run `npm run build` first.');
   process.exit(1);
 }
 

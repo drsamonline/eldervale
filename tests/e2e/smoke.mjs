@@ -8,7 +8,7 @@
  *   node tests/e2e/smoke.mjs
  *
  * Chrome is located from CHROME_PATH, then the usual Linux paths. The game is
- * served from `play/`, so run `npm run build` first.
+ * served from `docs/play/`, so run `npm run build` first.
  */
 import http from 'node:http';
 import fs from 'node:fs';
@@ -21,7 +21,7 @@ const puppeteer = require('puppeteer-core');
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(here, '../..');
-const PLAY = path.join(ROOT, 'play');
+const PLAY = path.join(ROOT, 'docs', 'play');
 const PORT = 4517;
 
 const CHROME_CANDIDATES = [
@@ -38,7 +38,7 @@ if (!chrome) {
   process.exit(1);
 }
 if (!fs.existsSync(path.join(PLAY, 'index.html'))) {
-  console.error('e2e: play/index.html is missing — run `npm run build` first.');
+  console.error('e2e: docs/play/index.html is missing — run `npm run build` first.');
   process.exit(1);
 }
 
